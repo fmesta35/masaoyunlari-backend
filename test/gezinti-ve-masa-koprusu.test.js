@@ -104,7 +104,7 @@ function kaynakTesti() {
   const kendiIstemcisi = ['chess', 'tavla', 'okey', 'okey101'];   // kendi istemcileri var
   // Tek kişilik oyunlar (Apex Garage, Gölge Labirenti, AYLA) ORTAK adaptörü
   // paylaşır: js/tek-kisilik-online.js — her biri orada tanımlı olmalı.
-  const tekKisilik = ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet'];
+  const tekKisilik = ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol'];
   const tekKod = oku('js/tek-kisilik-online.js');
   tekKisilik.filter(g => oyunlar.includes(g)).forEach(g => {
     assert.ok(new RegExp('\\b' + g + '\\s*:').test(tekKod), g + ' ortak tek kişilik adaptörde tanımlı olmalı');

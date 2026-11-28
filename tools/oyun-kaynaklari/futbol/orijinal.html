@@ -1,0 +1,3265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APEX PITCH 3D — Browser Football</title>
+  <!-- Tailwind CSS for sleek console-style UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for 3D WebGL Rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070b12; color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-display { font-family: 'Rajdhani', 'Inter', sans-serif; }
+    #game-canvas-container {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+    #game-canvas-container canvas {
+      display: block; width: 100%; height: 100%;
+    }
+    .ui-layer {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    }
+    .ui-interactive { pointer-events: auto; }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(7, 11, 20, 0.94));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .menu-btn {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .menu-btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(52, 211, 153, 0.75);
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.25);
+    }
+    .menu-btn:active { transform: translateY(0px) scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #022c22; font-weight: 800;
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      box-shadow: 0 12px 32px rgba(52, 211, 153, 0.5);
+    }
+    .scoreboard-bg {
+      background: linear-gradient(90deg, rgba(9, 13, 24, 0.92) 0%, rgba(15, 23, 42, 0.95) 50%, rgba(9, 13, 24, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: scale(0.72) translateY(16px); }
+      18% { opacity: 1; transform: scale(1.04) translateY(0); }
+      28% { transform: scale(1) translateY(0); }
+      85% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(1.08) translateY(-10px); }
+    }
+    .animate-banner { animation: bannerPop 2.6s ease forwards; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(52, 211, 153, 0.6); }
+    input[type="color"] {
+      -webkit-appearance: none; border: none; padding: 0; background: transparent; cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.25); border-radius: 8px; }
+    input[type="range"] { accent-color: #10b981; }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="game-canvas-container"></div>
+
+  <!-- WebGL Fallback Error Screen -->
+  <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-6">
+    <div class="glass-panel max-w-md rounded-2xl p-8 text-center">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/20 text-rose-400 text-2xl font-bold">!</div>
+      <h2 class="font-display text-2xl font-bold text-white mb-2">WebGL Not Available</h2>
+      <p class="text-slate-300 text-sm leading-relaxed">
+        Apex Pitch 3D requires WebGL hardware acceleration to render the 3D stadium and match engine. Please enable hardware acceleration in your browser settings or try a modern desktop browser.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- UI LAYER -->
+  <div class="ui-layer">
+    <!-- ==================== MAIN MENU ==================== -->
+    <div id="screen-main-menu" class="ui-interactive absolute inset-0 flex flex-col justify-between p-6 md:p-10 bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-transparent">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="h-11 w-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+            <svg viewBox="0 0 24 24" class="w-7 h-7 text-slate-950" fill="currentColor">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 2c1.45 0 2.81.39 3.98 1.07l-1.56 1.56L12 5.42 9.58 6.63 8.02 5.07A7.94 7.94 0 0112 4zm-6.93 4.02l1.56 1.56L5.42 12l1.21 2.42-1.56 1.56A7.94 7.94 0 014 12c0-1.45.39-2.81 1.07-3.98zM12 20a7.94 7.94 0 01-3.98-1.07l1.56-1.56L12 18.58l2.42-1.21 1.56 1.56A7.94 7.94 0 0112 20zm0-4.5L8.5 13.75v-3.5L12 8.5l3.5 1.75v3.5L12 15.5zm6.93.48l-1.56-1.56L18.58 12l-1.21-2.42 1.56-1.56A7.94 7.94 0 0120 12c0 1.45-.39 2.81-1.07 3.98z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-display text-3xl font-bold tracking-wider leading-none text-white">APEX PITCH <span class="text-emerald-400">3D</span></div>
+            <div class="text-[11px] uppercase tracking-[0.22em] text-slate-400 font-semibold">Next-Gen Browser Football Engine</div>
+          </div>
+        </div>
+        <div id="menu-gamepad-status" class="glass-panel rounded-full px-4 py-1.5 text-xs font-medium text-slate-300 flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-slate-500" id="gp-dot"></span>
+          <span id="gp-text">Keyboard Ready • Connect Controller</span>
+        </div>
+      </div>
+
+      <!-- Center Menu Navigation -->
+      <div class="my-auto max-w-md w-full space-y-3">
+        <div class="mb-5">
+          <span class="inline-block rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-emerald-300 mb-2">11 vs 11 • 60 FPS WebGL</span>
+          <h1 class="font-display text-5xl md:text-6xl font-bold uppercase leading-[0.95] text-white">
+            Own The <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300">Stadium</span>
+          </h1>
+          <p class="text-slate-300 text-sm mt-2">Console-style football with 3D ball physics, tactical AI, local 2-player &amp; custom club creator.</p>
+        </div>
+
+        <button onclick="UI.quickMatch()" class="menu-btn btn-primary w-full rounded-xl px-6 py-4 text-left flex items-center justify-between">
+          <div>
+            <div class="font-display text-2xl font-bold uppercase tracking-wide leading-tight">Quick Match</div>
+            <div class="text-xs text-emerald-950/80 font-semibold">Jump straight into Ashdown City vs Solaris Madrid</div>
+          </div>
+          <span class="text-2xl font-black">→</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="UI.openMatchSetup('1p')" class="menu-btn glass-panel rounded-xl px-5 py-4 text-left">
+            <div class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-0.5">Mode A</div>
+            <div class="font-display text-xl font-bold uppercase text-white">Single Player</div>
+            <div class="text-[11px] text-slate-400">You vs Tactical AI</div>
+          </button>
+          <button onclick="UI.openMatchSetup('2p')" class="menu-btn glass-panel rounded-xl px-5 py-4 text-left">
+            <div class="text-amber-400 text-xs font-bold uppercase tracking-wider mb-0.5">Mode B</div>
+            <div class="font-display text-xl font-bold uppercase text-white">Local 2-Player</div>
+            <div class="text-[11px] text-slate-400">2 Pads or Keyboard</div>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <button onclick="UI.openTeamEditor()" class="menu-btn glass-panel rounded-xl px-3 py-3 text-center">
+            <div class="font-display text-base font-bold uppercase text-white">Teams</div>
+            <div class="text-[10px] text-slate-400">Club Creator</div>
+          </button>
+          <button onclick="UI.openSettings()" class="menu-btn glass-panel rounded-xl px-3 py-3 text-center">
+            <div class="font-display text-base font-bold uppercase text-white">Settings</div>
+            <div class="text-[10px] text-slate-400">GFX &amp; Audio</div>
+          </button>
+          <button onclick="UI.openControls()" class="menu-btn glass-panel rounded-xl px-3 py-3 text-center">
+            <div class="font-display text-base font-bold uppercase text-white">Controls</div>
+            <div class="text-[10px] text-slate-400">Keys &amp; Pads</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Hint -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <div>P1: <span class="text-slate-200 font-semibold">WASD</span> Move • <span class="text-slate-200 font-semibold">J</span> Pass • <span class="text-slate-200 font-semibold">K</span> Shoot • <span class="text-slate-200 font-semibold">L</span> Through • <span class="text-slate-200 font-semibold">U</span> Cross • <span class="text-slate-200 font-semibold">Shift</span> Sprint • <span class="text-slate-200 font-semibold">Space</span> Switch • <span class="text-slate-200 font-semibold">E</span> Tackle</div>
+        <div class="text-slate-500">Original Identity • Ashdown Park Stadium</div>
+      </div>
+    </div>
+
+    <!-- ==================== MATCH SETUP SCREEN ==================== -->
+    <div id="screen-match-setup" class="hidden ui-interactive absolute inset-0 flex items-center justify-center p-4 md:p-8 bg-slate-950/75 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-5xl max-h-[92vh] rounded-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-emerald-400" id="setup-mode-label">Single Player Match</div>
+            <h2 class="font-display text-3xl font-bold uppercase text-white">Match Setup &amp; Side Select</h2>
+          </div>
+          <button onclick="UI.showScreen('main-menu')" class="menu-btn rounded-lg bg-slate-800/80 px-4 py-2 text-xs font-bold uppercase text-slate-200">← Back</button>
+        </div>
+
+        <div class="p-6 overflow-y-auto custom-scroll space-y-6">
+          <!-- Team Selection Row -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- HOME TEAM -->
+            <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Team A (Home)</span>
+                <select id="setup-p1-input" class="rounded-lg bg-slate-800 border border-white/10 px-2.5 py-1 text-xs text-white font-semibold"></select>
+              </div>
+              <div class="flex items-center gap-3">
+                <div id="setup-home-crest" class="h-14 w-14 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden shrink-0 border border-white/10"></div>
+                <div class="flex-1 min-w-0">
+                  <select id="setup-home-team" onchange="UI.refreshSetupPreview()" class="w-full rounded-lg bg-slate-800 border border-white/15 px-3 py-2 text-sm font-bold text-white"></select>
+                  <div class="flex items-center gap-2 mt-2">
+                    <select id="setup-home-kit" onchange="UI.refreshSetupPreview()" class="flex-1 rounded-lg bg-slate-800/90 border border-white/10 px-2.5 py-1 text-xs text-slate-200">
+                      <option value="home">Home Kit</option>
+                      <option value="away">Away Kit</option>
+                    </select>
+                    <select id="setup-home-formation" class="flex-1 rounded-lg bg-slate-800/90 border border-white/10 px-2.5 py-1 text-xs text-slate-200">
+                      <option value="4-3-3">4-3-3</option>
+                      <option value="4-4-2">4-4-2</option>
+                      <option value="4-2-3-1">4-2-3-1</option>
+                      <option value="3-5-2">3-5-2</option>
+                      <option value="5-3-2">5-3-2</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div id="setup-home-ratings" class="grid grid-cols-3 gap-2 pt-1 text-center text-xs"></div>
+            </div>
+
+            <!-- AWAY TEAM -->
+            <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Team B (Away)</span>
+                <select id="setup-p2-input" class="rounded-lg bg-slate-800 border border-white/10 px-2.5 py-1 text-xs text-white font-semibold"></select>
+              </div>
+              <div class="flex items-center gap-3">
+                <div id="setup-away-crest" class="h-14 w-14 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden shrink-0 border border-white/10"></div>
+                <div class="flex-1 min-w-0">
+                  <select id="setup-away-team" onchange="UI.refreshSetupPreview()" class="w-full rounded-lg bg-slate-800 border border-white/15 px-3 py-2 text-sm font-bold text-white"></select>
+                  <div class="flex items-center gap-2 mt-2">
+                    <select id="setup-away-kit" onchange="UI.refreshSetupPreview()" class="flex-1 rounded-lg bg-slate-800/90 border border-white/10 px-2.5 py-1 text-xs text-slate-200">
+                      <option value="away">Away Kit</option>
+                      <option value="home">Home Kit</option>
+                    </select>
+                    <select id="setup-away-formation" class="flex-1 rounded-lg bg-slate-800/90 border border-white/10 px-2.5 py-1 text-xs text-slate-200">
+                      <option value="4-4-2">4-4-2</option>
+                      <option value="4-3-3">4-3-3</option>
+                      <option value="4-2-3-1">4-2-3-1</option>
+                      <option value="3-5-2">3-5-2</option>
+                      <option value="5-3-2">5-3-2</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div id="setup-away-ratings" class="grid grid-cols-3 gap-2 pt-1 text-center text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Match Options -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3.5">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Match Duration</label>
+              <select id="setup-duration" class="w-full rounded-lg bg-slate-800 border border-white/10 px-3 py-2 text-sm font-semibold text-white">
+                <option value="180">3 Minutes (Fast)</option>
+                <option value="300" selected>5 Minutes (Standard)</option>
+                <option value="600">10 Minutes (Full)</option>
+              </select>
+            </div>
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3.5">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">AI Difficulty</label>
+              <select id="setup-difficulty" class="w-full rounded-lg bg-slate-800 border border-white/10 px-3 py-2 text-sm font-semibold text-white">
+                <option value="easy">Easy (Amateur)</option>
+                <option value="normal" selected>Normal (Professional)</option>
+                <option value="hard">Hard (World Class)</option>
+              </select>
+            </div>
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3.5">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Stadium Lighting</label>
+              <select id="setup-lighting" class="w-full rounded-lg bg-slate-800 border border-white/10 px-3 py-2 text-sm font-semibold text-white">
+                <option value="night" selected>Evening Floodlights</option>
+                <option value="day">Sunny Afternoon</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-6 py-4 border-t border-white/10 flex items-center justify-between bg-slate-950/60">
+          <div class="text-xs text-slate-400" id="setup-controller-hint">Tip: Connect PlayStation or Xbox controllers anytime — detected automatically.</div>
+          <button onclick="UI.startMatchFromSetup()" class="menu-btn btn-primary rounded-xl px-8 py-3 font-display text-xl uppercase tracking-wider">Kick Off →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CUSTOM TEAM CREATOR ==================== -->
+    <div id="screen-team-editor" class="hidden ui-interactive absolute inset-0 flex items-center justify-center p-4 md:p-6 bg-slate-950/80 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-6xl h-[90vh] rounded-2xl flex flex-col overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-white/10">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-emerald-400">Club Customization</div>
+            <h2 class="font-display text-3xl font-bold uppercase text-white">Team Management &amp; Creator</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="TeamEditorUI.createNewTeam()" class="menu-btn rounded-lg bg-emerald-500/20 border-emerald-400/40 px-3.5 py-2 text-xs font-bold uppercase text-emerald-300">+ New Club</button>
+            <button onclick="TeamEditorUI.exportTeamJSON()" class="menu-btn rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-bold uppercase text-slate-200">Export JSON</button>
+            <label class="menu-btn cursor-pointer rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-bold uppercase text-slate-200">
+              Import JSON
+              <input type="file" id="import-team-file" accept=".json" class="hidden" onchange="TeamEditorUI.importTeamJSON(event)" />
+            </label>
+            <button onclick="UI.showScreen('main-menu')" class="menu-btn rounded-lg bg-slate-800 px-4 py-2 text-xs font-bold uppercase text-white">Done</button>
+          </div>
+        </div>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+          <!-- Club List -->
+          <div class="lg:col-span-3 border-r border-white/10 p-4 overflow-y-auto custom-scroll space-y-2 bg-slate-950/40" id="editor-team-list"></div>
+
+          <!-- Club Details & Squad -->
+          <div class="lg:col-span-9 p-5 overflow-y-auto custom-scroll space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="space-y-3">
+                <label class="block text-xs font-bold uppercase text-slate-400">Club Name</label>
+                <input id="ed-name" type="text" maxlength="24" class="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2 text-sm font-bold text-white" oninput="TeamEditorUI.updateField('name', this.value)" />
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Short (3)</label>
+                    <input id="ed-short" type="text" maxlength="3" class="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-1.5 text-sm font-bold uppercase text-white" oninput="TeamEditorUI.updateField('shortName', this.value.toUpperCase())" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Formation</label>
+                    <select id="ed-formation" class="w-full rounded-lg bg-slate-900 border border-white/15 px-2.5 py-1.5 text-sm text-white" onchange="TeamEditorUI.updateField('formation', this.value)">
+                      <option value="4-3-3">4-3-3</option>
+                      <option value="4-4-2">4-4-2</option>
+                      <option value="4-2-3-1">4-2-3-1</option>
+                      <option value="3-5-2">3-5-2</option>
+                      <option value="5-3-2">5-3-2</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Crest Upload -->
+              <div class="flex flex-col items-center justify-center rounded-xl bg-slate-900/70 border border-white/10 p-3">
+                <div id="ed-crest-preview" class="h-16 w-16 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden mb-2 border border-white/15"></div>
+                <label class="cursor-pointer rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-[11px] font-bold uppercase text-emerald-300 border border-white/10">
+                  Upload Crest (PNG/JPG/WebP)
+                  <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="TeamEditorUI.uploadCrest(event)" />
+                </label>
+              </div>
+
+              <!-- Kit Colors -->
+              <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase text-slate-300">Kit Colors</span>
+                  <div class="flex gap-1">
+                    <button id="ed-kit-tab-home" onclick="TeamEditorUI.switchKitTab('home')" class="rounded px-2 py-0.5 text-[11px] font-bold bg-emerald-500 text-slate-950">Home</button>
+                    <button id="ed-kit-tab-away" onclick="TeamEditorUI.switchKitTab('away')" class="rounded px-2 py-0.5 text-[11px] font-bold bg-slate-800 text-slate-300">Away</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <div>
+                    <input id="ed-col-primary" type="color" class="w-full h-8" oninput="TeamEditorUI.updateKitColor('primary', this.value)" />
+                    <div class="text-[10px] text-slate-400 mt-0.5">Shirt</div>
+                  </div>
+                  <div>
+                    <input id="ed-col-secondary" type="color" class="w-full h-8" oninput="TeamEditorUI.updateKitColor('secondary', this.value)" />
+                    <div class="text-[10px] text-slate-400 mt-0.5">Trim</div>
+                  </div>
+                  <div>
+                    <input id="ed-col-shorts" type="color" class="w-full h-8" oninput="TeamEditorUI.updateKitColor('shorts', this.value)" />
+                    <div class="text-[10px] text-slate-400 mt-0.5">Shorts</div>
+                  </div>
+                  <div>
+                    <input id="ed-col-socks" type="color" class="w-full h-8" oninput="TeamEditorUI.updateKitColor('socks', this.value)" />
+                    <div class="text-[10px] text-slate-400 mt-0.5">Socks</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Squad Table -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-display text-lg font-bold uppercase text-white">Starting XI Roster &amp; Attributes (1–99)</h3>
+                <span class="text-xs text-slate-400">SPD = Speed • SHO = Shooting • PAS = Passing • DRI = Dribbling • DEF = Defending • PHY = Physical</span>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-white/10">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-900 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th class="px-2.5 py-2">#</th>
+                      <th class="px-2.5 py-2">Pos</th>
+                      <th class="px-2.5 py-2">Player Name</th>
+                      <th class="px-2 py-2 text-center">SPD</th>
+                      <th class="px-2 py-2 text-center">SHO</th>
+                      <th class="px-2 py-2 text-center">PAS</th>
+                      <th class="px-2 py-2 text-center">DRI</th>
+                      <th class="px-2 py-2 text-center">DEF</th>
+                      <th class="px-2 py-2 text-center">PHY</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ed-squad-tbody" class="divide-y divide-white/5 bg-slate-950/50"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="screen-settings" class="hidden ui-interactive absolute inset-0 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-2xl rounded-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+          <h2 class="font-display text-2xl font-bold uppercase text-white">Graphics, Camera &amp; Audio Settings</h2>
+          <button onclick="UI.closeModal('settings')" class="menu-btn rounded-lg bg-slate-800 px-3.5 py-1.5 text-xs font-bold uppercase text-white">Close</button>
+        </div>
+        <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto custom-scroll">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Graphics Quality</label>
+              <select id="set-graphics" onchange="SettingsManager.apply()" class="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2 text-sm text-white">
+                <option value="low">Low (Max FPS)</option>
+                <option value="medium" selected>Medium (Balanced)</option>
+                <option value="high">High (Dynamic Shadows)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Camera Style</label>
+              <select id="set-camera" onchange="SettingsManager.apply()" class="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2 text-sm text-white">
+                <option value="broadcast" selected>Broadcast TV</option>
+                <option value="dynamic">Dynamic Action</option>
+                <option value="tele">Tele Wide</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold uppercase text-slate-400 mb-1">
+              <span>Camera Zoom</span><span id="set-zoom-val" class="text-emerald-400">1.0x</span>
+            </div>
+            <input id="set-zoom" type="range" min="0.7" max="1.4" step="0.05" value="1.0" class="w-full" oninput="SettingsManager.apply()" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+            <div>
+              <div class="flex justify-between text-xs font-bold uppercase text-slate-400 mb-1">
+                <span>SFX Volume</span><span id="set-sfx-val" class="text-emerald-400">80%</span>
+              </div>
+              <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="0.8" class="w-full" oninput="SettingsManager.apply()" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold uppercase text-slate-400 mb-1">
+                <span>Crowd Ambience</span><span id="set-crowd-val" class="text-emerald-400">65%</span>
+              </div>
+              <input id="set-crowd" type="range" min="0" max="1" step="0.05" value="0.65" class="w-full" oninput="SettingsManager.apply()" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <label class="flex items-center gap-2.5 text-sm font-semibold text-slate-200 cursor-pointer">
+              <input id="set-mute" type="checkbox" class="h-4 w-4 accent-emerald-500" onchange="SettingsManager.apply()" />
+              Mute All Audio
+            </label>
+            <label class="flex items-center gap-2.5 text-sm font-semibold text-slate-200 cursor-pointer">
+              <input id="set-radar" type="checkbox" checked class="h-4 w-4 accent-emerald-500" onchange="SettingsManager.apply()" />
+              Show Tactical Radar
+            </label>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 flex justify-between items-center">
+            <button onclick="SettingsManager.resetDefaults()" class="text-xs font-bold uppercase text-rose-400 hover:text-rose-300">Reset Settings (Keeps Custom Teams)</button>
+            <button onclick="UI.closeModal('settings')" class="menu-btn btn-primary rounded-lg px-5 py-2 text-xs uppercase">Save &amp; Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CONTROLS MODAL ==================== -->
+    <div id="screen-controls" class="hidden ui-interactive absolute inset-0 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+          <h2 class="font-display text-2xl font-bold uppercase text-white">Controls &amp; Gamepad Mapping</h2>
+          <button onclick="UI.closeModal('controls')" class="menu-btn rounded-lg bg-slate-800 px-3.5 py-1.5 text-xs font-bold uppercase text-white">Close</button>
+        </div>
+        <div class="p-6 overflow-y-auto custom-scroll space-y-5">
+          <!-- Connected Controllers -->
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-4">
+            <div class="text-xs font-bold uppercase text-emerald-400 mb-2">Detected PlayStation / Xbox Controllers</div>
+            <div id="controls-gamepad-list" class="text-xs text-slate-300">No controllers detected yet. Press any button on a connected gamepad to activate.</div>
+            <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-400">
+              <div><strong class="text-white">L-Stick:</strong> Move</div>
+              <div><strong class="text-white">A / Cross:</strong> Short Pass</div>
+              <div><strong class="text-white">B / Circle:</strong> Shoot</div>
+              <div><strong class="text-white">Y / Triangle:</strong> Through Ball</div>
+              <div><strong class="text-white">X / Square:</strong> Cross / Lob</div>
+              <div><strong class="text-white">RT / R2:</strong> Sprint</div>
+              <div><strong class="text-white">LB / L1:</strong> Switch Player</div>
+              <div><strong class="text-white">LT / L2:</strong> Finesse Shot</div>
+            </div>
+          </div>
+
+          <!-- Rebindable Keyboard -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-4">
+              <div class="text-xs font-bold uppercase text-cyan-400 mb-2.5">Player 1 Keyboard (Click to Rebind)</div>
+              <div id="p1-keybinds" class="space-y-1.5 text-xs"></div>
+            </div>
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-4">
+              <div class="text-xs font-bold uppercase text-amber-400 mb-2.5">Player 2 Keyboard (Click to Rebind)</div>
+              <div id="p2-keybinds" class="space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== IN-GAME HUD ==================== -->
+    <div id="screen-hud" class="hidden absolute inset-0 pointer-events-none">
+      <!-- Top Left Broadcast Scoreboard -->
+      <div class="absolute top-4 left-4 flex items-center gap-2">
+        <div class="scoreboard-bg rounded-xl px-3.5 py-2 flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <div id="hud-home-crest" class="h-6 w-6 rounded overflow-hidden flex items-center justify-center bg-slate-800"></div>
+            <span id="hud-home-short" class="font-display text-lg font-bold tracking-wider text-white">ASH</span>
+          </div>
+          <div class="flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 font-display text-2xl font-bold text-white leading-none">
+            <span id="hud-home-score">0</span>
+            <span class="text-emerald-400 text-base">-</span>
+            <span id="hud-away-score">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="hud-away-short" class="font-display text-lg font-bold tracking-wider text-white">SOL</span>
+            <div id="hud-away-crest" class="h-6 w-6 rounded overflow-hidden flex items-center justify-center bg-slate-800"></div>
+          </div>
+          <div class="h-5 w-px bg-white/15"></div>
+          <div class="flex items-center gap-1.5">
+            <span id="hud-half" class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400">1ST</span>
+            <span id="hud-clock" class="font-display text-xl font-bold text-white tabular-nums w-12 text-center">00:00</span>
+          </div>
+        </div>
+        <button onclick="Game.togglePause()" class="ui-interactive glass-panel rounded-xl px-3 py-2 text-xs font-bold uppercase text-slate-200 hover:text-emerald-400">II Pause</button>
+      </div>
+
+      <!-- Top Right Quick Camera & FPS -->
+      <div class="absolute top-4 right-4 flex items-center gap-2">
+        <div id="hud-fps" class="glass-panel rounded-lg px-2.5 py-1 text-[11px] font-mono text-emerald-400">60 FPS</div>
+        <button onclick="CameraManager.cycleMode()" class="ui-interactive glass-panel rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase text-slate-200 hover:text-white">Cam: <span id="hud-cam-name">Broadcast</span></button>
+      </div>
+
+      <!-- Center Match Event Banner (GOAL, KICKOFF, OFFSIDE, etc.) -->
+      <div id="hud-banner-wrap" class="hidden absolute inset-0 flex items-center justify-center">
+        <div id="hud-banner" class="glass-panel rounded-2xl px-10 py-5 text-center border-2 border-emerald-400/60 shadow-2xl">
+          <div id="hud-banner-sub" class="text-xs font-extrabold uppercase tracking-[0.25em] text-emerald-400 mb-1">MATCH EVENT</div>
+          <div id="hud-banner-title" class="font-display text-5xl md:text-6xl font-bold uppercase tracking-wider text-white">GOAL!</div>
+          <div id="hud-banner-detail" class="text-sm font-semibold text-slate-300 mt-1"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Left P1 Player Card -->
+      <div id="hud-p1-card" class="absolute bottom-4 left-4 glass-panel rounded-xl px-4 py-2.5 min-w-[205px]">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+            <span id="hud-p1-num" class="font-display text-lg font-bold text-cyan-300">10</span>
+            <span id="hud-p1-name" class="text-xs font-bold uppercase tracking-wide text-white truncate max-w-[120px]">V. Sterling</span>
+          </div>
+          <span id="hud-p1-pos" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">ST</span>
+        </div>
+        <div class="mt-2 space-y-1">
+          <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-p1-stamina" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-75" style="width:100%"></div>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-p1-power" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Center Tactical Radar -->
+      <div id="hud-radar-wrap" class="absolute bottom-4 left-1/2 -translate-x-1/2 glass-panel rounded-xl p-1.5">
+        <canvas id="radar-canvas" width="180" height="116" class="block rounded-lg"></canvas>
+      </div>
+
+      <!-- Bottom Right P2 / Opponent Card -->
+      <div id="hud-p2-card" class="absolute bottom-4 right-4 glass-panel rounded-xl px-4 py-2.5 min-w-[205px]">
+        <div class="flex items-center justify-between gap-3">
+          <span id="hud-p2-pos" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">ST</span>
+          <div class="flex items-center gap-2">
+            <span id="hud-p2-name" class="text-xs font-bold uppercase tracking-wide text-white truncate max-w-[120px]">M. Delgado</span>
+            <span id="hud-p2-num" class="font-display text-lg font-bold text-amber-300">9</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+          </div>
+        </div>
+        <div class="mt-2 space-y-1">
+          <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-p2-stamina" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-75" style="width:100%"></div>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-p2-power" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAUSE MENU ==================== -->
+    <div id="screen-pause" class="hidden ui-interactive absolute inset-0 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+      <div class="glass-panel w-full max-w-sm rounded-2xl p-6 text-center space-y-3">
+        <div class="text-xs font-bold uppercase tracking-widest text-emerald-400">Match Paused</div>
+        <h2 class="font-display text-4xl font-bold uppercase text-white mb-4">Pause Menu</h2>
+        <button onclick="Game.togglePause()" class="menu-btn btn-primary w-full rounded-xl py-3 font-display text-xl uppercase">Resume Match</button>
+        <button onclick="Game.restartMatch()" class="menu-btn glass-panel w-full rounded-xl py-2.5 text-sm font-bold uppercase text-white">Restart Match</button>
+        <button onclick="UI.openSettings(true)" class="menu-btn glass-panel w-full rounded-xl py-2.5 text-sm font-bold uppercase text-white">Settings</button>
+        <button onclick="UI.openControls(true)" class="menu-btn glass-panel w-full rounded-xl py-2.5 text-sm font-bold uppercase text-white">Controls</button>
+        <button onclick="Game.quitToMenu()" class="menu-btn rounded-xl bg-rose-500/20 border border-rose-500/40 w-full py-2.5 text-sm font-bold uppercase text-rose-300">Return to Main Menu</button>
+      </div>
+    </div>
+
+    <!-- ==================== HALF-TIME / FULL-TIME SCREEN ==================== -->
+    <div id="screen-match-summary" class="hidden ui-interactive absolute inset-0 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-xl rounded-2xl p-6 md:p-8 text-center space-y-5">
+        <div>
+          <div id="sum-badge" class="text-xs font-extrabold uppercase tracking-[0.25em] text-emerald-400">HALF-TIME</div>
+          <h2 id="sum-title" class="font-display text-4xl font-bold uppercase text-white">Match Statistics</h2>
+        </div>
+        <div class="flex items-center justify-center gap-6 py-3 rounded-xl bg-slate-900/80 border border-white/10">
+          <div class="text-right">
+            <div id="sum-home-name" class="font-display text-xl font-bold uppercase text-white">Ashdown City</div>
+            <div class="text-[11px] text-cyan-400 font-semibold">HOME</div>
+          </div>
+          <div class="font-display text-5xl font-bold text-white px-4 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/30">
+            <span id="sum-home-score">0</span> - <span id="sum-away-score">0</span>
+          </div>
+          <div class="text-left">
+            <div id="sum-away-name" class="font-display text-xl font-bold uppercase text-white">Solaris Madrid</div>
+            <div class="text-[11px] text-amber-400 font-semibold">AWAY</div>
+          </div>
+        </div>
+        <div id="sum-stats-rows" class="space-y-2.5 text-xs"></div>
+        <div class="flex items-center justify-center gap-3 pt-2">
+          <button id="sum-primary-btn" onclick="MatchManager.continueFromSummary()" class="menu-btn btn-primary rounded-xl px-8 py-3 font-display text-xl uppercase">Start 2nd Half</button>
+          <button onclick="Game.quitToMenu()" class="menu-btn glass-panel rounded-xl px-6 py-3 text-xs font-bold uppercase text-slate-200">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============================================================================
+   APEX PITCH 3D — MODULAR ARCHITECTURE (Single-File WebGL Football Engine)
+   Modules:
+   1. Toast & Utility Helpers
+   2. AudioEngine (Procedural Web Audio API Synthesizer)
+   3. TeamManager & Formations (6 Original Clubs + Custom Team Creator + JSON)
+   4. SettingsManager & ControlsManager (Keyboard Rebinding + Web Gamepad API)
+   5. Stadium & SceneManager (Three.js Pitch, Reactive Nets, Instanced Crowd)
+   6. CameraManager (Broadcast, Dynamic, Tele + Smooth Tracking & Zoom)
+   7. BallPhysics (3D Velocity, Spin, Bounce, Post/Crossbar & Net Deformation)
+   8. PlayerEntity & Animations (22 Stylized 3D Models + Procedural Anim)
+   9. GameplayEngine (Passing, Shooting, Tackling, Tactical AI & Goalkeeper AI)
+   10. MatchManager & Rules (Clock, Goals, Celebrations, Throw-ins, Corners,
+       Goal Kicks, Offsides, Fouls/Penalties, Stats)
+   11. UI Controllers (Main Menu, Setup, Team Editor, HUD, Radar)
+   ============================================================================ */
+
+const PITCH_LENGTH = 105; // X: -52.5 to +52.5
+const PITCH_WIDTH = 68;   // Z: -34 to +34
+const HALF_L = PITCH_LENGTH / 2;
+const HALF_W = PITCH_WIDTH / 2;
+const GOAL_WIDTH = 7.32;
+const GOAL_HEIGHT = 2.44;
+const GOAL_DEPTH = 2.4;
+
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function dist2D(x1, z1, x2, z2) { return Math.hypot(x2 - x1, z2 - z1); }
+
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const colors = {
+    info: 'border-emerald-400/50 text-emerald-200',
+    warn: 'border-amber-400/50 text-amber-200',
+    error: 'border-rose-400/50 text-rose-200'
+  };
+  el.className = `glass-panel rounded-xl px-4 py-2.5 text-xs font-semibold border ${colors[type] || colors.info} transition-all duration-300`;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; }, 2600);
+  setTimeout(() => el.remove(), 3000);
+}
+
+/* ============================================================================
+   MODULE 1: PROCEDURAL WEB AUDIO ENGINE
+   ============================================================================ */
+const AudioEngine = {
+  ctx: null,
+  sfxVol: 0.8,
+  crowdVol: 0.65,
+  muted: false,
+  crowdGain: null,
+  crowdFilter: null,
+  crowdStarted: false,
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.startCrowdBed();
+    } catch (e) {}
+  },
+
+  startCrowdBed() {
+    if (!this.ctx || this.crowdStarted) return;
+    this.crowdStarted = true;
+    const bufferSize = this.ctx.sampleRate * 3;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2 + white * 0.015) * 0.35;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    this.crowdFilter = this.ctx.createBiquadFilter();
+    this.crowdFilter.type = 'bandpass';
+    this.crowdFilter.frequency.value = 520;
+    this.crowdFilter.Q.value = 0.7;
+
+    this.crowdGain = this.ctx.createGain();
+    this.crowdGain.gain.value = 0;
+
+    noise.connect(this.crowdFilter);
+    this.crowdFilter.connect(this.crowdGain);
+    this.crowdGain.connect(this.ctx.destination);
+    noise.start();
+  },
+
+  updateCrowdExcitement(level) {
+    if (!this.ctx || !this.crowdGain) return;
+    const target = this.muted ? 0 : (0.06 + level * 0.28) * this.crowdVol;
+    this.crowdGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+    this.crowdFilter.frequency.setTargetAtTime(480 + level * 680, this.ctx.currentTime, 0.25);
+  },
+
+  playKick(power = 0.6) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140 + power * 60, t);
+    osc.frequency.exponentialRampToValueAtTime(38, t + 0.11);
+    gain.gain.setValueAtTime(0.38 * (0.4 + power * 0.6) * this.sfxVol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+    osc.connect(gain); gain.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + 0.14);
+  },
+
+  playPostHit() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    [320, 615, 980].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime((0.22 / (idx + 1)) * this.sfxVol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.48);
+    });
+  },
+
+  playWhistle(duration = 0.42, double = false) {
+    if (this.muted || !this.ctx) return;
+    const trigger = (offset, dur) => {
+      const t = this.ctx.currentTime + offset;
+      const osc = this.ctx.createOscillator();
+      const lfo = this.ctx.createOscillator();
+      const lfoG = this.ctx.createGain();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2750, t);
+      lfo.frequency.setValueAtTime(36, t);
+      lfoG.gain.setValueAtTime(110, t);
+      lfo.connect(lfoG); lfoG.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.16 * this.sfxVol, t + 0.03);
+      gain.gain.setValueAtTime(0.16 * this.sfxVol, t + dur - 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(t); lfo.start(t);
+      osc.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+    };
+    trigger(0, duration);
+    if (double) trigger(duration + 0.12, duration * 1.4);
+  },
+
+  playGoalRoar() {
+    if (this.muted || !this.ctx) return;
+    this.updateCrowdExcitement(1.5);
+    setTimeout(() => this.updateCrowdExcitement(0.2), 3400);
+    // Stadium horn chord
+    const t = this.ctx.currentTime;
+    [220, 277.18, 329.63].forEach(f => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass'; flt.frequency.value = 900;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.07 * this.sfxVol, t + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+      osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 1.65);
+    });
+  },
+
+  playClick() {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(620, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.04);
+    g.gain.setValueAtTime(0.08 * this.sfxVol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + 0.055);
+  }
+};
+
+/* ============================================================================
+   MODULE 2: FORMATIONS & TEAM MANAGER (Original Teams + Customizer)
+   ============================================================================ */
+// Formation coordinates normalized for team attacking toward +X (left-to-right):
+// x in [-48, +10] (own half & midfield), z in [-26, +26]
+const FORMATIONS = {
+  '4-3-3': [
+    { pos: 'GK', x: -48, z: 0 },
+    { pos: 'LB', x: -34, z: -22 }, { pos: 'CB', x: -37, z: -8 }, { pos: 'CB', x: -37, z: 8 }, { pos: 'RB', x: -34, z: 22 },
+    { pos: 'CM', x: -18, z: -13 }, { pos: 'CDM', x: -23, z: 0 }, { pos: 'CM', x: -18, z: 13 },
+    { pos: 'LW', x: -5, z: -21 }, { pos: 'ST', x: -2, z: 0 }, { pos: 'RW', x: -5, z: 21 }
+  ],
+  '4-4-2': [
+    { pos: 'GK', x: -48, z: 0 },
+    { pos: 'LB', x: -35, z: -22 }, { pos: 'CB', x: -38, z: -8 }, { pos: 'CB', x: -38, z: 8 }, { pos: 'RB', x: -35, z: 22 },
+    { pos: 'LM', x: -18, z: -22 }, { pos: 'CM', x: -20, z: -7 }, { pos: 'CM', x: -20, z: 7 }, { pos: 'RM', x: -18, z: 22 },
+    { pos: 'ST', x: -3, z: -8 }, { pos: 'ST', x: -3, z: 8 }
+  ],
+  '4-2-3-1': [
+    { pos: 'GK', x: -48, z: 0 },
+    { pos: 'LB', x: -35, z: -22 }, { pos: 'CB', x: -38, z: -8 }, { pos: 'CB', x: -38, z: 8 }, { pos: 'RB', x: -35, z: 22 },
+    { pos: 'CDM', x: -24, z: -8 }, { pos: 'CDM', x: -24, z: 8 },
+    { pos: 'LW', x: -10, z: -21 }, { pos: 'CAM', x: -12, z: 0 }, { pos: 'RW', x: -10, z: 21 },
+    { pos: 'ST', x: -2, z: 0 }
+  ],
+  '3-5-2': [
+    { pos: 'GK', x: -48, z: 0 },
+    { pos: 'CB', x: -37, z: -16 }, { pos: 'CB', x: -39, z: 0 }, { pos: 'CB', x: -37, z: 16 },
+    { pos: 'LWB', x: -20, z: -24 }, { pos: 'CM', x: -22, z: -9 }, { pos: 'CAM', x: -13, z: 0 }, { pos: 'CM', x: -22, z: 9 }, { pos: 'RWB', x: -20, z: 24 },
+    { pos: 'ST', x: -3, z: -9 }, { pos: 'ST', x: -3, z: 9 }
+  ],
+  '5-3-2': [
+    { pos: 'GK', x: -48, z: 0 },
+    { pos: 'LWB', x: -31, z: -24 }, { pos: 'CB', x: -38, z: -13 }, { pos: 'CB', x: -39, z: 0 }, { pos: 'CB', x: -38, z: 13 }, { pos: 'RWB', x: -31, z: 24 },
+    { pos: 'CM', x: -19, z: -12 }, { pos: 'CM', x: -22, z: 0 }, { pos: 'CM', x: -19, z: 12 },
+    { pos: 'ST', x: -3, z: -9 }, { pos: 'ST', x: -3, z: 9 }
+  ]
+};
+
+function makeSquad(names, baseOvr, formation = '4-3-3') {
+  const slots = FORMATIONS[formation] || FORMATIONS['4-3-3'];
+  const nums = [1, 3, 4, 5, 2, 8, 6, 14, 11, 9, 7];
+  return slots.map((slot, i) => {
+    const isGK = slot.pos === 'GK';
+    const isDef = ['LB','CB','RB','LWB','RWB','CDM'].includes(slot.pos);
+    const isAtt = ['ST','LW','RW','CAM'].includes(slot.pos);
+    const jitter = () => Math.floor((Math.random() - 0.5) * 8);
+    return {
+      number: nums[i] || (i + 1),
+      name: names[i] || `Player ${i + 1}`,
+      pos: slot.pos,
+      spd: clamp(baseOvr + (isAtt ? 5 : isGK ? -16 : 0) + jitter(), 45, 97),
+      sho: clamp(baseOvr + (isAtt ? 6 : isDef ? -14 : isGK ? -30 : -2) + jitter(), 35, 97),
+      pas: clamp(baseOvr + (isGK ? -10 : 2) + jitter(), 45, 97),
+      dri: clamp(baseOvr + (isAtt ? 5 : isGK ? -22 : -2) + jitter(), 40, 97),
+      def: clamp(baseOvr + (isDef ? 6 : isAtt ? -25 : isGK ? 5 : -4) + jitter(), 35, 97),
+      phy: clamp(baseOvr + (isDef ? 4 : 0) + jitter(), 50, 96)
+    };
+  });
+}
+
+const TeamManager = {
+  teams: [
+    {
+      id: 'ashdown',
+      name: 'Ashdown City',
+      shortName: 'ASH',
+      formation: '4-3-3',
+      crestDataUrl: null,
+      homeKit: { primary: '#dc2626', secondary: '#ffffff', shorts: '#ffffff', socks: '#dc2626' },
+      awayKit: { primary: '#1e293b', secondary: '#f87171', shorts: '#0f172a', socks: '#1e293b' },
+      players: makeSquad(['L. Vance','T. Mercer','D. Kowalski','M. Okafor','K. Sato','J. Gallagher','R. Silva','E. Lindqvist','A. Diallo','V. Sterling','C. Morales'], 84, '4-3-3')
+    },
+    {
+      id: 'solaris',
+      name: 'Solaris Madrid',
+      shortName: 'SOL',
+      formation: '4-3-3',
+      crestDataUrl: null,
+      homeKit: { primary: '#f8fafc', secondary: '#eab308', shorts: '#f8fafc', socks: '#f8fafc' },
+      awayKit: { primary: '#312e81', secondary: '#38bdf8', shorts: '#1e1b4b', socks: '#312e81' },
+      players: makeSquad(['A. Navarro','F. Mendoza','R. Alcaraz','G. Santoro','H. Brandt','L. Valdes','D. Costa','M. Reyes','K. Junior','J. Delgado','S. Torres'], 85, '4-3-3')
+    },
+    {
+      id: 'catalon',
+      name: 'Catalon FC',
+      shortName: 'CAT',
+      formation: '4-2-3-1',
+      crestDataUrl: null,
+      homeKit: { primary: '#1d4ed8', secondary: '#be123c', shorts: '#1e3a8a', socks: '#be123c' },
+      awayKit: { primary: '#fef08a', secondary: '#1e3a8a', shorts: '#1e3a8a', socks: '#fef08a' },
+      players: makeSquad(['M. Teran','A. Balde','P. Serrano','I. Araujo','J. Kounde','F. De Vries','G. Pedri','R. Yamal','D. Olmo','L. Vega','R. Soler'], 84, '4-2-3-1')
+    },
+    {
+      id: 'meridian',
+      name: 'Meridian United',
+      shortName: 'MER',
+      formation: '4-4-2',
+      crestDataUrl: null,
+      homeKit: { primary: '#0ea5e9', secondary: '#ffffff', shorts: '#ffffff', socks: '#0ea5e9' },
+      awayKit: { primary: '#0f172a', secondary: '#38bdf8', shorts: '#0f172a', socks: '#38bdf8' },
+      players: makeSquad(['E. Moraes','J. Gvardiol','R. Dias','N. Stone','K. Walker','P. Foden','R. Hernan','B. Silva','J. Doku','E. Halvorsen','J. Alvarez'], 85, '4-4-2')
+    },
+    {
+      id: 'nordic',
+      name: 'Nordic Athletic',
+      shortName: 'NOR',
+      formation: '3-5-2',
+      crestDataUrl: null,
+      homeKit: { primary: '#059669', secondary: '#064e3b', shorts: '#0f172a', socks: '#059669' },
+      awayKit: { primary: '#e2e8f0', secondary: '#059669', shorts: '#059669', socks: '#e2e8f0' },
+      players: makeSquad(['K. Holm','M. Lind','S. Berg','O. Vik','E. Larsen','A. Nyman','T. Solberg','J. Bakke','H. Strand','A. Isaksson','M. Sorensen'], 80, '3-5-2')
+    },
+    {
+      id: 'valkyrie',
+      name: 'Valkyrie SC',
+      shortName: 'VAL',
+      formation: '5-3-2',
+      crestDataUrl: null,
+      homeKit: { primary: '#7c3aed', secondary: '#22d3ee', shorts: '#1e1b4b', socks: '#7c3aed' },
+      awayKit: { primary: '#f43f5e', secondary: '#ffffff', shorts: '#881337', socks: '#f43f5e' },
+      players: makeSquad(['N. Richter','L. Weber','J. Becker','F. Schulz','M. Bauer','T. Wagner','K. Hoffmann','S. Kruger','D. Meyer','L. Richter','P. Neumann'], 81, '5-3-2')
+    }
+  ],
+
+  getById(id) { return this.teams.find(t => t.id === id) || this.teams[0]; },
+
+  getTeamRatings(team) {
+    const att = Math.round(team.players.slice(8).reduce((s, p) => s + (p.sho + p.dri + p.spd) / 3, 0) / 3);
+    const mid = Math.round(team.players.slice(5, 8).reduce((s, p) => s + (p.pas + p.dri + p.phy) / 3, 0) / 3);
+    const def = Math.round(team.players.slice(0, 5).reduce((s, p) => s + (p.def + p.phy) / 2, 0) / 5);
+    return { att, mid, def };
+  },
+
+  renderCrestHTML(team, sizeClass = 'w-full h-full') {
+    if (team.crestDataUrl) {
+      return `<img src="${team.crestDataUrl}" alt="${team.shortName}" class="${sizeClass} object-cover" />`;
+    }
+    const c1 = team.homeKit.primary;
+    const c2 = team.homeKit.secondary;
+    return `
+      <svg viewBox="0 0 64 64" class="${sizeClass}">
+        <path d="M32 4 L56 12 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V12 Z" fill="${c1}" stroke="${c2}" stroke-width="3.5"/>
+        <path d="M32 6 L54 13.5 V32 C54 45 44 53.5 32 57.5 Z" fill="${c2}" opacity="0.22"/>
+        <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-family="Rajdhani, sans-serif" font-weight="800" font-size="18" stroke="#000" stroke-width="0.6">${team.shortName}</text>
+      </svg>`;
+  }
+};
+
+/* ============================================================================
+   MODULE 3: SETTINGS & CONTROLS MANAGER (Keyboard + Web Gamepad API)
+   ============================================================================ */
+const SettingsManager = {
+  graphics: 'medium',
+  camera: 'broadcast',
+  zoom: 1.0,
+  sfx: 0.8,
+  crowd: 0.65,
+  mute: false,
+  radar: true,
+
+  apply() {
+    this.graphics = document.getElementById('set-graphics').value;
+    this.camera = document.getElementById('set-camera').value;
+    this.zoom = parseFloat(document.getElementById('set-zoom').value);
+    this.sfx = parseFloat(document.getElementById('set-sfx').value);
+    this.crowd = parseFloat(document.getElementById('set-crowd').value);
+    this.mute = document.getElementById('set-mute').checked;
+    this.radar = document.getElementById('set-radar').checked;
+
+    document.getElementById('set-zoom-val').textContent = this.zoom.toFixed(2) + 'x';
+    document.getElementById('set-sfx-val').textContent = Math.round(this.sfx * 100) + '%';
+    document.getElementById('set-crowd-val').textContent = Math.round(this.crowd * 100) + '%';
+
+    AudioEngine.sfxVol = this.sfx;
+    AudioEngine.crowdVol = this.crowd;
+    AudioEngine.muted = this.mute;
+    AudioEngine.updateCrowdExcitement(MatchManager.state === 'playing' ? 0.2 : 0.04);
+
+    CameraManager.mode = this.camera;
+    CameraManager.zoom = this.zoom;
+    document.getElementById('hud-cam-name').textContent = this.camera.charAt(0).toUpperCase() + this.camera.slice(1);
+    document.getElementById('hud-radar-wrap').style.display = this.radar ? 'block' : 'none';
+
+    if (SceneManager.renderer) SceneManager.applyGraphicsQuality(this.graphics);
+  },
+
+  resetDefaults() {
+    document.getElementById('set-graphics').value = 'medium';
+    document.getElementById('set-camera').value = 'broadcast';
+    document.getElementById('set-zoom').value = '1.0';
+    document.getElementById('set-sfx').value = '0.8';
+    document.getElementById('set-crowd').value = '0.65';
+    document.getElementById('set-mute').checked = false;
+    document.getElementById('set-radar').checked = true;
+    ControlsManager.resetKeybinds();
+    this.apply();
+    showToast('Settings reset to defaults (Custom teams preserved)');
+  }
+};
+
+const ControlsManager = {
+  keysDown: new Set(),
+  rebinding: null,
+  connectedGamepads: [],
+  prevPadButtons: [{}, {}],
+
+  defaultBinds: {
+    p1: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', pass: 'KeyJ', shoot: 'KeyK', through: 'KeyL', cross: 'KeyU', sprint: 'ShiftLeft', switch: 'Space', tackle: 'KeyE', finesse: 'KeyQ' },
+    p2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', pass: 'Numpad1', shoot: 'Numpad2', through: 'Numpad3', cross: 'Numpad4', sprint: 'Numpad0', switch: 'Numpad5', tackle: 'NumpadEnter', finesse: 'Numpad6' }
+  },
+  binds: null,
+
+  init() {
+    this.resetKeybinds();
+    window.addEventListener('keydown', (e) => {
+      AudioEngine.init();
+      if (this.rebinding) {
+        e.preventDefault();
+        this.binds[this.rebinding.player][this.rebinding.action] = e.code;
+        this.rebinding = null;
+        UI.renderKeybinds();
+        showToast(`Bound key to ${e.code}`);
+        return;
+      }
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && MatchManager.active) {
+        e.preventDefault();
+      }
+      if (e.code === 'Escape' && MatchManager.active) {
+        Game.togglePause();
+        return;
+      }
+      this.keysDown.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keysDown.delete(e.code);
+    });
+    window.addEventListener('gamepadconnected', (e) => {
+      this.refreshGamepads();
+      showToast(`Controller connected: ${e.gamepad.id.slice(0, 28)}`);
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      this.refreshGamepads();
+      showToast('Controller disconnected — Keyboard fallback active', 'warn');
+    });
+  },
+
+  resetKeybinds() {
+    this.binds = JSON.parse(JSON.stringify(this.defaultBinds));
+    if (typeof UI !== 'undefined' && UI.renderKeybinds) UI.renderKeybinds();
+  },
+
+  refreshGamepads() {
+    const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+    this.connectedGamepads = pads;
+    const dot = document.getElementById('gp-dot');
+    const txt = document.getElementById('gp-text');
+    const list = document.getElementById('controls-gamepad-list');
+    if (pads.length > 0) {
+      dot.className = 'h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+      txt.textContent = `${pads.length} Controller${pads.length > 1 ? 's' : ''} Active`;
+      if (list) list.innerHTML = pads.map((p, i) => `<div class="text-emerald-300 font-semibold">Gamepad ${i + 1}: ${p.id}</div>`).join('');
+    } else {
+      dot.className = 'h-2 w-2 rounded-full bg-slate-500';
+      txt.textContent = 'Keyboard Ready • Connect Controller';
+      if (list) list.textContent = 'No controllers detected yet. Press any button on a connected PlayStation/Xbox gamepad.';
+    }
+    if (typeof UI !== 'undefined' && UI.refreshInputDropdowns) UI.refreshInputDropdowns();
+  },
+
+  // Returns normalized control state for a given input source ('kb1', 'kb2', 'gp0', 'gp1')
+  getInput(source) {
+    const out = { mx: 0, mz: 0, pass: false, shoot: false, through: false, cross: false, sprint: false, switch: false, tackle: false, finesse: false, pause: false };
+    if (source === 'kb1' || source === 'kb2') {
+      const b = source === 'kb1' ? this.binds.p1 : this.binds.p2;
+      if (this.keysDown.has(b.up)) out.mz -= 1;
+      if (this.keysDown.has(b.down)) out.mz += 1;
+      if (this.keysDown.has(b.left)) out.mx -= 1;
+      if (this.keysDown.has(b.right)) out.mx += 1;
+      const len = Math.hypot(out.mx, out.mz);
+      if (len > 1) { out.mx /= len; out.mz /= len; }
+      out.pass = this.keysDown.has(b.pass);
+      out.shoot = this.keysDown.has(b.shoot);
+      out.through = this.keysDown.has(b.through);
+      out.cross = this.keysDown.has(b.cross);
+      out.sprint = this.keysDown.has(b.sprint);
+      out.switch = this.keysDown.has(b.switch);
+      out.tackle = this.keysDown.has(b.tackle);
+      out.finesse = this.keysDown.has(b.finesse);
+    } else if (source === 'gp0' || source === 'gp1') {
+      const idx = source === 'gp0' ? 0 : 1;
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+      const gp = pads[idx];
+      if (gp) {
+        const ax = Math.abs(gp.axes[0]) > 0.16 ? gp.axes[0] : 0;
+        const ay = Math.abs(gp.axes[1]) > 0.16 ? gp.axes[1] : 0;
+        out.mx = ax; out.mz = ay;
+        const btn = (i) => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4);
+        out.pass = btn(0);      // A / Cross
+        out.shoot = btn(1);     // B / Circle
+        out.cross = btn(2);     // X / Square
+        out.through = btn(3);   // Y / Triangle
+        out.switch = btn(4);    // LB / L1
+        out.tackle = btn(2) || btn(5); // X / RB
+        out.finesse = btn(6);   // LT / L2
+        out.sprint = btn(7);    // RT / R2
+        const pausePressed = btn(9);
+        if (pausePressed && !this.prevPadButtons[idx].pause) out.pause = true;
+        this.prevPadButtons[idx].pause = pausePressed;
+      }
+    }
+    return out;
+  }
+};
+
+/* ============================================================================
+   MODULE 4: 3D SCENE, PITCH, REACTIVE GOALS & MODERN BOWL STADIUM
+   ============================================================================ */
+const SceneManager = {
+  scene: null,
+  camera: null,
+  renderer: null,
+  sunLight: null,
+  hemiLight: null,
+  floodlights: [],
+  crowdMesh: null,
+  crowdBaseMatrices: [],
+  crowdCount: 0,
+  goalNets: { left: null, right: null },
+  adBoards: [],
+  lightingMode: 'night',
+
+  init() {
+    const container = document.getElementById('game-canvas-container');
+    try {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      document.getElementById('webgl-error').classList.remove('hidden');
+      return false;
+    }
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x070d19);
+    this.scene.fog = new THREE.FogExp2(0x070d19, 0.0024);
+
+    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 420);
+    this.camera.position.set(0, 38, 48);
+    this.camera.lookAt(0, 0, 0);
+
+    this.setupLighting();
+    this.buildPitch();
+    this.buildGoals();
+    this.buildStadium();
+    this.buildInstancedCrowd();
+
+    window.addEventListener('resize', () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    this.applyGraphicsQuality(SettingsManager.graphics);
+    return true;
+  },
+
+  setupLighting() {
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x14532d, 0.72);
+    this.scene.add(this.hemiLight);
+
+    this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    this.sunLight.position.set(35, 65, 30);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.camera.near = 10;
+    this.sunLight.shadow.camera.far = 180;
+    const d = 62;
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.bias = -0.0005;
+    this.scene.add(this.sunLight);
+
+    // Subtle rim light for night floodlight sheen
+    const rim = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    rim.position.set(-40, 42, -35);
+    this.scene.add(rim);
+  },
+
+  setLightingMode(mode) {
+    this.lightingMode = mode;
+    if (mode === 'day') {
+      this.scene.background = new THREE.Color(0x60a5fa);
+      this.scene.fog = new THREE.FogExp2(0x93c5fd, 0.0014);
+      this.hemiLight.intensity = 0.95;
+      this.sunLight.intensity = 1.35;
+      this.sunLight.color.setHex(0xfff7ed);
+      this.sunLight.position.set(45, 75, 25);
+    } else {
+      this.scene.background = new THREE.Color(0x060b16);
+      this.scene.fog = new THREE.FogExp2(0x060b16, 0.0022);
+      this.hemiLight.intensity = 0.68;
+      this.sunLight.intensity = 1.18;
+      this.sunLight.color.setHex(0xe0f2fe);
+      this.sunLight.position.set(28, 62, 32);
+    }
+  },
+
+  applyGraphicsQuality(q) {
+    if (!this.renderer) return;
+    if (q === 'low') {
+      this.renderer.setPixelRatio(1);
+      this.renderer.shadowMap.enabled = false;
+      if (this.crowdMesh) this.crowdMesh.count = Math.floor(this.crowdCount * 0.45);
+    } else if (q === 'medium') {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      this.renderer.shadowMap.enabled = true;
+      if (this.crowdMesh) this.crowdMesh.count = Math.floor(this.crowdCount * 0.78);
+    } else {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.shadowMap.enabled = true;
+      if (this.crowdMesh) this.crowdMesh.count = this.crowdCount;
+    }
+  },
+
+  buildPitch() {
+    // High-res procedural grass & pitch markings texture
+    const c = document.createElement('canvas');
+    c.width = 2048; c.height = 1326;
+    const ctx = c.getContext('2d');
+
+    // Base lush grass
+    ctx.fillStyle = '#2d7a36';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Mowed vertical stripes
+    const stripes = 18;
+    const sw = c.width / stripes;
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#31843b' : '#287231';
+      ctx.fillRect(i * sw, 0, sw, c.height);
+    }
+
+    // Subtle turf grain noise
+    ctx.fillStyle = 'rgba(255,255,255,0.025)';
+    for (let i = 0; i < 6500; i++) {
+      ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+    }
+
+    // Pitch markings mapped with margin
+    const padX = 95, padY = 65;
+    const pw = c.width - padX * 2;
+    const ph = c.height - padY * 2;
+    const pxPerM = pw / PITCH_LENGTH;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 4.5;
+
+    // Outer boundary
+    ctx.strokeRect(padX, padY, pw, ph);
+
+    // Halfway line
+    ctx.beginPath();
+    ctx.moveTo(c.width / 2, padY);
+    ctx.lineTo(c.width / 2, padY + ph);
+    ctx.stroke();
+
+    // Center circle & spot
+    ctx.beginPath();
+    ctx.arc(c.width / 2, c.height / 2, 9.15 * pxPerM, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(c.width / 2, c.height / 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Penalty boxes & 6-yard boxes
+    const penW = 16.5 * pxPerM, penH = 40.32 * pxPerM;
+    const sixW = 5.5 * pxPerM, sixH = 18.32 * pxPerM;
+    const penSpot = 11 * pxPerM;
+
+    // Left box
+    ctx.strokeRect(padX, (c.height - penH) / 2, penW, penH);
+    ctx.strokeRect(padX, (c.height - sixH) / 2, sixW, sixH);
+    ctx.beginPath(); ctx.arc(padX + penSpot, c.height / 2, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(padX + penSpot, c.height / 2, 9.15 * pxPerM, -0.65, 0.65); ctx.stroke();
+
+    // Right box
+    ctx.strokeRect(padX + pw - penW, (c.height - penH) / 2, penW, penH);
+    ctx.strokeRect(padX + pw - sixW, (c.height - sixH) / 2, sixW, sixH);
+    ctx.beginPath(); ctx.arc(padX + pw - penSpot, c.height / 2, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(padX + pw - penSpot, c.height / 2, 9.15 * pxPerM, Math.PI - 0.65, Math.PI + 0.65); ctx.stroke();
+
+    // Corner arcs
+    const cr = 1.4 * pxPerM;
+    ctx.beginPath(); ctx.arc(padX, padY, cr, 0, Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(padX + pw, padY, cr, Math.PI / 2, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(padX + pw, padY + ph, cr, Math.PI, Math.PI * 1.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(padX, padY + ph, cr, Math.PI * 1.5, Math.PI * 2); ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+
+    // Pitch plane slightly oversized to include turf apron
+    const apronL = PITCH_LENGTH * (c.width / pw);
+    const apronW = PITCH_WIDTH * (c.height / ph);
+    const pitchGeo = new THREE.PlaneGeometry(apronL, apronW);
+    const pitchMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0.02 });
+    const pitch = new THREE.Mesh(pitchGeo, pitchMat);
+    pitch.rotation.x = -Math.PI / 2;
+    pitch.receiveShadow = true;
+    this.scene.add(pitch);
+
+    // Outer stadium dark track surface
+    const trackGeo = new THREE.PlaneGeometry(apronL + 40, apronW + 40);
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 });
+    const track = new THREE.Mesh(trackGeo, trackMat);
+    track.rotation.x = -Math.PI / 2;
+    track.position.y = -0.06;
+    this.scene.add(track);
+  },
+
+  buildGoals() {
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.35 });
+
+    // Procedural grid net texture
+    const nc = document.createElement('canvas');
+    nc.width = 128; nc.height = 128;
+    const nctx = nc.getContext('2d');
+    nctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    nctx.lineWidth = 3;
+    for (let i = 0; i <= 128; i += 16) {
+      nctx.beginPath(); nctx.moveTo(i, 0); nctx.lineTo(i, 128); nctx.stroke();
+      nctx.beginPath(); nctx.moveTo(0, i); nctx.lineTo(128, i); nctx.stroke();
+    }
+    const netTex = new THREE.CanvasTexture(nc);
+    netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
+    netTex.repeat.set(6, 2.5);
+    const netMat = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+
+    const createGoal = (side) => {
+      const dir = side === 'left' ? -1 : 1;
+      const gx = dir * HALF_L;
+      const g = new THREE.Group();
+
+      // Posts & Crossbar
+      const postGeo = new THREE.CylinderGeometry(0.075, 0.075, GOAL_HEIGHT, 12);
+      const p1 = new THREE.Mesh(postGeo, postMat);
+      p1.position.set(gx, GOAL_HEIGHT / 2, -GOAL_WIDTH / 2);
+      const p2 = new THREE.Mesh(postGeo, postMat);
+      p2.position.set(gx, GOAL_HEIGHT / 2, GOAL_WIDTH / 2);
+
+      const barGeo = new THREE.CylinderGeometry(0.075, 0.075, GOAL_WIDTH + 0.15, 12);
+      const bar = new THREE.Mesh(barGeo, postMat);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(gx, GOAL_HEIGHT, 0);
+      g.add(p1, p2, bar);
+
+      // Back net with subdivided vertices for ripple reaction
+      const backNetGeo = new THREE.PlaneGeometry(GOAL_WIDTH, GOAL_HEIGHT, 14, 6);
+      const backNet = new THREE.Mesh(backNetGeo, netMat);
+      backNet.position.set(gx + dir * GOAL_DEPTH, GOAL_HEIGHT / 2, 0);
+      backNet.rotation.y = dir === 1 ? -Math.PI / 2 : Math.PI / 2;
+      g.add(backNet);
+
+      // Top & side nets
+      const topNet = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH, GOAL_WIDTH), netMat);
+      topNet.rotation.x = Math.PI / 2;
+      topNet.position.set(gx + dir * (GOAL_DEPTH / 2), GOAL_HEIGHT, 0);
+      g.add(topNet);
+
+      [-1, 1].forEach(sz => {
+        const sNet = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH, GOAL_HEIGHT), netMat);
+        sNet.position.set(gx + dir * (GOAL_DEPTH / 2), GOAL_HEIGHT / 2, sz * (GOAL_WIDTH / 2));
+        g.add(sNet);
+      });
+
+      this.scene.add(g);
+      this.goalNets[side] = { mesh: backNet, basePos: Float32Array.from(backNetGeo.attributes.position.array), ripple: 0, hitZ: 0 };
+    };
+
+    createGoal('left');
+    createGoal('right');
+  },
+
+  triggerNetRipple(side, ballZ) {
+    const net = this.goalNets[side];
+    if (!net) return;
+    net.ripple = 1.0;
+    net.hitZ = ballZ;
+  },
+
+  updateNetRipples(dt) {
+    ['left', 'right'].forEach(side => {
+      const net = this.goalNets[side];
+      if (!net || net.ripple <= 0.005) return;
+      net.ripple = Math.max(0, net.ripple - dt * 1.4);
+      const pos = net.mesh.geometry.attributes.position;
+      const base = net.basePos;
+      const t = performance.now() * 0.022;
+      for (let i = 0; i < pos.count; i++) {
+        const bx = base[i * 3];
+        const by = base[i * 3 + 1];
+        const wave = Math.sin(t + bx * 1.4 + by * 1.2) * 0.42 * net.ripple;
+        pos.setZ(i, base[i * 3 + 2] + wave);
+      }
+      pos.needsUpdate = true;
+    });
+  },
+
+  buildStadium() {
+    // Inspired by the modern crimson-tiered bowl stadium (Ashdown Park)
+    const standDark = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+    const tierRed = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.72 });
+    const tierUpper = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.75 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.35 });
+
+    // Glowing LED perimeter boards
+    const adCanvas = document.createElement('canvas');
+    adCanvas.width = 512; adCanvas.height = 64;
+    const actx = adCanvas.getContext('2d');
+    actx.fillStyle = '#090d16'; actx.fillRect(0, 0, 512, 64);
+    actx.fillStyle = '#10b981'; actx.fillRect(0, 0, 512, 6); actx.fillRect(0, 58, 512, 6);
+    actx.fillStyle = '#ffffff'; actx.font = 'bold 28px Rajdhani, sans-serif';
+    actx.fillText('APEX PITCH 3D  •  ASHDOWN PARK  •  LIVE FOOTBALL  •  ', 16, 42);
+    const adTex = new THREE.CanvasTexture(adCanvas);
+    adTex.wrapS = THREE.RepeatWrapping;
+    adTex.repeat.set(6, 1);
+    const adMat = new THREE.MeshBasicMaterial({ map: adTex });
+    this.adTex = adTex;
+
+    // 4 Perimeter LED boards
+    const northBoard = new THREE.Mesh(new THREE.BoxGeometry(PITCH_LENGTH + 14, 1.15, 0.3), adMat);
+    northBoard.position.set(0, 0.58, -(HALF_W + 4.5));
+    const southBoard = northBoard.clone(); southBoard.position.z = HALF_W + 4.5;
+    const westBoard = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.15, PITCH_WIDTH + 9), adMat);
+    westBoard.position.set(-(HALF_L + 7), 0.58, 0);
+    const eastBoard = westBoard.clone(); eastBoard.position.x = HALF_L + 7;
+    this.scene.add(northBoard, southBoard, westBoard, eastBoard);
+
+    // Build 4 main tiered stands
+    const buildStand = (len, x, z, rotY) => {
+      const g = new THREE.Group();
+      // Lower tier
+      const t1 = new THREE.Mesh(new THREE.BoxGeometry(len, 9, 14), tierRed);
+      t1.position.set(0, 4.5, -9);
+      t1.rotation.x = 0.36;
+      g.add(t1);
+      // Executive mid-fascia (LED ribbon)
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(len, 1.2, 1.2), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      ribbon.position.set(0, 9.6, -15.5);
+      g.add(ribbon);
+      // Upper tier
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(len + 4, 11, 15), tierUpper);
+      t2.position.set(0, 14.5, -23);
+      t2.rotation.x = 0.42;
+      g.add(t2);
+      // Back wall
+      const back = new THREE.Mesh(new THREE.BoxGeometry(len + 6, 26, 2), standDark);
+      back.position.set(0, 13, -31);
+      g.add(back);
+      // Roof canopy
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(len + 8, 1.4, 24), roofMat);
+      roof.position.set(0, 26.5, -19);
+      roof.rotation.x = 0.08;
+      g.add(roof);
+
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      this.scene.add(g);
+    };
+
+    buildStand(126, 0, -(HALF_W + 7), 0);
+    buildStand(126, 0, HALF_W + 7, Math.PI);
+    buildStand(84, -(HALF_L + 9), 0, Math.PI / 2);
+    buildStand(84, HALF_L + 9, 0, -Math.PI / 2);
+
+    // 4 Corner Floodlight Towers
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+    [[-68, -46], [68, -46], [-68, 46], [68, 46]].forEach(([tx, tz]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.1, 44, 8), towerMat);
+      pole.position.set(tx, 22, tz);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(9, 4, 1.5), lampMat);
+      head.position.set(tx, 43, tz);
+      head.lookAt(0, 0, 0);
+      this.scene.add(pole, head);
+    });
+  },
+
+  buildInstancedCrowd() {
+    // 1,600 stylized spectators using a single InstancedMesh draw call!
+    const geo = new THREE.BoxGeometry(0.55, 0.95, 0.45);
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const positions = [];
+    const colors = [];
+    const palette = [0xef4444, 0xffffff, 0x1e293b, 0xfbbf24, 0x38bdf8, 0xdc2626, 0x94a3b8];
+
+    const addSection = (count, fn) => {
+      for (let i = 0; i < count; i++) {
+        const p = fn(i);
+        positions.push(p);
+        colors.push(palette[Math.floor(Math.random() * palette.length)]);
+      }
+    };
+
+    // North stand spectators (most visible on broadcast camera!)
+    addSection(700, () => {
+      const row = Math.floor(Math.random() * 10);
+      const upper = Math.random() > 0.52;
+      const x = (Math.random() - 0.5) * 116;
+      const y = upper ? 11.5 + row * 0.72 : 2.2 + row * 0.58;
+      const z = upper ? -(HALF_W + 24 + row * 1.1) : -(HALF_W + 10 + row * 1.15);
+      return { x, y, z, phase: Math.random() * Math.PI * 2 };
+    });
+    // West & East behind goals
+    addSection(450, () => {
+      const side = Math.random() > 0.5 ? 1 : -1;
+      const row = Math.floor(Math.random() * 8);
+      const z = (Math.random() - 0.5) * 72;
+      const y = 2.4 + row * 0.65;
+      const x = side * (HALF_L + 13 + row * 1.25);
+      return { x, y, z, phase: Math.random() * Math.PI * 2 };
+    });
+    // South stand
+    addSection(350, () => {
+      const row = Math.floor(Math.random() * 8);
+      const x = (Math.random() - 0.5) * 110;
+      const y = 2.5 + row * 0.65;
+      const z = HALF_W + 11 + row * 1.2;
+      return { x, y, z, phase: Math.random() * Math.PI * 2 };
+    });
+
+    this.crowdCount = positions.length;
+    this.crowdMesh = new THREE.InstancedMesh(geo, mat, this.crowdCount);
+    this.crowdBaseMatrices = positions;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    for (let i = 0; i < this.crowdCount; i++) {
+      dummy.position.set(positions[i].x, positions[i].y, positions[i].z);
+      dummy.updateMatrix();
+      this.crowdMesh.setMatrixAt(i, dummy.matrix);
+      col.setHex(colors[i]);
+      this.crowdMesh.setColorAt(i, col);
+    }
+    this.crowdMesh.instanceMatrix.needsUpdate = true;
+    if (this.crowdMesh.instanceColor) this.crowdMesh.instanceColor.needsUpdate = true;
+    this.scene.add(this.crowdMesh);
+  },
+
+  animateEnvironment(time, celebrate) {
+    if (this.adTex) this.adTex.offset.x = (time * 0.08) % 1;
+    // Animate subset of crowd for smooth 60fps
+    if (this.crowdMesh && this.crowdBaseMatrices.length) {
+      const dummy = new THREE.Object3D();
+      const amp = celebrate ? 0.65 : 0.12;
+      const speed = celebrate ? 11 : 2.8;
+      const step = celebrate ? 2 : 5;
+      const count = this.crowdMesh.count;
+      for (let i = 0; i < count; i += step) {
+        const p = this.crowdBaseMatrices[i];
+        const hop = Math.abs(Math.sin(time * speed + p.phase)) * amp;
+        dummy.position.set(p.x, p.y + hop, p.z);
+        dummy.updateMatrix();
+        this.crowdMesh.setMatrixAt(i, dummy.matrix);
+      }
+      this.crowdMesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+};
+
+/* ============================================================================
+   MODULE 5: BROADCAST CAMERA MANAGER
+   ============================================================================ */
+const CameraManager = {
+  mode: 'broadcast',
+  zoom: 1.0,
+  targetPos: new THREE.Vector3(0, 32, 42),
+  lookPos: new THREE.Vector3(0, 0, 0),
+  celebrationTarget: null,
+
+  cycleMode() {
+    const modes = ['broadcast', 'dynamic', 'tele'];
+    const next = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+    this.mode = next;
+    document.getElementById('set-camera').value = next;
+    document.getElementById('hud-cam-name').textContent = next.charAt(0).toUpperCase() + next.slice(1);
+    showToast(`Camera: ${next.toUpperCase()}`);
+  },
+
+  update(dt, ballPos, menuMode) {
+    const cam = SceneManager.camera;
+    if (!cam) return;
+
+    if (menuMode) {
+      const t = performance.now() * 0.00018;
+      cam.position.set(Math.sin(t) * 54, 24 + Math.sin(t * 2) * 3, Math.cos(t) * 44);
+      cam.lookAt(0, 2, 0);
+      return;
+    }
+
+    if (this.celebrationTarget) {
+      const ct = this.celebrationTarget;
+      this.targetPos.set(ct.x + 8, 6.5, ct.z + 11);
+      cam.position.lerp(this.targetPos, Math.min(1, dt * 4));
+      this.lookPos.lerp(new THREE.Vector3(ct.x, 1.6, ct.z), Math.min(1, dt * 6));
+      cam.lookAt(this.lookPos);
+      return;
+    }
+
+    const invZoom = 1 / this.zoom;
+    let h = 27 * invZoom, distZ = 37 * invZoom, xFollow = 0.78, zFollow = 0.55;
+    if (this.mode === 'dynamic') { h = 19 * invZoom; distZ = 27 * invZoom; xFollow = 0.88; zFollow = 0.65; }
+    if (this.mode === 'tele') { h = 34 * invZoom; distZ = 46 * invZoom; xFollow = 0.68; zFollow = 0.45; }
+
+    const tx = clamp(ballPos.x * xFollow, -36, 36);
+    const tz = clamp(ballPos.z * zFollow, -16, 16) + distZ;
+    this.targetPos.set(tx, h + ballPos.y * 0.25, tz);
+
+    cam.position.lerp(this.targetPos, Math.min(1, dt * 4.5));
+    const lx = clamp(ballPos.x * 0.85, -46, 46);
+    const lz = clamp(ballPos.z * 0.72, -24, 24);
+    this.lookPos.lerp(new THREE.Vector3(lx, 0.8, lz), Math.min(1, dt * 6.5));
+    cam.lookAt(this.lookPos);
+  }
+};
+
+/* ============================================================================
+   MODULE 6: 3D BALL PHYSICS (Airborne, Spin, Friction, Goalposts & Net)
+   ============================================================================ */
+const Ball = {
+  radius: 0.28,
+  pos: new THREE.Vector3(0, 0.28, 0),
+  vel: new THREE.Vector3(0, 0, 0),
+  spin: new THREE.Vector3(0, 0, 0),
+  mesh: null,
+  shadowMesh: null,
+  owner: null,
+  lastTouchTeam: 0,
+  lastTouchPlayer: null,
+  kickCooldown: 0,
+
+  init() {
+    // Classic hex/pentagon procedural ball texture
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#111827';
+    for (let y = 16; y < 128; y += 36) {
+      for (let x = 16; x < 256; x += 42) {
+        ctx.beginPath();
+        ctx.arc(x + ((y % 72 === 16) ? 0 : 21), y, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    this.mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(this.radius, 18, 16),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.05 })
+    );
+    this.mesh.castShadow = true;
+    SceneManager.scene.add(this.mesh);
+
+    this.shadowMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(0.36, 16),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36 })
+    );
+    this.shadowMesh.rotation.x = -Math.PI / 2;
+    this.shadowMesh.position.y = 0.03;
+    SceneManager.scene.add(this.shadowMesh);
+  },
+
+  reset(x = 0, z = 0) {
+    this.pos.set(x, this.radius, z);
+    this.vel.set(0, 0, 0);
+    this.spin.set(0, 0, 0);
+    this.owner = null;
+    this.kickCooldown = 0;
+    this.syncMesh();
+  },
+
+  kick(vx, vy, vz, spinY = 0, player = null) {
+    this.owner = null;
+    this.vel.set(vx, vy, vz);
+    this.spin.set(0, spinY, 0);
+    this.kickCooldown = 0.16;
+    if (player) {
+      this.lastTouchTeam = player.teamIdx;
+      this.lastTouchPlayer = player;
+    }
+  },
+
+  update(dt) {
+    if (this.kickCooldown > 0) this.kickCooldown -= dt;
+
+    // Magnus curve spin effect in flight
+    if (Math.abs(this.spin.y) > 0.05) {
+      const spd = Math.hypot(this.vel.x, this.vel.z);
+      if (spd > 2) {
+        const perpX = -this.vel.z / spd;
+        const perpZ = this.vel.x / spd;
+        this.vel.x += perpX * this.spin.y * dt * 5.2;
+        this.vel.z += perpZ * this.spin.y * dt * 5.2;
+        this.spin.y *= Math.pow(0.45, dt);
+      }
+    }
+
+    // Gravity
+    if (this.pos.y > this.radius || this.vel.y > 0) {
+      this.vel.y -= 19.5 * dt;
+    }
+
+    this.pos.x += this.vel.x * dt;
+    this.pos.y += this.vel.y * dt;
+    this.pos.z += this.vel.z * dt;
+
+    // Ground bounce & turf friction
+    if (this.pos.y <= this.radius) {
+      this.pos.y = this.radius;
+      if (this.vel.y < -1.8) {
+        this.vel.y = -this.vel.y * 0.56;
+      } else {
+        this.vel.y = 0;
+      }
+      const friction = Math.pow(0.28, dt);
+      this.vel.x *= friction;
+      this.vel.z *= friction;
+    } else {
+      // Air drag
+      const drag = Math.pow(0.86, dt);
+      this.vel.x *= drag;
+      this.vel.z *= drag;
+    }
+
+    // Goalpost & Crossbar Collisions
+    this.checkGoalCollisions();
+
+    // Rolling rotation
+    const speed = Math.hypot(this.vel.x, this.vel.z);
+    if (speed > 0.05) {
+      this.mesh.rotation.z -= (this.vel.x * dt) / this.radius;
+      this.mesh.rotation.x += (this.vel.z * dt) / this.radius;
+    }
+    this.syncMesh();
+  },
+
+  checkGoalCollisions() {
+    const halfGW = GOAL_WIDTH / 2;
+    [-HALF_L, HALF_L].forEach((gx) => {
+      const side = gx < 0 ? 'left' : 'right';
+      const dir = gx < 0 ? -1 : 1;
+
+      // Left & right goalposts
+      [-halfGW, halfGW].forEach((gz) => {
+        const dx = this.pos.x - gx;
+        const dz = this.pos.z - gz;
+        const d = Math.hypot(dx, dz);
+        if (d < this.radius + 0.14 && this.pos.y < GOAL_HEIGHT + 0.1) {
+          const nx = dx / (d || 1), nz = dz / (d || 1);
+          this.pos.x = gx + nx * (this.radius + 0.15);
+          this.pos.z = gz + nz * (this.radius + 0.15);
+          const dot = this.vel.x * nx + this.vel.z * nz;
+          this.vel.x = (this.vel.x - 1.85 * dot * nx) * 0.78;
+          this.vel.z = (this.vel.z - 1.85 * dot * nz) * 0.78;
+          AudioEngine.playPostHit();
+        }
+      });
+
+      // Crossbar
+      if (Math.abs(this.pos.z) < halfGW) {
+        const dx = this.pos.x - gx;
+        const dy = this.pos.y - GOAL_HEIGHT;
+        const d = Math.hypot(dx, dy);
+        if (d < this.radius + 0.14) {
+          const nx = dx / (d || 1), ny = dy / (d || 1);
+          this.pos.x = gx + nx * (this.radius + 0.15);
+          this.pos.y = GOAL_HEIGHT + ny * (this.radius + 0.15);
+          const dot = this.vel.x * nx + this.vel.y * ny;
+          this.vel.x = (this.vel.x - 1.85 * dot * nx) * 0.75;
+          this.vel.y = (this.vel.y - 1.85 * dot * ny) * 0.75;
+          AudioEngine.playPostHit();
+        }
+      }
+
+      // Inside goal net damping & ripple
+      const inGoalDepth = dir === 1 ? (this.pos.x > HALF_L && this.pos.x < HALF_L + GOAL_DEPTH + 0.4) : (this.pos.x < -HALF_L && this.pos.x > -HALF_L - GOAL_DEPTH - 0.4);
+      if (inGoalDepth && Math.abs(this.pos.z) < halfGW && this.pos.y < GOAL_HEIGHT) {
+        if ((dir === 1 && this.pos.x > HALF_L + GOAL_DEPTH - 0.3) || (dir === -1 && this.pos.x < -HALF_L - GOAL_DEPTH + 0.3)) {
+          this.pos.x = dir * (HALF_L + GOAL_DEPTH - 0.32);
+          this.vel.x *= -0.18;
+          this.vel.z *= 0.35;
+          this.vel.y *= 0.35;
+          SceneManager.triggerNetRipple(side, this.pos.z);
+        }
+        if (Math.abs(this.pos.z) > halfGW - 0.3) {
+          this.pos.z = Math.sign(this.pos.z) * (halfGW - 0.32);
+          this.vel.z *= -0.2;
+        }
+      }
+    });
+  },
+
+  syncMesh() {
+    if (!this.mesh) return;
+    this.mesh.position.copy(this.pos);
+    this.shadowMesh.position.set(this.pos.x, 0.03, this.pos.z);
+    const scale = clamp(1.15 - this.pos.y * 0.08, 0.35, 1.15);
+    this.shadowMesh.scale.set(scale, scale, 1);
+  }
+};
+
+/* ============================================================================
+   MODULE 7: 3D FOOTBALL PLAYER ENTITY & PROCEDURAL ANIMATION
+   ============================================================================ */
+const SKIN_TONES = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6f4324];
+const HAIR_COLORS = [0x111827, 0x3b2f2f, 0x713f12, 0xca8a04, 0x1f2937];
+
+function createJerseyTexture(primary, secondary, number) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = primary; ctx.fillRect(0, 0, 128, 128);
+  // Subtle shoulder/side trim
+  ctx.fillStyle = secondary;
+  ctx.fillRect(0, 0, 128, 14);
+  ctx.fillRect(0, 114, 128, 14);
+  // Crisp back number
+  ctx.fillStyle = (primary.toLowerCase() === '#f8fafc' || primary.toLowerCase() === '#ffffff' || primary.toLowerCase() === '#fef08a') ? '#0f172a' : '#ffffff';
+  ctx.font = 'bold 54px Rajdhani, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(number), 64, 68);
+  return new THREE.CanvasTexture(c);
+}
+
+class FootballPlayer {
+  constructor(teamIdx, slotIdx, data, kit, baseX, baseZ) {
+    this.teamIdx = teamIdx; // 0 = Home, 1 = Away
+    this.slotIdx = slotIdx;
+    this.data = data;
+    this.isGK = data.pos === 'GK';
+    this.homeX = baseX;
+    this.homeZ = baseZ;
+
+    this.pos = new THREE.Vector3(baseX, 0, baseZ);
+    this.vel = new THREE.Vector3(0, 0, 0);
+    this.facing = teamIdx === 0 ? 0 : Math.PI; // 0 = +X, PI = -X
+    this.stamina = 100;
+    this.animPhase = Math.random() * Math.PI * 2;
+    this.kickTimer = 0;
+    this.tackleTimer = 0;
+    this.tackleCooldown = 0;
+    this.diveTimer = 0;
+    this.diveDir = 0;
+    this.stunTimer = 0;
+
+    this.buildMesh(kit);
+  }
+
+  buildMesh(kit) {
+    this.group = new THREE.Group();
+    const scaleH = 0.94 + ((this.data.phy - 60) / 160) * 0.14;
+    this.group.scale.set(1, scaleH, 1);
+
+    const skin = SKIN_TONES[(this.slotIdx + this.teamIdx * 3) % SKIN_TONES.length];
+    const hair = HAIR_COLORS[(this.slotIdx * 2 + this.teamIdx) % HAIR_COLORS.length];
+
+    const shirtCol = this.isGK ? (this.teamIdx === 0 ? '#facc15' : '#ec4899') : kit.primary;
+    const trimCol = this.isGK ? '#0f172a' : kit.secondary;
+    const shortsCol = this.isGK ? '#0f172a' : kit.shorts;
+    const socksCol = this.isGK ? '#facc15' : kit.socks;
+
+    const jerseyTex = createJerseyTexture(shirtCol, trimCol, this.data.number);
+    const shirtMat = new THREE.MeshStandardMaterial({ map: jerseyTex, roughness: 0.65 });
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.65 });
+    const shortsMat = new THREE.MeshStandardMaterial({ color: shortsCol, roughness: 0.7 });
+    const socksMat = new THREE.MeshStandardMaterial({ color: socksCol, roughness: 0.7 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.6 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.85 });
+
+    // Torso
+    this.torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.66, 0.30), shirtMat);
+    this.torso.position.y = 1.24;
+    this.torso.castShadow = true;
+    this.group.add(this.torso);
+
+    // Pelvis / Shorts
+    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.28), shortsMat);
+    pelvis.position.y = 0.82;
+    this.group.add(pelvis);
+
+    // Head + Hair
+    this.headGroup = new THREE.Group();
+    this.headGroup.position.y = 1.74;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), skinMat);
+    head.castShadow = true;
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.188, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+    hairCap.position.y = 0.02;
+    this.headGroup.add(head, hairCap);
+    this.group.add(this.headGroup);
+
+    // Articulated Limbs
+    const makeArm = (side) => {
+      const piv = new THREE.Group();
+      piv.position.set(side * 0.33, 1.50, 0);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.14), sleeveMat);
+      upper.position.y = -0.14;
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.12), skinMat);
+      lower.position.y = -0.38;
+      piv.add(upper, lower);
+      this.group.add(piv);
+      return piv;
+    };
+    this.armL = makeArm(-1);
+    this.armR = makeArm(1);
+
+    const makeLeg = (side) => {
+      const piv = new THREE.Group();
+      piv.position.set(side * 0.14, 0.78, 0);
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.18), shortsMat);
+      thigh.position.y = -0.17;
+      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.14), socksMat);
+      shin.position.y = -0.50;
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.28), bootMat);
+      boot.position.set(0, -0.71, 0.06);
+      piv.add(thigh, shin, boot);
+      this.group.add(piv);
+      return piv;
+    };
+    this.legL = makeLeg(-1);
+    this.legR = makeLeg(1);
+
+    // Ground Contact Shadow Disc
+    const shad = new THREE.Mesh(
+      new THREE.CircleGeometry(0.45, 14),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })
+    );
+    shad.rotation.x = -Math.PI / 2;
+    shad.position.y = 0.025;
+    this.group.add(shad);
+
+    // Human Control Ring & Overhead Marker (Hidden unless selected)
+    const ringColor = this.teamIdx === 0 ? 0x22d3ee : 0xfbbf24;
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 24),
+      new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+    );
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.position.y = 0.04;
+    this.ring.visible = false;
+    this.group.add(this.ring);
+
+    this.marker = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 0.42, 4),
+      new THREE.MeshBasicMaterial({ color: ringColor })
+    );
+    this.marker.rotation.x = Math.PI;
+    this.marker.position.y = 2.45;
+    this.marker.visible = false;
+    this.group.add(this.marker);
+
+    this.group.position.copy(this.pos);
+    SceneManager.scene.add(this.group);
+  }
+
+  setControlled(active) {
+    this.ring.visible = active;
+    this.marker.visible = active;
+  }
+
+  updateAnimation(dt, celebrating = false) {
+    if (this.kickTimer > 0) this.kickTimer -= dt;
+    if (this.tackleTimer > 0) this.tackleTimer -= dt;
+    if (this.tackleCooldown > 0) this.tackleCooldown -= dt;
+    if (this.diveTimer > 0) this.diveTimer -= dt;
+    if (this.stunTimer > 0) this.stunTimer -= dt;
+
+    const speed = Math.hypot(this.vel.x, this.vel.z);
+
+    // Reset body tilt
+    this.group.rotation.set(0, -this.facing + Math.PI / 2, 0);
+    this.group.position.set(this.pos.x, 0, this.pos.z);
+
+    if (celebrating) {
+      this.animPhase += dt * 11;
+      this.group.position.y = Math.abs(Math.sin(this.animPhase)) * 0.55;
+      this.armL.rotation.x = -2.6;
+      this.armR.rotation.x = -2.6;
+      this.legL.rotation.x = Math.sin(this.animPhase) * 0.4;
+      this.legR.rotation.x = -Math.sin(this.animPhase) * 0.4;
+      return;
+    }
+
+    if (this.diveTimer > 0) {
+      this.group.rotation.z = this.diveDir * 1.35;
+      this.group.position.y = 0.45;
+      this.armL.rotation.x = -2.5;
+      this.armR.rotation.x = -2.5;
+      return;
+    }
+
+    if (this.tackleTimer > 0) {
+      this.group.rotation.x = -1.15;
+      this.group.position.y = 0.22;
+      this.legR.rotation.x = -0.7;
+      this.legL.rotation.x = 0.4;
+      return;
+    }
+
+    if (speed > 0.4) {
+      this.animPhase += dt * (4.5 + speed * 1.15);
+      const swing = Math.min(0.95, speed * 0.11);
+      this.legL.rotation.x = Math.sin(this.animPhase) * swing;
+      this.legR.rotation.x = -Math.sin(this.animPhase) * swing;
+      this.armL.rotation.x = -Math.sin(this.animPhase) * swing * 0.85;
+      this.armR.rotation.x = Math.sin(this.animPhase) * swing * 0.85;
+      this.torso.rotation.x = Math.min(0.2, speed * 0.02);
+    } else {
+      this.legL.rotation.x *= 0.82;
+      this.legR.rotation.x *= 0.82;
+      this.armL.rotation.x *= 0.82;
+      this.armR.rotation.x *= 0.82;
+      this.torso.rotation.x *= 0.82;
+    }
+
+    if (this.kickTimer > 0) {
+      this.legR.rotation.x = -1.25 * (this.kickTimer / 0.25);
+    }
+
+    if (this.marker.visible) {
+      this.marker.position.y = 2.45 + Math.sin(performance.now() * 0.008) * 0.12;
+      this.marker.rotation.y += dt * 3;
+    }
+  }
+
+  dispose() {
+    if (this.group) SceneManager.scene.remove(this.group);
+  }
+}
+
+/* ============================================================================
+   MODULE 8: GAMEPLAY ENGINE (Passing, Shooting, Tackling, Tactical & GK AI)
+   ============================================================================ */
+const Gameplay = {
+  players: [],
+  teams: [null, null],
+  teamInput: ['kb1', 'ai'], // 'kb1', 'kb2', 'gp0', 'gp1', 'ai'
+  controlled: [null, null],
+  shotCharge: [0, 0],
+  prevAction: [
+    { pass: false, shoot: false, through: false, cross: false, switch: false, tackle: false },
+    { pass: false, shoot: false, through: false, cross: false, switch: false, tackle: false }
+  ],
+  difficulty: 'normal',
+  aiDecisionTimer: 0,
+
+  getDiffParams() {
+    if (this.difficulty === 'easy') return { react: 0.55, accuracy: 0.72, gkSpeed: 6.2, pressDist: 10 };
+    if (this.difficulty === 'hard') return { react: 0.16, accuracy: 0.95, gkSpeed: 9.4, pressDist: 18 };
+    return { react: 0.32, accuracy: 0.85, gkSpeed: 7.9, pressDist: 14 };
+  },
+
+  spawnTeams(homeTeam, awayTeam, homeKitType, awayKitType, homeForm, awayForm) {
+    this.players.forEach(p => p.dispose());
+    this.players = [];
+    this.teams = [homeTeam, awayTeam];
+
+    const hSlots = FORMATIONS[homeForm] || FORMATIONS['4-3-3'];
+    const aSlots = FORMATIONS[awayForm] || FORMATIONS['4-4-2'];
+    const hKit = homeKitType === 'away' ? homeTeam.awayKit : homeTeam.homeKit;
+    const aKit = awayKitType === 'away' ? awayTeam.awayKit : awayTeam.homeKit;
+
+    for (let i = 0; i < 11; i++) {
+      const hp = new FootballPlayer(0, i, homeTeam.players[i], hKit, hSlots[i].x, hSlots[i].z);
+      const ap = new FootballPlayer(1, i, awayTeam.players[i], aKit, -aSlots[i].x, -aSlots[i].z);
+      this.players.push(hp, ap);
+    }
+    this.resetKickoffPositions(0);
+  },
+
+  resetKickoffPositions(kickoffTeam = 0) {
+    const hTeam = this.players.filter(p => p.teamIdx === 0);
+    const aTeam = this.players.filter(p => p.teamIdx === 1);
+    const flip = MatchManager.half === 2 ? -1 : 1;
+
+    const place = (list, sideSign, isKickoff) => {
+      list.forEach((p, i) => {
+        const bx = p.homeX * flip;
+        const bz = p.homeZ * flip;
+        // Keep strictly in own half on kickoff
+        const clampedX = sideSign === 1 ? Math.min(bx, -2.5) : Math.max(bx, 2.5);
+        p.pos.set(clampedX, 0, bz);
+        if (isKickoff && i === 9) p.pos.set(sideSign === 1 ? -0.9 : 0.9, 0, 0);
+        p.vel.set(0, 0, 0);
+        p.facing = sideSign === 1 ? 0 : Math.PI;
+        p.kickTimer = 0; p.tackleTimer = 0; p.diveTimer = 0; p.stunTimer = 0;
+        p.updateAnimation(0.016);
+      });
+    };
+
+    const homeAttackDir = flip; // +1 in 1st half, -1 in 2nd half
+    place(hTeam, homeAttackDir, kickoffTeam === 0);
+    place(aTeam, -homeAttackDir, kickoffTeam === 1);
+
+    Ball.reset(0, 0);
+    this.selectControlledPlayer(0, hTeam[9]);
+    this.selectControlledPlayer(1, aTeam[9]);
+  },
+
+  getAttackDir(teamIdx) {
+    const flip = MatchManager.half === 2 ? -1 : 1;
+    return teamIdx === 0 ? flip : -flip;
+  },
+
+  selectControlledPlayer(teamIdx, player) {
+    if (this.controlled[teamIdx]) this.controlled[teamIdx].setControlled(false);
+    this.controlled[teamIdx] = player;
+    if (player && this.teamInput[teamIdx] !== 'ai') player.setControlled(true);
+  },
+
+  switchToClosest(teamIdx, excludeCurrent = true) {
+    const candidates = this.players.filter(p => p.teamIdx === teamIdx && !p.isGK && (!excludeCurrent || p !== this.controlled[teamIdx]));
+    candidates.sort((a, b) => dist2D(a.pos.x, a.pos.z, Ball.pos.x, Ball.pos.z) - dist2D(b.pos.x, b.pos.z, Ball.pos.x, Ball.pos.z));
+    if (candidates[0]) this.selectControlledPlayer(teamIdx, candidates[0]);
+  },
+
+  update(dt) {
+    // Update human inputs & auto-switch on possession
+    for (let t = 0; t < 2; t++) {
+      if (this.teamInput[t] !== 'ai') {
+        if (Ball.owner && Ball.owner.teamIdx === t && !Ball.owner.isGK && this.controlled[t] !== Ball.owner) {
+          this.selectControlledPlayer(t, Ball.owner);
+        }
+        const inp = ControlsManager.getInput(this.teamInput[t]);
+        if (inp.pause) Game.togglePause();
+        this.processHumanInput(t, inp, dt);
+      } else {
+        // Track AI active player for HUD card
+        if (Ball.owner && Ball.owner.teamIdx === t) this.controlled[t] = Ball.owner;
+      }
+    }
+
+    // Update AI for all non-human players
+    this.aiDecisionTimer -= dt;
+    const allowDecision = this.aiDecisionTimer <= 0;
+    if (allowDecision) this.aiDecisionTimer = this.getDiffParams().react;
+
+    // Identify nearest pressing defender per team
+    const nearestDef = [null, null];
+    for (let t = 0; t < 2; t++) {
+      let best = null, bestD = 999;
+      for (const p of this.players) {
+        if (p.teamIdx === t && !p.isGK && p !== this.controlled[t]) {
+          const d = dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z);
+          if (d < bestD) { bestD = d; best = p; }
+        }
+      }
+      nearestDef[t] = best;
+    }
+
+    for (const p of this.players) {
+      const isHuman = this.teamInput[p.teamIdx] !== 'ai' && this.controlled[p.teamIdx] === p;
+      if (p.isGK) {
+        this.updateGoalkeeperAI(p, dt);
+      } else if (!isHuman) {
+        this.updateOutfieldAI(p, dt, p === nearestDef[p.teamIdx], allowDecision);
+      }
+      this.integratePlayer(p, dt);
+    }
+
+    // Player-player collision separation
+    for (let i = 0; i < this.players.length; i++) {
+      for (let j = i + 1; j < this.players.length; j++) {
+        const a = this.players[i], b = this.players[j];
+        const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+        const d = Math.hypot(dx, dz);
+        const minD = 0.95;
+        if (d > 0.001 && d < minD) {
+          const push = (minD - d) * 0.5;
+          const nx = dx / d, nz = dz / d;
+          a.pos.x -= nx * push; a.pos.z -= nz * push;
+          b.pos.x += nx * push; b.pos.z += nz * push;
+        }
+      }
+    }
+
+    // Ball possession & dribbling (ball is never rigidly glued—it rolls ahead with touches)
+    this.updateBallControl(dt);
+    Ball.update(dt);
+
+    // Update animations
+    for (const p of this.players) {
+      p.updateAnimation(dt, false);
+    }
+
+    // Dynamic crowd excitement when ball enters final third
+    const danger = clamp((Math.abs(Ball.pos.x) - 24) / 28, 0, 1);
+    AudioEngine.updateCrowdExcitement(danger * 0.85);
+  },
+
+  processHumanInput(teamIdx, inp, dt) {
+    const p = this.controlled[teamIdx];
+    const prev = this.prevAction[teamIdx];
+    if (!p) return;
+
+    // Switch player
+    if (inp.switch && !prev.switch) {
+      this.switchToClosest(teamIdx, true);
+    }
+
+    // Movement with smooth acceleration & sprint
+    const maxWalk = 5.8 + (p.data.spd / 99) * 2.4;
+    const sprinting = inp.sprint && p.stamina > 8;
+    const topSpeed = sprinting ? maxWalk * 1.36 : maxWalk;
+    if (p.stunTimer <= 0 && p.tackleTimer <= 0) {
+      if (Math.hypot(inp.mx, inp.mz) > 0.08) {
+        const desiredVx = inp.mx * topSpeed;
+        const desiredVz = inp.mz * topSpeed;
+        p.vel.x = lerp(p.vel.x, desiredVx, Math.min(1, dt * 10));
+        p.vel.z = lerp(p.vel.z, desiredVz, Math.min(1, dt * 10));
+        const targetAng = Math.atan2(inp.mz, inp.mx);
+        let diff = targetAng - p.facing;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        p.facing += diff * Math.min(1, dt * 13);
+        if (sprinting) p.stamina = Math.max(0, p.stamina - dt * 13);
+        else p.stamina = Math.min(100, p.stamina + dt * 5);
+      } else {
+        p.vel.x *= Math.pow(0.02, dt);
+        p.vel.z *= Math.pow(0.02, dt);
+        p.stamina = Math.min(100, p.stamina + dt * 11);
+      }
+    }
+
+    const hasBall = Ball.owner === p || (Ball.kickCooldown <= 0 && dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z) < 1.55 && Ball.pos.y < 1.9);
+
+    // Shooting charge & release
+    if (inp.shoot && hasBall) {
+      this.shotCharge[teamIdx] = Math.min(1, this.shotCharge[teamIdx] + dt * 1.45);
+    } else if (!inp.shoot && prev.shoot && this.shotCharge[teamIdx] > 0.02) {
+      if (hasBall) this.executeShot(p, this.shotCharge[teamIdx], inp.finesse, inp.mx, inp.mz);
+      this.shotCharge[teamIdx] = 0;
+    } else if (!inp.shoot) {
+      this.shotCharge[teamIdx] = 0;
+    }
+
+    // Passing / Through / Cross
+    if (hasBall) {
+      if (inp.pass && !prev.pass) this.executePass(p, 'short', inp.mx, inp.mz);
+      else if (inp.through && !prev.through) this.executePass(p, 'through', inp.mx, inp.mz);
+      else if (inp.cross && !prev.cross) this.executePass(p, 'cross', inp.mx, inp.mz);
+    } else {
+      // Defensive Tackle
+      if (inp.tackle && !prev.tackle && p.tackleCooldown <= 0) {
+        this.executeTackle(p, sprinting);
+      }
+    }
+
+    prev.pass = inp.pass;
+    prev.shoot = inp.shoot;
+    prev.through = inp.through;
+    prev.cross = inp.cross;
+    prev.switch = inp.switch;
+    prev.tackle = inp.tackle;
+  },
+
+  executePass(passer, type, aimX, aimZ) {
+    const dirX = Math.hypot(aimX, aimZ) > 0.15 ? aimX : Math.cos(passer.facing);
+    const dirZ = Math.hypot(aimX, aimZ) > 0.15 ? aimZ : Math.sin(passer.facing);
+
+    // Smart teammate targeting
+    let bestMate = null, bestScore = -999;
+    const teammates = this.players.filter(m => m.teamIdx === passer.teamIdx && m !== passer);
+    for (const m of teammates) {
+      const dx = m.pos.x - passer.pos.x;
+      const dz = m.pos.z - passer.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 2.5 || d > (type === 'cross' ? 52 : 38)) continue;
+      const align = (dx / d) * dirX + (dz / d) * dirZ;
+      if (align < (type === 'cross' ? 0.1 : 0.32)) continue;
+      const score = align * 28 - d * 0.35 + (type === 'through' ? (dx * this.getAttackDir(passer.teamIdx) * 0.25) : 0);
+      if (score > bestScore) { bestScore = score; bestMate = m; }
+    }
+
+    // Offside check before launching pass
+    if (bestMate && MatchManager.checkOffside(passer, bestMate)) {
+      MatchManager.triggerSetPiece('offside', 1 - passer.teamIdx, bestMate.pos.x, bestMate.pos.z);
+      return;
+    }
+
+    let tx, tz;
+    if (bestMate) {
+      const lead = type === 'through' ? 7.5 : (type === 'cross' ? 3.5 : 1.5);
+      tx = bestMate.pos.x + (bestMate.vel.x * 0.45) + (type === 'through' ? this.getAttackDir(passer.teamIdx) * lead : 0);
+      tz = bestMate.pos.z + (bestMate.vel.z * 0.45);
+    } else {
+      const dist = type === 'cross' ? 28 : (type === 'through' ? 22 : 15);
+      tx = passer.pos.x + dirX * dist;
+      tz = passer.pos.z + dirZ * dist;
+    }
+
+    const dx = tx - Ball.pos.x, dz = tz - Ball.pos.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    const accuracyErr = (1 - passer.data.pas / 115) * (Math.random() - 0.5) * 2.2;
+    const speed = type === 'cross' ? clamp(dist * 0.68, 15, 25) : clamp(dist * 0.88 + 6, 12, 24);
+    const vy = type === 'cross' ? clamp(dist * 0.24, 6.5, 11.5) : (type === 'through' ? 1.8 : 0.5);
+    const spin = type === 'cross' ? (Math.sign(dz) * 1.4) : 0;
+
+    Ball.kick((dx / dist) * speed + accuracyErr, vy, (dz / dist) * speed + accuracyErr, spin, passer);
+    passer.kickTimer = 0.24;
+    AudioEngine.playKick(type === 'cross' ? 0.72 : 0.42);
+    MatchManager.stats.passes[passer.teamIdx]++;
+
+    if (bestMate && this.teamInput[passer.teamIdx] !== 'ai' && !bestMate.isGK) {
+      this.selectControlledPlayer(passer.teamIdx, bestMate);
+    }
+  },
+
+  executeShot(shooter, charge, finesse, aimX, aimZ) {
+    const atkDir = this.getAttackDir(shooter.teamIdx);
+    const goalX = atkDir * HALF_L;
+    // Aim toward goal corners using stick/keys
+    const aimOffsetZ = clamp(aimZ * 3.2 + (Math.random() - 0.5) * (1 - shooter.data.sho / 110) * 2.4, -GOAL_WIDTH * 0.48, GOAL_WIDTH * 0.48);
+    const dx = goalX - Ball.pos.x;
+    const dz = aimOffsetZ - Ball.pos.z;
+    const dist = Math.hypot(dx, dz) || 1;
+
+    const isAir = Ball.pos.y > 0.75; // Header / Volley
+    const power = 18 + charge * 18 + (shooter.data.sho / 99) * 5;
+    const vy = isAir ? (1.5 + charge * 4) : (charge < 0.25 ? 1.2 : 2.8 + charge * 6.8);
+    const spin = finesse ? (aimZ >= 0 ? -2.2 : 2.2) : 0;
+
+    Ball.kick((dx / dist) * power, vy, (dz / dist) * power, spin, shooter);
+    shooter.kickTimer = 0.26;
+    AudioEngine.playKick(0.65 + charge * 0.35);
+    MatchManager.stats.shots[shooter.teamIdx]++;
+  },
+
+  executeTackle(p, sliding) {
+    p.tackleCooldown = 1.1;
+    p.tackleTimer = sliding ? 0.44 : 0.24;
+    const lunge = sliding ? 12.5 : 8.5;
+    p.vel.x = Math.cos(p.facing) * lunge;
+    p.vel.z = Math.sin(p.facing) * lunge;
+    MatchManager.stats.tackles[p.teamIdx]++;
+
+    // Check ball steal or foul
+    const dBall = dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z);
+    if (dBall < 2.2 && Ball.pos.y < 1.2) {
+      if (Ball.owner && Ball.owner.teamIdx !== p.teamIdx) {
+        Ball.owner.stunTimer = 0.5;
+        Ball.owner = null;
+      }
+      Ball.kick(Math.cos(p.facing) * 10, 1.2, Math.sin(p.facing) * 10, 0, p);
+      AudioEngine.playKick(0.5);
+    } else if (sliding && Ball.owner && Ball.owner.teamIdx !== p.teamIdx) {
+      const opp = Ball.owner;
+      if (dist2D(p.pos.x, p.pos.z, opp.pos.x, opp.pos.z) < 1.6) {
+        // Basic foul detection on reckless slide missing ball
+        const inOwnBox = Math.abs(opp.pos.x) > HALF_L - 16.5 && Math.abs(opp.pos.z) < 20.16 && Math.sign(opp.pos.x) === -this.getAttackDir(p.teamIdx);
+        MatchManager.triggerSetPiece(inOwnBox ? 'penalty' : 'freekick', opp.teamIdx, opp.pos.x, opp.pos.z);
+      }
+    }
+  },
+
+  updateBallControl(dt) {
+    if (Ball.kickCooldown > 0) return;
+
+    // If someone owns the ball, nudge it softly ahead of their feet (authentic dribbling)
+    if (Ball.owner) {
+      const p = Ball.owner;
+      const dist = dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z);
+      if (dist > 2.0 || Ball.pos.y > 1.35 || p.stunTimer > 0) {
+        Ball.owner = null;
+      } else {
+        const leadDist = 0.72 + Math.hypot(p.vel.x, p.vel.z) * 0.035;
+        const targetX = p.pos.x + Math.cos(p.facing) * leadDist;
+        const targetZ = p.pos.z + Math.sin(p.facing) * leadDist;
+        const driFactor = 9 + (p.data.dri / 99) * 8;
+        Ball.vel.x = lerp(Ball.vel.x, (targetX - Ball.pos.x) * driFactor, Math.min(1, dt * 14));
+        Ball.vel.z = lerp(Ball.vel.z, (targetZ - Ball.pos.z) * driFactor, Math.min(1, dt * 14));
+        MatchManager.stats.possessionTicks[p.teamIdx]++;
+      }
+    }
+
+    // Check interception / pickup by any player
+    for (const p of this.players) {
+      if (p.stunTimer > 0) continue;
+      const d = dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z);
+      const reach = p.isGK ? 1.55 : 1.05;
+      if (d < reach && Ball.pos.y < (p.isGK ? 2.1 : 1.25)) {
+        if (!Ball.owner) {
+          if (p.isGK && Math.hypot(Ball.vel.x, Ball.vel.z) > 13 && Ball.lastTouchTeam !== p.teamIdx) {
+            // Goalkeeper save / parry!
+            const dir = this.getAttackDir(p.teamIdx);
+            Ball.kick(dir * 12 + (Math.random() - 0.5) * 6, 4.5, (Math.random() - 0.5) * 14, 0, p);
+            p.diveTimer = 0.55;
+            p.diveDir = Math.sign(Ball.pos.z - p.pos.z) || 1;
+            AudioEngine.playKick(0.75);
+            MatchManager.showBanner('GREAT SAVE!', p.data.name, 'GOALKEEPER');
+            return;
+          }
+          Ball.owner = p;
+          Ball.lastTouchTeam = p.teamIdx;
+          Ball.lastTouchPlayer = p;
+          return;
+        } else if (Ball.owner.teamIdx !== p.teamIdx && Math.random() < dt * (2.5 + (p.data.def / 99) * 4)) {
+          // Physical dispossession
+          Ball.owner.stunTimer = 0.35;
+          Ball.owner = p;
+          Ball.lastTouchTeam = p.teamIdx;
+          Ball.lastTouchPlayer = p;
+          AudioEngine.playKick(0.28);
+          return;
+        }
+      }
+    }
+  },
+
+  updateOutfieldAI(p, dt, isPressing, allowDecision) {
+    const atkDir = this.getAttackDir(p.teamIdx);
+    const diff = this.getDiffParams();
+    const teamHasBall = Ball.owner && Ball.owner.teamIdx === p.teamIdx;
+    const flip = MatchManager.half === 2 ? -1 : 1;
+
+    // 1. If this AI player HAS the ball
+    if (Ball.owner === p) {
+      const goalX = atkDir * HALF_L;
+      const distGoal = dist2D(p.pos.x, p.pos.z, goalX, 0);
+
+      // Move toward opponent goal with slight weave
+      let moveX = goalX - p.pos.x;
+      let moveZ = -p.pos.z * 0.45;
+      const len = Math.hypot(moveX, moveZ) || 1;
+      const spd = (5.4 + (p.data.spd / 99) * 2.7);
+      p.vel.x = lerp(p.vel.x, (moveX / len) * spd, dt * 7);
+      p.vel.z = lerp(p.vel.z, (moveZ / len) * spd, dt * 7);
+      p.facing = Math.atan2(p.vel.z, p.vel.x);
+
+      if (allowDecision) {
+        // Shoot when in range
+        if (distGoal < 23 && Math.abs(p.pos.z) < 16) {
+          this.executeShot(p, 0.55 + Math.random() * 0.35, Math.random() > 0.6, atkDir, (Math.random() - 0.5) * 1.4);
+          return;
+        }
+        // Cross from wide areas
+        if (distGoal < 28 && Math.abs(p.pos.z) > 19) {
+          this.executePass(p, 'cross', atkDir * 0.3, -Math.sign(p.pos.z));
+          return;
+        }
+        // Check defender pressure -> pass to open teammate
+        const pressured = this.players.some(o => o.teamIdx !== p.teamIdx && dist2D(o.pos.x, o.pos.z, p.pos.x, p.pos.z) < 5.5);
+        if (pressured || Math.random() < 0.28) {
+          this.executePass(p, Math.random() < 0.3 ? 'through' : 'short', atkDir, (Math.random() - 0.5) * 0.9);
+          return;
+        }
+      }
+      return;
+    }
+
+    // 2. Tactical Target Position (Formation shifts dynamically with ball)
+    let tx = p.homeX * flip;
+    let tz = p.homeZ * flip;
+    const ballShiftX = Ball.pos.x * 0.52;
+    const ballShiftZ = Ball.pos.z * 0.42;
+
+    if (teamHasBall) {
+      // Attacking support runs & width
+      tx = clamp(tx + ballShiftX + atkDir * 14, -HALF_L + 6, HALF_L - 5);
+      tz = clamp(tz + ballShiftZ * 0.65, -HALF_W + 4, HALF_W - 4);
+    } else if (isPressing && dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z) < diff.pressDist + 16) {
+      // Close down ball carrier / chase loose ball
+      tx = Ball.pos.x;
+      tz = Ball.pos.z;
+      if (allowDecision && Ball.owner && Ball.owner.teamIdx !== p.teamIdx && dist2D(p.pos.x, p.pos.z, Ball.pos.x, Ball.pos.z) < 2.4 && p.tackleCooldown <= 0) {
+        if (Math.random() < diff.accuracy * 0.55) this.executeTackle(p, false);
+      }
+    } else {
+      // Compact defensive block
+      tx = clamp(tx + ballShiftX * 0.72 - atkDir * 5, -HALF_L + 6, HALF_L - 6);
+      tz = clamp(tz + ballShiftZ * 0.85, -HALF_W + 5, HALF_W - 5);
+    }
+
+    const dx = tx - p.pos.x, dz = tz - p.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 1.2) {
+      const spd = (isPressing ? 6.6 : 5.5) + (p.data.spd / 99) * 2.2;
+      p.vel.x = lerp(p.vel.x, (dx / d) * spd, dt * 6.5);
+      p.vel.z = lerp(p.vel.z, (dz / d) * spd, dt * 6.5);
+      p.facing = Math.atan2(dz, dx);
+    } else {
+      p.vel.x *= Math.pow(0.05, dt);
+      p.vel.z *= Math.pow(0.05, dt);
+      p.facing = Math.atan2(Ball.pos.z - p.pos.z, Ball.pos.x - p.pos.x);
+    }
+  },
+
+  updateGoalkeeperAI(gk, dt) {
+    const atkDir = this.getAttackDir(gk.teamIdx);
+    const ownGoalX = -atkDir * (HALF_L - 1.8);
+    const diff = this.getDiffParams();
+
+    // If GK has ball, distribute forward immediately
+    if (Ball.owner === gk) {
+      gk.facing = atkDir > 0 ? 0 : Math.PI;
+      if (Math.random() < dt * 2.2) {
+        this.executePass(gk, 'cross', atkDir, (Math.random() - 0.5) * 0.8);
+      }
+      return;
+    }
+
+    // Track ball along goal arc
+    const targetZ = clamp(Ball.pos.z * 0.34, -GOAL_WIDTH * 0.44, GOAL_WIDTH * 0.44);
+    const distBall = dist2D(ownGoalX, 0, Ball.pos.x, Ball.pos.z);
+    const rushOut = distBall < 14 && !Ball.owner;
+    const tx = rushOut ? Ball.pos.x : ownGoalX + atkDir * clamp((28 - distBall) * 0.14, 0, 3.6);
+    const tz = rushOut ? Ball.pos.z : targetZ;
+
+    const dx = tx - gk.pos.x, dz = tz - gk.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.25) {
+      gk.vel.x = lerp(gk.vel.x, (dx / d) * diff.gkSpeed, dt * 10);
+      gk.vel.z = lerp(gk.vel.z, (dz / d) * diff.gkSpeed, dt * 10);
+    } else {
+      gk.vel.x *= 0.8; gk.vel.z *= 0.8;
+    }
+    gk.facing = Math.atan2(Ball.pos.z - gk.pos.z, Ball.pos.x - gk.pos.x);
+  },
+
+  integratePlayer(p, dt) {
+    p.pos.x += p.vel.x * dt;
+    p.pos.z += p.vel.z * dt;
+    // Keep within pitch boundaries
+    p.pos.x = clamp(p.pos.x, -HALF_L + 0.6, HALF_L - 0.6);
+    p.pos.z = clamp(p.pos.z, -HALF_W + 0.6, HALF_W - 0.6);
+  }
+};
+
+/* ============================================================================
+   MODULE 9: MATCH MANAGER & COMPLETE RULES ENGINE
+   ============================================================================ */
+const MatchManager = {
+  active: false,
+  paused: false,
+  state: 'menu', // 'menu', 'playing', 'goal', 'halftime', 'fulltime'
+  half: 1,
+  realDurationSec: 300, // 3m, 5m, or 10m
+  elapsedRealSec: 0,
+  score: [0, 0],
+  celebrateTimer: 0,
+  bannerTimer: null,
+  stats: null,
+
+  resetStats() {
+    this.stats = {
+      shots: [0, 0],
+      passes: [0, 0],
+      tackles: [0, 0],
+      possessionTicks: [1, 1]
+    };
+  },
+
+  startMatch(config) {
+    AudioEngine.init();
+    this.active = true;
+    this.paused = false;
+    this.state = 'playing';
+    this.half = 1;
+    this.realDurationSec = config.duration;
+    this.elapsedRealSec = 0;
+    this.score = [0, 0];
+    this.resetStats();
+
+    SceneManager.setLightingMode(config.lighting);
+    Gameplay.difficulty = config.difficulty;
+    Gameplay.teamInput = [config.p1Input, config.p2Input];
+    Gameplay.spawnTeams(config.homeTeam, config.awayTeam, config.homeKit, config.awayKit, config.homeFormation, config.awayFormation);
+
+    // Populate HUD crests & short names
+    document.getElementById('hud-home-crest').innerHTML = TeamManager.renderCrestHTML(config.homeTeam);
+    document.getElementById('hud-away-crest').innerHTML = TeamManager.renderCrestHTML(config.awayTeam);
+    document.getElementById('hud-home-short').textContent = config.homeTeam.shortName;
+    document.getElementById('hud-away-short').textContent = config.awayTeam.shortName;
+    this.updateScoreboardHUD();
+
+    UI.showScreen('hud');
+    AudioEngine.playWhistle(0.45);
+    this.showBanner('KICK-OFF', `${config.homeTeam.name} vs ${config.awayTeam.name}`, '1ST HALF');
+  },
+
+  showBanner(title, detail = '', sub = 'MATCH EVENT') {
+    const wrap = document.getElementById('hud-banner-wrap');
+    const card = document.getElementById('hud-banner');
+    document.getElementById('hud-banner-sub').textContent = sub;
+    document.getElementById('hud-banner-title').textContent = title;
+    document.getElementById('hud-banner-detail').textContent = detail;
+    wrap.classList.remove('hidden');
+    card.classList.remove('animate-banner');
+    void card.offsetWidth;
+    card.classList.add('animate-banner');
+    clearTimeout(this.bannerTimer);
+    this.bannerTimer = setTimeout(() => wrap.classList.add('hidden'), 2600);
+  },
+
+  checkOffside(passer, receiver) {
+    const atkDir = Gameplay.getAttackDir(passer.teamIdx);
+    // Must be in opponent half & ahead of ball
+    if (receiver.pos.x * atkDir <= 0.5) return false;
+    if ((receiver.pos.x - passer.pos.x) * atkDir <= 1.2) return false;
+
+    const oppX = Gameplay.players
+      .filter(o => o.teamIdx !== passer.teamIdx)
+      .map(o => o.pos.x * atkDir)
+      .sort((a, b) => b - a);
+    const secondLastDef = oppX[1] !== undefined ? oppX[1] : 52;
+    return (receiver.pos.x * atkDir) > secondLastDef + 1.0;
+  },
+
+  triggerSetPiece(type, awardTeam, x, z) {
+    AudioEngine.playWhistle(0.32);
+    const atkDir = Gameplay.getAttackDir(awardTeam);
+    let bx = clamp(x, -HALF_L + 1.2, HALF_L - 1.2);
+    let bz = clamp(z, -HALF_W + 1.2, HALF_W - 1.2);
+
+    if (type === 'corner') {
+      bx = atkDir * (HALF_L - 1.2);
+      bz = Math.sign(z || 1) * (HALF_W - 1.2);
+      this.showBanner('CORNER KICK', Gameplay.teams[awardTeam].name, 'SET PIECE');
+    } else if (type === 'goalkick') {
+      bx = -atkDir * (HALF_L - 6.5);
+      bz = 0;
+      this.showBanner('GOAL KICK', Gameplay.teams[awardTeam].name, 'RESTART');
+    } else if (type === 'throwin') {
+      bz = Math.sign(z) * (HALF_W - 1.0);
+      this.showBanner('THROW-IN', Gameplay.teams[awardTeam].name, 'RESTART');
+    } else if (type === 'penalty') {
+      bx = atkDir * (HALF_L - 11);
+      bz = 0;
+      this.showBanner('PENALTY KICK!', Gameplay.teams[awardTeam].name, 'FOUL IN THE BOX');
+    } else if (type === 'offside') {
+      this.showBanner('OFFSIDE', Gameplay.teams[awardTeam].name + ' Free Kick', 'FLAG UP');
+    } else {
+      this.showBanner('FREE KICK', Gameplay.teams[awardTeam].name, 'FOUL');
+    }
+
+    Ball.reset(bx, bz);
+    // Position nearest player of awarded team at ball & push opponents back 7m
+    const takers = Gameplay.players.filter(p => p.teamIdx === awardTeam && (type === 'goalkick' ? p.isGK : !p.isGK));
+    takers.sort((a, b) => dist2D(a.pos.x, a.pos.z, bx, bz) - dist2D(b.pos.x, b.pos.z, bx, bz));
+    if (takers[0]) {
+      takers[0].pos.set(bx - atkDir * 0.8, 0, bz);
+      takers[0].vel.set(0, 0, 0);
+      takers[0].facing = atkDir > 0 ? 0 : Math.PI;
+      Ball.owner = takers[0];
+      if (Gameplay.teamInput[awardTeam] !== 'ai' && !takers[0].isGK) {
+        Gameplay.selectControlledPlayer(awardTeam, takers[0]);
+      }
+    }
+    Gameplay.players.forEach(p => {
+      if (p.teamIdx !== awardTeam && !p.isGK) {
+        const d = dist2D(p.pos.x, p.pos.z, bx, bz);
+        if (d < 8) {
+          const ang = Math.atan2(p.pos.z - bz, p.pos.x - bx);
+          p.pos.set(clamp(bx + Math.cos(ang) * 8.5, -HALF_L + 2, HALF_L - 2), 0, clamp(bz + Math.sin(ang) * 8.5, -HALF_W + 2, HALF_W - 2));
+        }
+      }
+    });
+  },
+
+  update(dt) {
+    if (!this.active || this.paused) return;
+
+    if (this.state === 'goal') {
+      this.celebrateTimer -= dt;
+      Ball.update(dt);
+      Gameplay.players.forEach(p => p.updateAnimation(dt, p.teamIdx === this.lastGoalTeam));
+      if (this.celebrateTimer <= 0) {
+        CameraManager.celebrationTarget = null;
+        this.state = 'playing';
+        Gameplay.resetKickoffPositions(1 - this.lastGoalTeam);
+        AudioEngine.playWhistle(0.35);
+      }
+      return;
+    }
+
+    if (this.state !== 'playing') return;
+
+    // Advance match clock
+    this.elapsedRealSec += dt;
+    const halfRealDur = this.realDurationSec / 2;
+    if (this.elapsedRealSec >= halfRealDur) {
+      if (this.half === 1) {
+        this.state = 'halftime';
+        AudioEngine.playWhistle(0.4, true);
+        this.showSummaryScreen(false);
+      } else {
+        this.state = 'fulltime';
+        AudioEngine.playWhistle(0.5, true);
+        this.showSummaryScreen(true);
+      }
+      return;
+    }
+
+    Gameplay.update(dt);
+    this.checkBallBoundaries();
+    this.updateScoreboardHUD();
+    this.drawRadar();
+  },
+
+  checkBallBoundaries() {
+    const bx = Ball.pos.x, by = Ball.pos.y, bz = Ball.pos.z;
+
+    // 1. Check Goals
+    if (Math.abs(bz) < GOAL_WIDTH / 2 - 0.15 && by < GOAL_HEIGHT) {
+      if (bx > HALF_L + 0.22) {
+        const scoringTeam = Gameplay.getAttackDir(0) === 1 ? 0 : 1;
+        this.onGoalScored(scoringTeam, 'right');
+        return;
+      }
+      if (bx < -HALF_L - 0.22) {
+        const scoringTeam = Gameplay.getAttackDir(0) === -1 ? 0 : 1;
+        this.onGoalScored(scoringTeam, 'left');
+        return;
+      }
+    }
+
+    // 2. Touchlines (Throw-in)
+    if (Math.abs(bz) > HALF_W + 0.35) {
+      this.triggerSetPiece('throwin', 1 - Ball.lastTouchTeam, bx, bz);
+      return;
+    }
+
+    // 3. Goal lines (Corner or Goal Kick)
+    if (Math.abs(bx) > HALF_L + 0.45) {
+      const defendingTeam = (bx > 0) ? (Gameplay.getAttackDir(0) === 1 ? 1 : 0) : (Gameplay.getAttackDir(0) === -1 ? 1 : 0);
+      if (Ball.lastTouchTeam === defendingTeam) {
+        this.triggerSetPiece('corner', 1 - defendingTeam, bx, bz);
+      } else {
+        this.triggerSetPiece('goalkick', defendingTeam, bx, bz);
+      }
+    }
+  },
+
+  onGoalScored(teamIdx, netSide) {
+    this.score[teamIdx]++;
+    this.lastGoalTeam = teamIdx;
+    this.state = 'goal';
+    this.celebrateTimer = 3.2;
+    SceneManager.triggerNetRipple(netSide, Ball.pos.z);
+    AudioEngine.playGoalRoar();
+    this.updateScoreboardHUD();
+
+    const scorer = (Ball.lastTouchPlayer && Ball.lastTouchPlayer.teamIdx === teamIdx)
+      ? Ball.lastTouchPlayer
+      : Gameplay.players.find(p => p.teamIdx === teamIdx && p.slotIdx === 9);
+    CameraManager.celebrationTarget = scorer ? scorer.pos : Ball.pos;
+    this.showBanner('GOAL!', `${scorer ? scorer.data.name : Gameplay.teams[teamIdx].name} scores!`, Gameplay.teams[teamIdx].name.toUpperCase());
+  },
+
+  updateScoreboardHUD() {
+    document.getElementById('hud-home-score').textContent = this.score[0];
+    document.getElementById('hud-away-score').textContent = this.score[1];
+    document.getElementById('hud-half').textContent = this.half === 1 ? '1ST' : '2ND';
+
+    const halfReal = this.realDurationSec / 2;
+    const matchMins = (this.half === 1 ? 0 : 45) + (this.elapsedRealSec / halfReal) * 45;
+    const m = Math.floor(matchMins);
+    const s = Math.floor((matchMins - m) * 60);
+    document.getElementById('hud-clock').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+    // Update active player cards
+    const p1 = Gameplay.controlled[0];
+    if (p1) {
+      document.getElementById('hud-p1-num').textContent = p1.data.number;
+      document.getElementById('hud-p1-name').textContent = p1.data.name;
+      document.getElementById('hud-p1-pos').textContent = p1.data.pos;
+      document.getElementById('hud-p1-stamina').style.width = `${p1.stamina}%`;
+      document.getElementById('hud-p1-power').style.width = `${Gameplay.shotCharge[0] * 100}%`;
+    }
+    const p2 = Gameplay.controlled[1];
+    if (p2) {
+      document.getElementById('hud-p2-num').textContent = p2.data.number;
+      document.getElementById('hud-p2-name').textContent = p2.data.name;
+      document.getElementById('hud-p2-pos').textContent = p2.data.pos;
+      document.getElementById('hud-p2-stamina').style.width = `${p2.stamina}%`;
+      document.getElementById('hud-p2-power').style.width = `${Gameplay.shotCharge[1] * 100}%`;
+    }
+  },
+
+  drawRadar() {
+    if (!SettingsManager.radar) return;
+    const c = document.getElementById('radar-canvas');
+    const ctx = c.getContext('2d');
+    const w = c.width, h = c.height;
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.beginPath(); ctx.moveTo(w / 2, 4); ctx.lineTo(w / 2, h - 4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, 14, 0, Math.PI * 2); ctx.stroke();
+
+    const mapX = (x) => 4 + ((x + HALF_L) / PITCH_LENGTH) * (w - 8);
+    const mapZ = (z) => 4 + ((z + HALF_W) / PITCH_WIDTH) * (h - 8);
+
+    for (const p of Gameplay.players) {
+      ctx.fillStyle = p.teamIdx === 0 ? '#22d3ee' : '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(mapX(p.pos.x), mapZ(p.pos.z), p === Gameplay.controlled[p.teamIdx] ? 3.5 : 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(mapX(Ball.pos.x), mapZ(Ball.pos.z), 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  },
+
+  showSummaryScreen(isFullTime) {
+    document.getElementById('sum-badge').textContent = isFullTime ? 'FULL-TIME' : 'HALF-TIME';
+    document.getElementById('sum-title').textContent = isFullTime ? 'Final Result' : 'Half-Time Break';
+    document.getElementById('sum-home-name').textContent = Gameplay.teams[0].name;
+    document.getElementById('sum-away-name').textContent = Gameplay.teams[1].name;
+    document.getElementById('sum-home-score').textContent = this.score[0];
+    document.getElementById('sum-away-score').textContent = this.score[1];
+    document.getElementById('sum-primary-btn').textContent = isFullTime ? 'Rematch' : 'Start 2nd Half';
+
+    const totPoss = this.stats.possessionTicks[0] + this.stats.possessionTicks[1];
+    const p0 = Math.round((this.stats.possessionTicks[0] / totPoss) * 100);
+    const p1 = 100 - p0;
+    const rows = [
+      ['Possession', `${p0}%`, `${p1}%`],
+      ['Shots', this.stats.shots[0], this.stats.shots[1]],
+      ['Passes', this.stats.passes[0], this.stats.passes[1]],
+      ['Tackles', this.stats.tackles[0], this.stats.tackles[1]]
+    ];
+    document.getElementById('sum-stats-rows').innerHTML = rows.map(([label, v0, v1]) => `
+      <div class="flex items-center justify-between px-4 py-2 rounded-lg bg-slate-900/60 border border-white/5">
+        <span class="font-bold text-cyan-300 w-16 text-left">${v0}</span>
+        <span class="uppercase tracking-wider text-slate-400 font-semibold">${label}</span>
+        <span class="font-bold text-amber-300 w-16 text-right">${v1}</span>
+      </div>`).join('');
+
+    document.getElementById('screen-match-summary').classList.remove('hidden');
+  },
+
+  continueFromSummary() {
+    document.getElementById('screen-match-summary').classList.add('hidden');
+    if (this.state === 'halftime') {
+      this.half = 2;
+      this.elapsedRealSec = 0;
+      this.state = 'playing';
+      Gameplay.resetKickoffPositions(1);
+      AudioEngine.playWhistle(0.42);
+      this.showBanner('2ND HALF', 'Teams have switched sides', 'KICK-OFF');
+    } else {
+      Game.restartMatch();
+    }
+  }
+};
+
+/* ============================================================================
+   MODULE 10: UI CONTROLLERS & CUSTOM TEAM EDITOR
+   ============================================================================ */
+const UI = {
+  setupMode: '1p',
+  lastMatchConfig: null,
+  modalFromPause: false,
+
+  showScreen(name) {
+    AudioEngine.init();
+    AudioEngine.playClick();
+    ['main-menu', 'match-setup', 'team-editor', 'hud', 'pause', 'match-summary'].forEach(id => {
+      document.getElementById(`screen-${id}`).classList.add('hidden');
+    });
+    const target = document.getElementById(`screen-${name}`);
+    if (target) target.classList.remove('hidden');
+  },
+
+  openSettings(fromPause = false) {
+    this.modalFromPause = fromPause;
+    AudioEngine.playClick();
+    document.getElementById('screen-settings').classList.remove('hidden');
+  },
+
+  openControls(fromPause = false) {
+    this.modalFromPause = fromPause;
+    AudioEngine.playClick();
+    ControlsManager.refreshGamepads();
+    this.renderKeybinds();
+    document.getElementById('screen-controls').classList.remove('hidden');
+  },
+
+  closeModal(name) {
+    AudioEngine.playClick();
+    document.getElementById(`screen-${name}`).classList.add('hidden');
+  },
+
+  quickMatch() {
+    const cfg = {
+      homeTeam: TeamManager.teams[0],
+      awayTeam: TeamManager.teams[1],
+      homeKit: 'home',
+      awayKit: 'home',
+      homeFormation: TeamManager.teams[0].formation,
+      awayFormation: TeamManager.teams[1].formation,
+      p1Input: ControlsManager.connectedGamepads.length > 0 ? 'gp0' : 'kb1',
+      p2Input: 'ai',
+      duration: 300,
+      difficulty: 'normal',
+      lighting: 'night'
+    };
+    this.lastMatchConfig = cfg;
+    MatchManager.startMatch(cfg);
+  },
+
+  openMatchSetup(mode) {
+    this.setupMode = mode;
+    document.getElementById('setup-mode-label').textContent = mode === '2p' ? 'Local Two-Player Match' : 'Single Player vs AI';
+    const hSel = document.getElementById('setup-home-team');
+    const aSel = document.getElementById('setup-away-team');
+    const opts = TeamManager.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    hSel.innerHTML = opts;
+    aSel.innerHTML = opts;
+    hSel.value = TeamManager.teams[0].id;
+    aSel.value = TeamManager.teams[1].id;
+    this.refreshInputDropdowns();
+    this.refreshSetupPreview();
+    this.showScreen('match-setup');
+  },
+
+  refreshInputDropdowns() {
+    const p1 = document.getElementById('setup-p1-input');
+    const p2 = document.getElementById('setup-p2-input');
+    if (!p1 || !p2) return;
+    const pads = ControlsManager.connectedGamepads;
+    let html = `<option value="kb1">Keyboard P1 (WASD)</option><option value="kb2">Keyboard P2 (Arrows)</option>`;
+    if (pads[0]) html += `<option value="gp0">Gamepad 1</option>`;
+    if (pads[1]) html += `<option value="gp1">Gamepad 2</option>`;
+    html += `<option value="ai">CPU AI</option>`;
+    p1.innerHTML = html;
+    p2.innerHTML = html;
+
+    if (this.setupMode === '2p') {
+      p1.value = pads[0] ? 'gp0' : 'kb1';
+      p2.value = pads[1] ? 'gp1' : (pads[0] ? 'kb1' : 'kb2');
+    } else {
+      p1.value = pads[0] ? 'gp0' : 'kb1';
+      p2.value = 'ai';
+    }
+  },
+
+  refreshSetupPreview() {
+    const h = TeamManager.getById(document.getElementById('setup-home-team').value);
+    const a = TeamManager.getById(document.getElementById('setup-away-team').value);
+    document.getElementById('setup-home-crest').innerHTML = TeamManager.renderCrestHTML(h);
+    document.getElementById('setup-away-crest').innerHTML = TeamManager.renderCrestHTML(a);
+    document.getElementById('setup-home-formation').value = h.formation;
+    document.getElementById('setup-away-formation').value = a.formation;
+
+    const renderRat = (r) => `
+      <div class="rounded-lg bg-slate-800/80 py-1.5"><div class="text-[10px] text-slate-400">ATT</div><div class="font-display text-lg font-bold text-emerald-400">${r.att}</div></div>
+      <div class="rounded-lg bg-slate-800/80 py-1.5"><div class="text-[10px] text-slate-400">MID</div><div class="font-display text-lg font-bold text-cyan-400">${r.mid}</div></div>
+      <div class="rounded-lg bg-slate-800/80 py-1.5"><div class="text-[10px] text-slate-400">DEF</div><div class="font-display text-lg font-bold text-amber-400">${r.def}</div></div>`;
+    document.getElementById('setup-home-ratings').innerHTML = renderRat(TeamManager.getTeamRatings(h));
+    document.getElementById('setup-away-ratings').innerHTML = renderRat(TeamManager.getTeamRatings(a));
+  },
+
+  startMatchFromSetup() {
+    const cfg = {
+      homeTeam: TeamManager.getById(document.getElementById('setup-home-team').value),
+      awayTeam: TeamManager.getById(document.getElementById('setup-away-team').value),
+      homeKit: document.getElementById('setup-home-kit').value,
+      awayKit: document.getElementById('setup-away-kit').value,
+      homeFormation: document.getElementById('setup-home-formation').value,
+      awayFormation: document.getElementById('setup-away-formation').value,
+      p1Input: document.getElementById('setup-p1-input').value,
+      p2Input: document.getElementById('setup-p2-input').value,
+      duration: parseInt(document.getElementById('setup-duration').value, 10),
+      difficulty: document.getElementById('setup-difficulty').value,
+      lighting: document.getElementById('setup-lighting').value
+    };
+    this.lastMatchConfig = cfg;
+    MatchManager.startMatch(cfg);
+  },
+
+  openTeamEditor() {
+    TeamEditorUI.renderList();
+    TeamEditorUI.selectTeam(TeamManager.teams[0].id);
+    this.showScreen('team-editor');
+  },
+
+  renderKeybinds() {
+    const labels = { up: 'Move Up', down: 'Move Down', left: 'Move Left', right: 'Move Right', pass: 'Short Pass', shoot: 'Shoot', through: 'Through Ball', cross: 'Cross / Lob', sprint: 'Sprint', switch: 'Switch Player', tackle: 'Tackle', finesse: 'Finesse Mod' };
+    ['p1', 'p2'].forEach(pl => {
+      const el = document.getElementById(`${pl}-keybinds`);
+      el.innerHTML = Object.entries(labels).map(([act, lbl]) => `
+        <div class="flex items-center justify-between py-1 border-b border-white/5">
+          <span class="text-slate-300">${lbl}</span>
+          <button onclick="UI.startRebind('${pl}','${act}')" class="rounded bg-slate-800 hover:bg-emerald-500/20 border border-white/10 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300">${ControlsManager.binds[pl][act]}</button>
+        </div>`).join('');
+    });
+  },
+
+  startRebind(player, action) {
+    ControlsManager.rebinding = { player, action };
+    showToast(`Press any key for ${player.toUpperCase()} ${action.toUpperCase()}...`);
+  }
+};
+
+const TeamEditorUI = {
+  currentTeamId: null,
+  kitTab: 'home',
+
+  renderList() {
+    const el = document.getElementById('editor-team-list');
+    el.innerHTML = TeamManager.teams.map(t => `
+      <button onclick="TeamEditorUI.selectTeam('${t.id}')" class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${t.id === this.currentTeamId ? 'bg-emerald-500/20 border border-emerald-400/50' : 'bg-slate-900/70 border border-white/5 hover:border-white/20'}">
+        <div class="h-9 w-9 rounded-lg overflow-hidden shrink-0 bg-slate-800">${TeamManager.renderCrestHTML(t)}</div>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-white truncate">${t.name}</div>
+          <div class="text-[10px] text-slate-400">${t.shortName} • ${t.formation}</div>
+        </div>
+      </button>`).join('');
+  },
+
+  selectTeam(id) {
+    this.currentTeamId = id;
+    const t = TeamManager.getById(id);
+    document.getElementById('ed-name').value = t.name;
+    document.getElementById('ed-short').value = t.shortName;
+    document.getElementById('ed-formation').value = t.formation;
+    document.getElementById('ed-crest-preview').innerHTML = TeamManager.renderCrestHTML(t);
+    this.switchKitTab(this.kitTab);
+    this.renderSquad(t);
+    this.renderList();
+  },
+
+  switchKitTab(tab) {
+    this.kitTab = tab;
+    const t = TeamManager.getById(this.currentTeamId);
+    const kit = tab === 'away' ? t.awayKit : t.homeKit;
+    document.getElementById('ed-kit-tab-home').className = `rounded px-2 py-0.5 text-[11px] font-bold ${tab === 'home' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+    document.getElementById('ed-kit-tab-away').className = `rounded px-2 py-0.5 text-[11px] font-bold ${tab === 'away' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+    document.getElementById('ed-col-primary').value = kit.primary;
+    document.getElementById('ed-col-secondary').value = kit.secondary;
+    document.getElementById('ed-col-shorts').value = kit.shorts;
+    document.getElementById('ed-col-socks').value = kit.socks;
+  },
+
+  updateField(field, val) {
+    const t = TeamManager.getById(this.currentTeamId);
+    t[field] = val;
+    document.getElementById('ed-crest-preview').innerHTML = TeamManager.renderCrestHTML(t);
+    this.renderList();
+  },
+
+  updateKitColor(part, val) {
+    const t = TeamManager.getById(this.currentTeamId);
+    const kit = this.kitTab === 'away' ? t.awayKit : t.homeKit;
+    kit[part] = val;
+    document.getElementById('ed-crest-preview').innerHTML = TeamManager.renderCrestHTML(t);
+    this.renderList();
+  },
+
+  uploadCrest(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      showToast('Please upload a PNG, JPG, or WebP image.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const t = TeamManager.getById(this.currentTeamId);
+      t.crestDataUrl = ev.target.result;
+      document.getElementById('ed-crest-preview').innerHTML = TeamManager.renderCrestHTML(t);
+      this.renderList();
+      showToast('Custom club crest uploaded!');
+    };
+    reader.readAsDataURL(file);
+  },
+
+  renderSquad(t) {
+    const tbody = document.getElementById('ed-squad-tbody');
+    const attrs = ['spd', 'sho', 'pas', 'dri', 'def', 'phy'];
+    tbody.innerHTML = t.players.map((p, idx) => `
+      <tr class="hover:bg-white/5">
+        <td class="px-2 py-1.5"><input type="number" min="1" max="99" value="${p.number}" onchange="TeamEditorUI.updatePlayer(${idx},'number',+this.value)" class="w-11 rounded bg-slate-900 border border-white/10 px-1.5 py-0.5 text-center text-white"/></td>
+        <td class="px-2 py-1.5 font-bold text-emerald-400">${p.pos}</td>
+        <td class="px-2 py-1.5"><input type="text" maxlength="18" value="${p.name}" oninput="TeamEditorUI.updatePlayer(${idx},'name',this.value)" class="w-32 rounded bg-slate-900 border border-white/10 px-2 py-0.5 text-white font-semibold"/></td>
+        ${attrs.map(a => `<td class="px-1.5 py-1.5 text-center"><input type="number" min="1" max="99" value="${p[a]}" onchange="TeamEditorUI.updatePlayer(${idx},'${a}',clamp(+this.value,1,99))" class="w-11 rounded bg-slate-900 border border-white/10 px-1 py-0.5 text-center text-slate-200"/></td>`).join('')}
+      </tr>`).join('');
+  },
+
+  updatePlayer(idx, field, val) {
+    const t = TeamManager.getById(this.currentTeamId);
+    t.players[idx][field] = val;
+  },
+
+  createNewTeam() {
+    const id = 'custom_' + Date.now();
+    const newTeam = {
+      id,
+      name: `Custom FC ${TeamManager.teams.length + 1}`,
+      shortName: `CF${TeamManager.teams.length + 1}`,
+      formation: '4-3-3',
+      crestDataUrl: null,
+      homeKit: { primary: '#10b981', secondary: '#ffffff', shorts: '#0f172a', socks: '#10b981' },
+      awayKit: { primary: '#f8fafc', secondary: '#10b981', shorts: '#10b981', socks: '#f8fafc' },
+      players: makeSquad(['A. Keeper','B. Left','C. Center','D. Stopper','E. Right','F. Mid','G. Anchor','H. Creator','I. Wing','J. Striker','K. Forward'], 80, '4-3-3')
+    };
+    TeamManager.teams.push(newTeam);
+    this.selectTeam(id);
+    showToast(`Created ${newTeam.name}!`);
+  },
+
+  exportTeamJSON() {
+    const t = TeamManager.getById(this.currentTeamId);
+    const blob = new Blob([JSON.stringify(t, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${t.shortName.toLowerCase()}_club.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${t.name} JSON`);
+  },
+
+  importTeamJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!data.name || !Array.isArray(data.players) || data.players.length < 11) throw new Error('Invalid team format');
+        data.id = 'imp_' + Date.now();
+        TeamManager.teams.push(data);
+        this.selectTeam(data.id);
+        showToast(`Imported ${data.name}!`);
+      } catch (err) {
+        showToast('Invalid team JSON file.', 'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+};
+
+/* ============================================================================
+   MODULE 11: MAIN GAME LOOP & LIFECYCLE
+   ============================================================================ */
+const Game = {
+  lastTime: 0,
+  fpsFrames: 0,
+  fpsTimer: 0,
+
+  init() {
+    ControlsManager.init();
+    if (!SceneManager.init()) return;
+    Ball.init();
+    SettingsManager.apply();
+
+    // Spawn showcase teams in background for live stadium main menu
+    Gameplay.spawnTeams(TeamManager.teams[0], TeamManager.teams[1], 'home', 'home', '4-3-3', '4-3-3');
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  togglePause() {
+    if (!MatchManager.active || MatchManager.state === 'halftime' || MatchManager.state === 'fulltime') return;
+    MatchManager.paused = !MatchManager.paused;
+    document.getElementById('screen-pause').classList.toggle('hidden', !MatchManager.paused);
+    AudioEngine.playClick();
+  },
+
+  restartMatch() {
+    if (UI.lastMatchConfig) MatchManager.startMatch(UI.lastMatchConfig);
+  },
+
+  quitToMenu() {
+    MatchManager.active = false;
+    MatchManager.paused = false;
+    MatchManager.state = 'menu';
+    CameraManager.celebrationTarget = null;
+    AudioEngine.updateCrowdExcitement(0.03);
+    UI.showScreen('main-menu');
+  },
+
+  loop(now) {
+    requestAnimationFrame((t) => this.loop(t));
+    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+    this.lastTime = now;
+
+    // FPS Counter
+    this.fpsFrames++;
+    this.fpsTimer += dt;
+    if (this.fpsTimer >= 0.5) {
+      const fps = Math.round(this.fpsFrames / this.fpsTimer);
+      const fpsEl = document.getElementById('hud-fps');
+      if (fpsEl) fpsEl.textContent = `${fps} FPS`;
+      this.fpsFrames = 0;
+      this.fpsTimer = 0;
+    }
+
+    if (MatchManager.active) {
+      MatchManager.update(dt);
+    }
+
+    SceneManager.updateNetRipples(dt);
+    SceneManager.animateEnvironment(now * 0.001, MatchManager.state === 'goal');
+    CameraManager.update(dt, Ball.pos, !MatchManager.active);
+    SceneManager.renderer.render(SceneManager.scene, SceneManager.camera);
+  }
+};
+
+window.onload = function () {
+  Game.init();
+};
+</script>
+</body>
+</html>

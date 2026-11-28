@@ -27,12 +27,13 @@
   if (window.__gvTekKisilikLoaded) return;
   window.__gvTekKisilikLoaded = true;
 
-  var SURUM = '20261128b';
+  var SURUM = '20261128c';
   var OYUNLAR = {
     apexgarage:     { ad: 'Apex Garage',      ikon: '🏎️', dosya: 'assets/oyunlar/tek-apexgarage.html' },
     golgelabirenti: { ad: 'Gölge Labirenti',  ikon: '🌀', dosya: 'assets/oyunlar/tek-golgelabirenti.html' },
     ayla:           { ad: 'AYLA: Mührün Bekçisi', ikon: '🔮', dosya: 'assets/oyunlar/tek-ayla.html' },
-    cevikkuvvet:    { ad: 'Çevik Kuvvet',     ikon: '🛡️', dosya: 'assets/oyunlar/tek-cevikkuvvet.html' }
+    cevikkuvvet:    { ad: 'Çevik Kuvvet',     ikon: '🛡️', dosya: 'assets/oyunlar/tek-cevikkuvvet.html' },
+    futbol:         { ad: 'Futbol 3D',        ikon: '⚽', dosya: 'assets/oyunlar/tek-futbol.html' }
   };
   var IDLER = Object.keys(OYUNLAR);
   window.TEK_KISILIK_OYUNLAR = IDLER.slice();

@@ -97,7 +97,7 @@ async function main() {
   /* hamleYok BOŞ olmalı: alan artık her oyunda düzenlenebiliyor. Alanın
      kendisi duruyor, çünkü eski panel sürümleri hâlâ ona bakıyor. */
   /* tek kişilik oyunların hamle saati yok — yalnız onlar dışarıda kalır */
-  const SOLO_YOK = ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet'];
+  const SOLO_YOK = ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol'];
   assert.ok(Array.isArray(sema.hamleYok) && sema.hamleYok.every(g => SOLO_YOK.includes(g)),
     'hiçbir oyun hamle süresi ayarının dışında bırakılmamalı — ' + JSON.stringify(sema.hamleYok));
   assert.strictEqual(Number(sema.hamleVarsayilan.chess), 60, 'satranç varsayılanı 60 sn bildirilmeli');
