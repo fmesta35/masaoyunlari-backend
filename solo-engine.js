@@ -3,7 +3,7 @@
  * TEK KİŞİLİK OYUNLAR — SUNUCU TARAFI OTURUM DURUMU (saf mantık)
  * ============================================================================
  * Apex Garage (3B araba), Gölge Labirenti (birinci şahıs labirent) ve AYLA
- * (mührün bekçisi) tek kişilik oyunlardır; oyunun kendisi (grafik, fizik,
+ * (mührün bekçisi) ve Çevik Kuvvet (toplumsal olay simülatörü) tek kişilik oyunlardır; oyunun kendisi (grafik, fizik,
  * ses, kontrol) kullanıcının verdiği referans kodla BİREBİR aynı şekilde
  * oyuncunun tarayıcısında çalışır (assets/oyunlar/*.html, iframe).
  *
@@ -25,7 +25,8 @@
 const OYUNLAR = {
   apexgarage:     { ad: 'Apex Garage',      dosya: 'tek-apexgarage.html' },
   golgelabirenti: { ad: 'Gölge Labirenti',  dosya: 'tek-golgelabirenti.html' },
-  ayla:           { ad: 'AYLA: Mührün Bekçisi', dosya: 'tek-ayla.html' }
+  ayla:           { ad: 'AYLA: Mührün Bekçisi', dosya: 'tek-ayla.html' },
+  cevikkuvvet:    { ad: 'Çevik Kuvvet',     dosya: 'tek-cevikkuvvet.html' }
 };
 const OYUN_IDLERI = Object.keys(OYUNLAR);
 

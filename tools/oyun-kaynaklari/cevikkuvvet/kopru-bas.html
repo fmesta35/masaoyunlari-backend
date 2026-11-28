@@ -1,0 +1,70 @@
+<script id="gv-ses-kilidi">/* Masa Oyunları SES ANAHTARI (kullanıcı raporu: "ses kapalı olduğu halde gaz sesi, puan sesi geliyor").
+KÖK NEDEN: oyun dosyası çoğu zaman Render'dan (BAŞKA bir alan adından) açılıyor; o zaman bu çerçevenin
+localStorage'ı sitenin 'gv-ses' tercihini GÖRMEZ ve ses hep açık sanılıyordu. Tercih artık siteden gelir:
+adres satırındaki gvSes=0/1 (açılışta) + sitenin postMessage'ı (her değişimde ve düzenli aralıkla).
+Kapalıyken bütün AudioContext'ler askıya alınır, <audio>/<video> kısılır, titreşim yapılmaz. */
+(function(){var KEY='gv-ses';var durum=null;
+try{var m=/[?&]gvSes=([01])/.exec(location.search)||/[#&]gvSes=([01])/.exec(location.hash);if(m)durum=(m[1]==='0');}catch(_){}
+function kapali(){if(durum!==null)return durum;try{return localStorage.getItem(KEY)==='off'}catch(_){return false}}
+var liste=[];var A=window.AudioContext||window.webkitAudioContext;
+if(A&&!A.__gvSes){var Y=function(){var c=arguments.length?new A(arguments[0]):new A();liste.push(c);var asil=c.resume.bind(c);var askiya=c.suspend.bind(c);c.__gvResume=asil;c.__gvSuspend=askiya;
+c.resume=function(){if(kapali())return Promise.resolve();return asil();};if(kapali()){try{askiya();c.__gvBiz=true;}catch(_){}}return c;};
+Y.prototype=A.prototype;Y.__gvSes=true;try{window.AudioContext=Y;if(window.webkitAudioContext)window.webkitAudioContext=Y;}catch(_){}}
+var P=window.HTMLMediaElement&&HTMLMediaElement.prototype.play;
+if(P&&!P.__gvSes){var Q=function(){if(kapali())this.muted=true;return P.apply(this,arguments);};Q.__gvSes=true;HTMLMediaElement.prototype.play=Q;}
+var son=null;
+function uygula(zorla){var k=kapali();if(k===son&&!zorla)return;son=k;
+liste.forEach(function(c){try{if(k){c.__gvSuspend();c.__gvBiz=true;}else if(c.__gvBiz){c.__gvBiz=false;c.__gvResume();}}catch(_){}});
+try{document.querySelectorAll('audio,video').forEach(function(m){m.muted=k;});}catch(_){}}
+window.addEventListener('storage',function(e){if(e&&e.key===KEY&&durum===null)uygula();});
+window.addEventListener('message',function(e){if(e&&e.data&&typeof e.data.gvSes==='boolean'){durum=!e.data.gvSes;uygula();}});
+window.__gvSesUygula=uygula;window.__gvSesKapali=kapali;
+/* Ses açıldıysa, bizim askıya aldığımız bağlamlar ilk dokunuşta uyanır (tarayıcı izin ister). */
+['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,function(){if(kapali())return;liste.forEach(function(c){try{if(c.__gvBiz){c.__gvBiz=false;c.__gvResume();}}catch(_){}});},true);});
+/* Kapalıyken çalmaya çalışan her ses kaynağı da susturulur (oyun kendi bağlamını sonradan açsa bile). */
+try{var SS=window.AudioScheduledSourceNode&&AudioScheduledSourceNode.prototype.start;if(SS&&!SS.__gvSes){var S2=function(){if(kapali()){try{var cx=this.context;if(cx&&cx.state==='running'&&cx.__gvSuspend){cx.__gvSuspend();cx.__gvBiz=true;}}catch(_){}}return SS.apply(this,arguments);};S2.__gvSes=true;AudioScheduledSourceNode.prototype.start=S2;}}catch(_){}
+try{if(navigator.vibrate&&!navigator.vibrate.__gvSes){var V=navigator.vibrate.bind(navigator);var W=function(p){if(kapali())return false;return V(p);};W.__gvSes=true;navigator.vibrate=W;}}catch(_){}
+uygula(true);
+})();</script>
+<script>/* TEK-KOPRU-BAS — site köprüsü (yalnız masaoyunlari.com.tr iframe'inde çalışır).
+   Oyun kodundan ÖNCE yüklenir: requestAnimationFrame'i sarar ki izleyici
+   varken her karenin hemen ardından oyun ekranından küçük bir görüntü alınabilsin. */
+(function () {
+  'use strict';
+  if (window.parent === window) return;
+  var yakala = false, sonKare = 0;
+  var off = document.createElement('canvas'), octx = off.getContext('2d');
+  function tuval() {
+    var l = document.getElementsByTagName('canvas'), en = null, alan = 0;
+    for (var i = 0; i < l.length; i++) {
+      var r = l[i].getBoundingClientRect();
+      var a = r.width * r.height;
+      if (r.width > 120 && a > alan && l[i].width > 0) { alan = a; en = l[i]; }
+    }
+    return en;
+  }
+  function kare() {
+    var n = performance.now();
+    if (n - sonKare < 240) return;
+    sonKare = n;
+    var c = tuval();
+    if (!c) return;
+    var W = 384, H = Math.max(1, Math.round(W * c.height / c.width));
+    if (off.width !== W) off.width = W;
+    if (off.height !== H) off.height = H;
+    octx.drawImage(c, 0, 0, W, H);
+    var img = off.toDataURL('image/jpeg', 0.5);
+    try { window.parent.postMessage({ src: 'tekkisilik', t: 'kare', img: img }, '*'); } catch (e) {}
+  }
+  var raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = function (cb) {
+    return raf(function (t) {
+      cb(t);
+      if (yakala) { try { kare(); } catch (e) {} }
+    });
+  };
+  window.__tekKopruYakala = function (on) { yakala = !!on; };
+})();
+</script>
+<style id="gv-secim-kilidi">html,body,button,[role=button],canvas,div,span,a,label,p,h1,h2,h3,h4,b,i,svg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}</style>
+<script>/* Masa Oyunları: düğme yazısına uzun basınca "Kopyala / Tümünü seç" çıkıp oyunu bölmesin (kullanıcı raporu). */(function(){function yaziAlani(t){t=t&&t.nodeType===3?t.parentElement:t;return !!(t&&t.closest&&t.closest('input,textarea,[contenteditable]'));}document.addEventListener('contextmenu',function(e){if(!yaziAlani(e.target))e.preventDefault();},true);document.addEventListener('selectstart',function(e){if(!yaziAlani(e.target))e.preventDefault();},true);})();</script>

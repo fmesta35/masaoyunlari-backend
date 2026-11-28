@@ -1,0 +1,86 @@
+<script>/* TEK-KOPRU-SON — özet okuyucu ve ileti köprüsü (oyun kodundan SONRA). */
+(function () {
+  'use strict';
+  if (window.parent === window) return;
+  var OYUN = 'cevikkuvvet';
+  function post(m) { m.src = 'tekkisilik'; m.oyun = OYUN; try { window.parent.postMessage(m, '*'); } catch (e) {} }
+  function gorunur(el) {
+    if (!el) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+  }
+  function q(id) { return document.getElementById(id); }
+  function t(id) { var e = q(id); return e ? e.textContent.trim() : ''; }
+  function sayi(s) { return parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0; }
+
+  var OKUYUCU = {
+    cevikkuvvet: function () { return window.__ckOzet ? window.__ckOzet() : { durum: 'menu', skor: 0 }; },
+    apexgarage: function () {
+      var durum = 'menu';
+      if (gorunur(q('overOverlay'))) durum = 'bitti';
+      else if (gorunur(q('pauseOverlay'))) durum = 'duraklat';
+      else if (gorunur(q('hud'))) durum = 'oynuyor';
+      else if (gorunur(q('garageUI'))) durum = 'garaj';
+      return {
+        durum: durum,
+        skor: sayi(durum === 'bitti' ? t('finalScore') : t('hudScore')),
+        seviye: t('hudMap'),
+        metin: durum === 'oynuyor' ? (t('hudSpeed') + ' km/s · ' + t('hudPos')) : (durum === 'garaj' ? t('gModel') : ''),
+        ayrinti: t('hudCar')
+      };
+    },
+    golgelabirenti: function () {
+      if (typeof S === 'undefined') return { durum: 'menu', skor: 0 };
+      var m = { menu: 'menu', playing: 'oynuyor', paused: 'duraklat', levelclear: 'oynuyor', gameover: 'bitti', win: 'bitti', riddle: 'oynuyor' };
+      return {
+        durum: m[S.state] || 'oynuyor',
+        skor: Math.round(S.score || 0),
+        seviye: 'Kat ' + (S.level || 1),
+        metin: S.state === 'playing' ? ('Can ' + (S.hp || 0) + '/' + (S.maxHp || 0) + ' · ' + t('timeTxt')) : (S.state === 'win' ? 'Labirenti fethetti' : ''),
+        ayrinti: t('runeTxt') ? ('Rün ' + t('runeTxt')) : ''
+      };
+    },
+    ayla: function () {
+      var kabuk = document.querySelector('.game-shell');
+      var ov = document.querySelector('.overlay:not(.howto-overlay)');
+      var durum = 'menu';
+      if (kabuk) {
+        durum = 'oynuyor';
+        if (ov) durum = (ov.textContent.indexOf('RÜZGAR DURDU') !== -1) ? 'duraklat' : 'bitti';
+      }
+      var skor = document.querySelector('.game-shell .score');
+      var evre = document.querySelector('.game-shell .stage');
+      var omen = document.querySelector('.game-shell .omen');
+      return {
+        durum: durum,
+        skor: sayi(skor ? skor.textContent : 0),
+        seviye: evre ? evre.textContent.trim() : '',
+        metin: omen ? omen.textContent.trim() : '',
+        ayrinti: ''
+      };
+    }
+  };
+
+  function gonder() {
+    var f = OKUYUCU[OYUN];
+    if (!f) return;
+    var o;
+    try { o = f(); } catch (e) { return; }
+    if (o) post({ t: 'ozet', ozet: o });
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return;
+    var d = e.data;
+    if (!d || d.dst !== 'tekkisilik') return;
+    if (d.t === 'init') {
+      if (window.__tekKopruYakala) window.__tekKopruYakala(!!d.izle);
+      gonder();
+    } else if (d.t === 'izle') {
+      if (window.__tekKopruYakala) window.__tekKopruYakala(!!d.on);
+    }
+  });
+  setInterval(gonder, 1000);
+  post({ t: 'ready' });
+})();
+</script>
