@@ -987,14 +987,19 @@ function uzakAyarYenidenDene() {
   }, 30000);
   if (typeof ayarDenemeTimer.unref === 'function') ayarDenemeTimer.unref();
 }
+/* Yöncü güvenlik katmanı '/admin.php' adresini engelliyor; kurucu uçları
+   kurucu.php'ye taşındı. Önce yeni ad, yoksa (henüz yüklenmemişse) eski ad. */
+async function kurucuPhpGetir(base, ms) {
+  const opt = () => ({ headers: { 'X-GV-Key': process.env.GV_SERVER_KEY || '' }, signal: AbortSignal.timeout(ms) });
+  const r = await fetch(base + '/kurucu.php?action=gamesGet', opt());
+  if (r.status !== 404) return r;
+  return fetch(base + '/admin.php?action=gamesGet', opt());
+}
 async function uzakAyarGetir() {
   try {
     const base = (process.env.GV_AUTH_API || '').replace(/\/+$/, '');
     if (!base) return null;
-    const r = await fetch(base + '/admin.php?action=gamesGet', {
-      headers: { 'X-GV-Key': process.env.GV_SERVER_KEY || '' },
-      signal: AbortSignal.timeout(6000)
-    });
+    const r = await kurucuPhpGetir(base, 6000);
     const d = await r.json();
     return (d && d.ok && d.settings && typeof d.settings === 'object') ? d.settings : null;
   } catch (_) { return null; }
@@ -1003,10 +1008,7 @@ async function loadPresetConfigRemote() {
   try {
     const base = (process.env.GV_AUTH_API || '').replace(/\/+$/, '');
     if (!base) return;
-    const r = await fetch(base + '/admin.php?action=gamesGet', {
-      headers: { 'X-GV-Key': process.env.GV_SERVER_KEY || '' },
-      signal: AbortSignal.timeout(4000)
-    });
+    const r = await kurucuPhpGetir(base, 4000);
     const d = await r.json();
     if (d && d.ok && d.settings) {
       presetConfig = normPresetConfig(d.settings);

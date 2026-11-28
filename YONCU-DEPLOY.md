@@ -43,7 +43,7 @@ diyordu ve sebebi anlaşılmıyordu).
 
 | Ne | Nereye (Yöncü public_html) |
 |---|---|
-| `yoncu-api/` klasörünün **içeriği** (bootstrap.php, mailer.inc.php, auth.php, social.php, admin.php) | `/api/` klasörü oluşturup içine |
+| `yoncu-api/` klasörünün **içeriği** (bootstrap.php, mailer.inc.php, auth.php, social.php, kurucu.php, admin.php) | `/api/` klasörü oluşturup içine |
 | `js/` klasörünün tamamı | site kökündeki `js/` |
 | `css/`, `assets/` (ikonlar dahil) | site kökü |
 | `index.html`, `manifest.json`, `sw.js` | site kökü |
@@ -110,7 +110,7 @@ otomatik çeker, Yöncü'ye ise ilgili dosyaları FTP/dosya yöneticisiyle siz a
 | `js/` klasörünün TAMAMI | `js/` | `config.js`, `okey-online.js`, `room-waiting-fix.js`, `board-fit.js`, `socket.io.min.js` ve diğerleri |
 | `assets/` | `assets/` | logo, favicon |
 | `manifest.json` | site kökü | PWA |
-| `yoncu-api/` içeriği | **`/api/` klasörü** | `bootstrap.php`, `auth.php`, `social.php`, `admin.php`, `mailer.inc.php`, `.htaccess` |
+| `yoncu-api/` içeriği | **`/api/` klasörü** | `bootstrap.php`, `auth.php`, `social.php`, `kurucu.php`, `admin.php`, `mailer.inc.php`, `.htaccess` |
 
 > 🚫 `yoncu-api/config.php` **ASLA yüklenmez** — sunucudaki gerçek dosya tek kaynaktır.
 > 🚫 `node_modules/`, `test/`, `server.js`, `*-engine.js` Yöncü'ye **gitmez** (PHP hosting bunları çalıştıramaz).
@@ -145,3 +145,16 @@ değildir. Yeni katman `/api/` klasöründedir. İsterseniz silin.
 `index.html` içindeki `?v=...` etiketleri tarayıcı önbelleğini kırar. Bir `js/`
 dosyasını değiştirdiğinizde **hem o dosyayı hem de `index.html`'i** Yöncü'ye
 yükleyin; aksi halde kullanıcılar eski JS ile çalışmaya devam eder.
+
+---
+
+## ⚠️ kurucu.php (2026-11-28)
+
+Yöncü'nün güvenlik katmanı adresi **`/admin.php` ile biten** istekleri sunucuya
+ulaştırmadan kendi "404 Page Not Found" sayfasıyla kesiyor (bot taramalarına
+karşı kural). Kurucu Paneli bu yüzden "Boş cevap" gösterdi, üye listesi ve
+istatistikler sıfır göründü — **veri MySQL'de yerindeydi**.
+
+Kurucu uçları artık **`/api/kurucu.php`**'dedir; `admin.php` yalnızca ona
+yönlendiren eski ad olarak durur. Yeni bir PHP dosyası adlandırırken
+`admin.php` adını kullanmayın.

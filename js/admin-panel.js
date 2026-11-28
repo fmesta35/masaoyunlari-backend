@@ -12,7 +12,8 @@
  *         Render anında uygular (lobi/menu canlı güncellenir).
  *
  *  Veri yolu (DDoS'a dayanıklı mimariyle uyumlu):
- *   - Yöncü sayfasında: tarayıcı → Yöncü PHP /api/admin.php (kalıcı kayıt)
+ *   - Yöncü sayfasında: tarayıcı → Yöncü PHP /api/kurucu.php (kalıcı kayıt;
+ *     eski adı admin.php — Yöncü güvenlik katmanı o adresi engelliyor)
  *   - Her ortamda:      tarayıcı → Render /api/admin/tables-apply (canlı uygulama)
  */
 (function () {
@@ -164,15 +165,22 @@
         if (att) headers['X-GV-Attest'] = encodeURIComponent(JSON.stringify(att));
       } catch (_) {}
     }
-    const r = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined });
+    let r = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined });
+    /* kurucu.php henüz Yöncü'ye yüklenmemişse eski adrese (admin.php) düş. */
+    if (r.status === 404 && path.indexOf('/api/kurucu.php') !== -1) {
+      try { r = await fetch(path.replace('/api/kurucu.php', '/api/admin.php'), { method: method || (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined }); } catch (_) {}
+    }
     let data = null;
     try { data = await r.json(); } catch (_) {}
+    if (!data && r.status === 404 && /\/api\/(kurucu|admin)\.php/.test(path)) {
+      data = { ok: false, error: 'Kurucu API dosyası Yöncü sunucusunda bulunamadı: yoncu-api/kurucu.php dosyasını /api/ klasörüne yükleyin.' };
+    }
     return { status: r.status, ...(data || { ok: false, error: 'Boş cevap.' }) };
   }
 
   // Üye listesi — Yöncü sayfasında PHP'ye (kalıcı kayıt), diğerinde Render:
   async function fetchUsers() {
-    if (isYoncuPage()) return api('/api/admin.php?action=users', null, 'GET');
+    if (isYoncuPage()) return api('/api/kurucu.php?action=users', null, 'GET');
     return api(BACKEND + '/api/admin/users', null, 'GET');
   }
   // Masa ayarları oku — Yöncü'de PHP'den (yoksa varsayılan), diğerinde Render:
@@ -192,7 +200,7 @@
         const sema = await api(BACKEND + '/api/admin/tables', null, 'GET');
         if (sema && sema.ok) semayiUygula(sema.sema);
       } catch (_) {}
-      const r = await api('/api/admin.php?action=gamesGet', null, 'GET');
+      const r = await api('/api/kurucu.php?action=gamesGet', null, 'GET');
       if (r.ok) return (r.settings && typeof r.settings === 'object') ? r.settings : null;
       return null; // PHP'de kayıt yoksa sunucudaki varsayılanlar geçerli
     }
@@ -206,7 +214,7 @@
   // Kaydet: 1) kalıcı veri (Yöncü PHP — yalnız Yöncü sayfasında) 2) Render CANLI:
   async function saveSettings(cfg) {
     if (isYoncuPage()) {
-      const php = await api('/api/admin.php?action=gamesSave', { games: cfg }, 'POST');
+      const php = await api('/api/kurucu.php?action=gamesSave', { games: cfg }, 'POST');
       if (!php.ok) return { ok: false, error: php.error || 'Kayıt yapılamadı.' };
     }
     const apply = await api(BACKEND + '/api/admin/tables-apply', { games: cfg }, 'POST');
@@ -1690,7 +1698,7 @@
     try {
       // Üye/maç: üretimde PHP'den, diğerinde Render'ın kendi DB'sinden.
       const userStatsP = isYoncuPage()
-        ? api('/api/admin.php?action=stats', null, 'GET')
+        ? api('/api/kurucu.php?action=stats', null, 'GET')
         : api(BACKEND + '/api/admin/stats', null, 'GET');
       // Canlı durum: her zaman Render'dan (online haritası + odalar).
       const liveP = api(BACKEND + '/api/admin/stats', null, 'GET');
@@ -1776,7 +1784,7 @@
     try {
       const meta = await fetch(BACKEND + '/api/games-meta').then(r => r.json());
       if (!meta || meta.ayarSenkron !== false) return;
-      const r = await api('/api/admin.php?action=gamesGet', null, 'GET');
+      const r = await api('/api/kurucu.php?action=gamesGet', null, 'GET');
       if (!r.ok || !r.settings || typeof r.settings !== 'object') return;
       await api(BACKEND + '/api/admin/tables-apply', { games: r.settings }, 'POST');
     } catch (_) {}

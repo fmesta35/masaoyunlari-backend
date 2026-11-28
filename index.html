@@ -7405,7 +7405,7 @@ window.GV = GV;
   // Bu yüzden .php adresleri ASLA Render'a çevrilmemeli.
   function isPhpApi(u) {
     return u.indexOf('/api/auth.php') !== -1 || u.indexOf('/api/social.php') !== -1 ||
-      u.indexOf('/api/admin.php') !== -1;
+      u.indexOf('/api/admin.php') !== -1 || u.indexOf('/api/kurucu.php') !== -1;
   }
   var _fetch = window.fetch;
   window.fetch = function (url, opts) {
@@ -7508,7 +7508,7 @@ GV.init();
 <!-- Parola kutularına "şifreyi göster/gizle" göz düğmesi (tüm pencereler) -->
 <script src="js/sifre-goster.js?v=20261025a" defer></script>
 <script src="js/social.js?v=20261026a" defer></script>
-<script src="js/admin-panel.js?v=20261128a" defer></script>
+<script src="js/admin-panel.js?v=20261128b" defer></script>
 
 <!-- Yapısal veri (SEO).
      Eskiden burada da eski alan adı (gameverse.com) yazıyordu ve olmayan
