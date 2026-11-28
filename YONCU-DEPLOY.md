@@ -158,3 +158,28 @@ bütün PHP dosyalarının (özellikle `kurucu.php`) gittiğinden emin olun.
 Kurucu uçları artık **`/api/kurucu.php`**'dedir; `admin.php` yalnızca ona
 yönlendiren eski ad olarak durur. Yeni bir PHP dosyası adlandırırken
 `admin.php` adını kullanmayın.
+
+---
+
+## 🧭 GERÇEK MİMARİ (28.11.2026'da Yöncü dosya yöneticisi + canlı başlıklarla doğrulandı)
+
+`www.masaoyunlari.com.tr` alan adının **tamamı Render'dan** sunulur (sayfa,
+`js/`, `css/`, `assets/`, oyun dosyaları, `/api/rooms`, soket). Önündeki
+yönlendirme Yöncü'ye **yalnız** şu PHP uçlarını geçirir:
+
+| Adres | Nereden |
+|---|---|
+| `/api/auth.php`, `/api/social.php`, `/api/admin.php` | Yöncü PHP (`/home/masaoyun/public_html/api/`) |
+| Geri kalan her şey (`index.html`, `js/…`, `assets/…`, `/api/rooms`…) | **Render** (GitHub push → otomatik yayın) |
+
+Sonuçları:
+- **Site dosyası değişiklikleri için yalnız GitHub'a push yeterlidir.**
+  `public_html`'e `index.html`/`js/`/`assets/` yüklemek canlıya yansımaz
+  (zararsızdır, yedek kopya olarak durur).
+- Yöncü'ye yalnız `yoncu-api/` içindeki PHP dosyaları yüklenir
+  (`/public_html/api/`): `auth.php`, `social.php`, `admin.php`, **`kurucu.php`**,
+  `bootstrap.php`, `mailer.inc.php`, `.htaccess`. `config.php`'ye dokunulmaz.
+- `kurucu.php` dışarıdan çağrılamaz (yönlendirme geçirmez); `admin.php` onu
+  içeriden alır. Yeni bir PHP ucu eklenirse yönlendirmeye de tanıtılmalıdır.
+- `public_html` kökündeki eski `api.php` / `db.php` dışarıdan erişilemez
+  (Render 404 döner), ama düz metin şifre taşıdıkları için silinebilir.

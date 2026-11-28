@@ -987,13 +987,14 @@ function uzakAyarYenidenDene() {
   }, 30000);
   if (typeof ayarDenemeTimer.unref === 'function') ayarDenemeTimer.unref();
 }
-/* Yöncü güvenlik katmanı '/admin.php' adresini engelliyor; kurucu uçları
-   kurucu.php'ye taşındı. Önce yeni ad, yoksa (henüz yüklenmemişse) eski ad. */
+/* Kurucu uçları: yoncu-api/admin.php (asıl kod kurucu.php'de). Alan adının
+   önündeki yönlendirme Yöncü'ye yalnız auth/social/admin.php'yi geçirir;
+   admin.php sunucuda yoksa (28.11'deki kaza) kurucu.php de denenir. */
 async function kurucuPhpGetir(base, ms) {
   const opt = () => ({ headers: { 'X-GV-Key': process.env.GV_SERVER_KEY || '' }, signal: AbortSignal.timeout(ms) });
-  const r = await fetch(base + '/kurucu.php?action=gamesGet', opt());
+  const r = await fetch(base + '/admin.php?action=gamesGet', opt());
   if (r.status !== 404) return r;
-  return fetch(base + '/admin.php?action=gamesGet', opt());
+  return fetch(base + '/kurucu.php?action=gamesGet', opt());
 }
 async function uzakAyarGetir() {
   try {

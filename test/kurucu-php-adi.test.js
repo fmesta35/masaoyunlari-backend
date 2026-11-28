@@ -19,18 +19,18 @@ assert.ok(/require __DIR__ \. '\/kurucu\.php'/.test(eski) && eski.length < 400, 
 console.log('  ✓ 1) kurucu.php asıl uç, admin.php sarmalayıcı');
 
 const panel = oku('js/admin-panel.js');
-assert.ok(!/'\/api\/admin\.php\?action=/.test(panel), 'panel artık doğrudan admin.php çağırmıyor');
+/* www.masaoyunlari.com.tr Render'dan sunulur; Yöncü'ye YALNIZ auth.php, social.php
+   ve admin.php geçer — kurucu.php dışarıdan erişilemez, admin.php onu içeri alır. */
 ['users', 'gamesGet', 'gamesSave', 'stats'].forEach(a =>
-  assert.ok(panel.includes("'/api/kurucu.php?action=" + a), 'panel ' + a + ' için kurucu.php kullanıyor'));
-assert.ok(/r\.status === 404 && path\.indexOf\('\/api\/kurucu\.php'\)/.test(panel), 'kurucu.php yüklenmemişse eski ada düşer');
-assert.ok(/kurucu\.php dosyasını \/api\/ klasörüne yükleyin/.test(panel), 'ikisi de yoksa ne yapılacağını söyler ("Boş cevap" değil)');
-console.log('  ✓ 2) panel kurucu.php kullanıyor, yedek ve anlaşılır hata var');
+  assert.ok(panel.includes("'/api/admin.php?action=" + a), 'panel ' + a + ' için admin.php (Yöncü\'ye geçen ad) kullanıyor'));
+assert.ok(/r\.status === 404 && path\.indexOf\('\/api\/admin\.php'\)/.test(panel), 'admin.php yoksa kurucu.php denenir');
+assert.ok(/admin\.php ve kurucu\.php dosyalarını \/public_html\/api\/ klasörüne yükleyin/.test(panel), 'ikisi de yoksa ne yapılacağını söyler ("Boş cevap" değil)');
+console.log('  ✓ 2) panel admin.php (asıl kod kurucu.php) kullanıyor, yedek ve anlaşılır hata var');
 
 const sayfa = oku('index.html');
 assert.ok(/u\.indexOf\('\/api\/kurucu\.php'\) !== -1/.test(sayfa), 'index.html kurucu.php isteğini Render\'a çevirmemeli (isPhpApi)');
 const sunucu = oku('server.js');
-assert.ok(/async function kurucuPhpGetir\(base, ms\)/.test(sunucu) && /'\/kurucu\.php\?action=gamesGet'/.test(sunucu) && /'\/admin\.php\?action=gamesGet'/.test(sunucu),
-  'Render ayarları önce kurucu.php, yoksa admin.php\'den çeker');
-assert.ok(!/fetch\(base \+ '\/admin\.php\?action=gamesGet', \{/.test(sunucu), 'eski doğrudan admin.php çağrısı kalmadı');
+assert.ok(/async function kurucuPhpGetir\(base, ms\)/.test(sunucu) && sunucu.indexOf("'/admin.php?action=gamesGet'") < sunucu.indexOf("'/kurucu.php?action=gamesGet'"),
+  'Render ayarları önce admin.php, yoksa kurucu.php\'den çeker');
 console.log('  ✓ 3) sayfa yönlendirmesi ve Render ayar çekimi kurucu.php\'yi tanıyor');
 console.log('OK kurucu.php: kurucu paneli PHP ucu (admin.php yedekli)');
