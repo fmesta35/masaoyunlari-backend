@@ -141,7 +141,10 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:n
   .dokunmatik #tuslar{transform:scale(.92);transform-origin:right bottom}
   .dokunmatik #joy{width:116px;height:116px}
 }
-@media (max-width:560px){
+/* Orta genişlikte (ör. 600–1000 px pencere) düğme yazıları gizlenir: skor
+   çubuğu araç çubuklarının altında kalmasın (canlı denetimde görüldü). */
+@media (max-width:1000px){ .arac button span.yazi{display:none} }
+@media (max-width:600px){
   .ust{grid-template-columns:1fr 1fr}
   .ust .skor{grid-column:1/-1;grid-row:2;justify-self:center}
   .arac button{padding:6px 9px}

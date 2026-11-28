@@ -155,6 +155,7 @@ async function senaryo(b, base, W, H, ad) {
   try {
     await senaryo(b, base, 1280, 720, 'masaüstü');
     await senaryo(b, base, 844, 390, 'telefon yatay');
+    await senaryo(b, base, 776, 862, 'dar pencere');
     await senaryo(b, base, 390, 844, 'telefon dikey');
   } finally { await b.close(); sunucu.close(); }
   console.log('futbol.test.js: TÜM TESTLER GEÇTİ');
