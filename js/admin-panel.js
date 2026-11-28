@@ -13,7 +13,7 @@
  *
  *  Veri yolu (DDoS'a dayanıklı mimariyle uyumlu):
  *   - Yöncü sayfasında: tarayıcı → Yöncü PHP /api/kurucu.php (kalıcı kayıt;
- *     eski adı admin.php — Yöncü güvenlik katmanı o adresi engelliyor)
+ *     eski adı admin.php — yedek olarak denenir)
  *   - Her ortamda:      tarayıcı → Render /api/admin/tables-apply (canlı uygulama)
  */
 (function () {

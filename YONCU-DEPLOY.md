@@ -150,10 +150,10 @@ yükleyin; aksi halde kullanıcılar eski JS ile çalışmaya devam eder.
 
 ## ⚠️ kurucu.php (2026-11-28)
 
-Yöncü'nün güvenlik katmanı adresi **`/admin.php` ile biten** istekleri sunucuya
-ulaştırmadan kendi "404 Page Not Found" sayfasıyla kesiyor (bot taramalarına
-karşı kural). Kurucu Paneli bu yüzden "Boş cevap" gösterdi, üye listesi ve
-istatistikler sıfır göründü — **veri MySQL'de yerindeydi**.
+28.11.2026'da `/api/` klasörü yeniden yüklenirken **`admin.php` sunucuda
+kayboldu**: Kurucu Paneli "Boş cevap" gösterdi, üye listesi ve istatistikler
+sıfır göründü — **veri MySQL'de yerindeydi**. `/api/` klasörünü yüklerken
+bütün PHP dosyalarının (özellikle `kurucu.php`) gittiğinden emin olun.
 
 Kurucu uçları artık **`/api/kurucu.php`**'dedir; `admin.php` yalnızca ona
 yönlendiren eski ad olarak durur. Yeni bir PHP dosyası adlandırırken

@@ -2,10 +2,10 @@
 /*
  * GameVerse — Yönetici (Kurucu) Paneli API'si (Yöncü)
  *
- *  DOSYA ADI NEDEN kurucu.php: Yöncü'nün güvenlik katmanı adresi '/admin.php'
- *  ile biten istekleri sunucuya ulaştırmadan kendi 404 sayfasıyla kesiyor
- *  (bot taramalarına karşı kural). Panel bu yüzden 'Boş cevap' gösteriyor,
- *  üye listesi ve istatistikler boş görünüyordu — veri yerindeydi. Eski ad
+ *  DOSYA ADI NEDEN kurucu.php: 28.11.2026'da sunucudaki /api klasörü yeniden
+ *  yüklenirken admin.php kayboldu; panel 'Boş cevap' gösterdi, üye listesi ve
+ *  istatistikler boş göründü (veri MySQL'de yerindeydi). Uçlar ayrıca bot
+ *  taramalarının hedefi olan 'admin.php' adından uzaklaştırıldı. Eski ad
  *  (admin.php) geriye dönük uyumluluk için ince bir sarmalayıcı olarak durur.
  *
  *  Kurucu Paneli yalnız GV_ADMIN_EMAIL hesabının oturumunda çalışır.

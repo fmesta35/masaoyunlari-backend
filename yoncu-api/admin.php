@@ -1,4 +1,4 @@
 <?php
 /* Eski adres — geriye dönük uyumluluk. Asıl kod: kurucu.php
-   (Yöncü güvenlik katmanı '/admin.php' adresini engellediği için taşındı). */
+   (taşındı; bkz. kurucu.php başlığı). */
 require __DIR__ . '/kurucu.php';

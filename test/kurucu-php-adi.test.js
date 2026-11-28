@@ -1,10 +1,11 @@
 'use strict';
 /* KURUCU PANELİ PHP UCU — kurucu.php
  * Kullanıcı raporu: "Kullanıcı ve roller gözükmüyor, tüm istatistikler silindi?"
- * Veri yerindeydi (gv_users 11, gv_matches 47). Yöncü'nün güvenlik katmanı adresi
- * '/admin.php' ile biten istekleri (admin.php, admin.php.bak…) sunucuya ulaştırmadan
- * kendi HTML 404 sayfasıyla kesiyor; panel JSON yerine bunu alıp "Boş cevap"
- * gösteriyordu. Uçlar kurucu.php'ye taşındı; admin.php ince bir sarmalayıcı. */
+ * Veri yerindeydi (gv_users 11, gv_matches 47). Sunucudaki /api klasörü yeniden
+ * yüklenirken admin.php kaybolmuştu; panel JSON yerine 404 alıp "Boş cevap"
+ * gösteriyordu. Uçlar kurucu.php'ye taşındı (bot taramalarının hedefi olan addan da
+ * uzak); admin.php ince bir sarmalayıcı, panel ikisini de dener.
+ */
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
@@ -32,4 +33,4 @@ assert.ok(/async function kurucuPhpGetir\(base, ms\)/.test(sunucu) && /'\/kurucu
   'Render ayarları önce kurucu.php, yoksa admin.php\'den çeker');
 assert.ok(!/fetch\(base \+ '\/admin\.php\?action=gamesGet', \{/.test(sunucu), 'eski doğrudan admin.php çağrısı kalmadı');
 console.log('  ✓ 3) sayfa yönlendirmesi ve Render ayar çekimi kurucu.php\'yi tanıyor');
-console.log('OK kurucu.php: Yöncü güvenlik katmanının engellediği admin.php adresinden taşındı');
+console.log('OK kurucu.php: kurucu paneli PHP ucu (admin.php yedekli)');
