@@ -55,6 +55,23 @@ const kizmaEngine = require('./kizmabirader-engine.js');
    dakikalarca kilitlediği için böyle uyarlandı. */
 const metropolEngine = require('./metropol-engine.js');
 const kelimelikBildirim = require('./kelimelik-bildirim');
+/* TDK CANLI DOĞRULAMA (tdk-dogrula.js) — kullanıcı isteği 28.11: Kelimelik ve
+   Adam Asmaca TDK'nin güncel kelimeleriyle hafızasını yenilesin. Yerel
+   sözlükte olmayan kelime TDK'ye sorulur; varsa sözlüğe kalıcı eklenir.
+   AÇMA/KAPAMA: TDK_CANLI=1 açar, TDK_CANLI=0 kapatır. Ayarlanmamışsa YALNIZ
+   Render'da (RENDER ortam değişkeni) açıktır: yerel geliştirme ve testler
+   ağa çıkmaz. TDK_GECE=0 gece denetimini kapatır. */
+const tdkDogrula = require('./tdk-dogrula');
+const tdk = (() => {
+  const o = {
+    etkin: process.env.TDK_CANLI ? process.env.TDK_CANLI === '1' : !!process.env.RENDER,
+    dosya: require('path').join(process.env.GV_DATA_DIR || require('path').join(__dirname, 'data'), 'tdk-dogrula.json')
+  };
+  if (process.env.TDK_URL) o.url = process.env.TDK_URL;
+  if (Number(process.env.TDK_ARALIK_MS) >= 0 && process.env.TDK_ARALIK_MS) o.aralikMs = Number(process.env.TDK_ARALIK_MS);
+  if (Number(process.env.TDK_ZAMAN_ASIMI_MS) > 0) o.zamanAsimiMs = Number(process.env.TDK_ZAMAN_ASIMI_MS);
+  return tdkDogrula.olustur(o);
+})();
 const connect4Engine = require('./connect4-engine');
 const bilardoEngine = require('./bilardo-engine');
 const battleshipEngine = require('./battleship-engine');
@@ -5698,16 +5715,35 @@ io.on('connection', socket => {
     emitKelimelikState(room); emitRoom(room);
   }
 
-  socket.on('kelimelikMove', data => {
+  socket.on('kelimelikMove', async data => {
     const room = klOda(data);
     const p = room && room.players.find(x => x.id === socket.id);
     if (!p || room.status !== 'playing') return klRed(room, 'not_in_room');
+    if (tdkBekleyenOdalar.has(room)) return klRed(room, 'tdk_bekleniyor');
     const konumlar = Array.isArray(data && data.konumlar) ? data.konumlar.slice(0, 7) : [];
-    const r = kelimelikEngine.play(room.kelimelik, p.seat, konumlar);
+    let r = kelimelikEngine.play(room.kelimelik, p.seat, konumlar);
+    let tdkSonuc = null;
+    /* Yerel sözlükte yok → TDK'ye sor (tdk-dogrula.js). Varsa kelime sözlüğe
+       eklenir ve AYNI hamle yeniden denenir; oyuncu tekrar dizmek zorunda
+       kalmaz. Beklerken aynı masada başka hamle kabul edilmez. */
+    if (!r.ok && r.reason === 'sozlukte_yok' && tdk.etkin()) {
+      const st = room.kelimelik;
+      tdkBekleyenOdalar.add(room);
+      socket.emit('kelimelikTdkKontrol', { roomId: room.id, kelimeler: r.kelimeler });
+      try { tdkSonuc = await tdkIleDene(r.kelimeler, 'kelimelik'); }
+      finally { tdkBekleyenOdalar.delete(room); }
+      const p2 = room.players.find(x => x.id === socket.id);
+      if (!p2 || room.kelimelik !== st || room.status !== 'playing') return;
+      if (tdkSonuc.durum === 'eklendi') {
+        r = kelimelikEngine.play(room.kelimelik, p2.seat, konumlar);
+        if (r.ok) io.to(room.id).emit('kelimelikTdkEklendi', { roomId: room.id, kelimeler: tdkSonuc.eklenen });
+      }
+    }
     if (!r.ok) return klRed(room, r.reason, { kelimeler: r.kelimeler || null,
       /* Yakın yazımlar: "MARMALAT" reddedilince oyuncuya MARMELAT önerilir
          (kullanıcı raporu). Kelime gerçekten yoksa alan boş gelir. */
       oneriler: r.oneriler || null,
+      tdk: tdkSonuc ? tdkSonuc.durum : null,
       gameState: kelimelikState(room, p.seat) });
     klSonrasi(room);
   });
@@ -5780,13 +5816,27 @@ io.on('connection', socket => {
     socket.emit('adamasmacaRejected', Object.assign(
       { roomId: room ? room.id : null, reason: reason }, ek || {}));
   }
-  socket.on('adamasmacaWord', data => {
+  socket.on('adamasmacaWord', async data => {
     const room = aaOda(data);
     const p = room && room.players.find(x => x.id === socket.id);
     if (!p || room.status !== 'playing') return aaRed(room, 'not_in_room');
-    const r = adamasmacaEngine.kelimeSec(room.adamasmaca, p.seat,
-      (data && data.kelime) || '', (data && data.ipucu) || '');
-    if (!r.ok) return aaRed(room, r.reason, { oneriler: r.oneriler || [], kelime: r.kelime || null });
+    if (tdkBekleyenOdalar.has(room)) return aaRed(room, 'tdk_bekleniyor');
+    const kelimeHam = (data && data.kelime) || '', ipucuHam = (data && data.ipucu) || '';
+    let r = adamasmacaEngine.kelimeSec(room.adamasmaca, p.seat, kelimeHam, ipucuHam);
+    let tdkSonuc = null;
+    /* Kelimelik'teki gibi: yerel sözlükte yoksa TDK'ye sorulur. */
+    if (!r.ok && r.reason === 'sozlukte_yok' && r.kelime && tdk.etkin()) {
+      const st = room.adamasmaca;
+      tdkBekleyenOdalar.add(room);
+      socket.emit('adamasmacaTdkKontrol', { roomId: room.id, kelime: r.kelime });
+      try { tdkSonuc = await tdkIleDene([r.kelime], 'adamasmaca'); }
+      finally { tdkBekleyenOdalar.delete(room); }
+      const p2 = room.players.find(x => x.id === socket.id);
+      if (!p2 || room.adamasmaca !== st || room.status !== 'playing') return;
+      if (tdkSonuc.durum === 'eklendi') r = adamasmacaEngine.kelimeSec(room.adamasmaca, p2.seat, kelimeHam, ipucuHam);
+    }
+    if (!r.ok) return aaRed(room, r.reason, { oneriler: r.oneriler || [], kelime: r.kelime || null,
+      tdk: tdkSonuc ? tdkSonuc.durum : null });
     /* Kelime kilitlendi: iki tarafa da duyurulur ama KELİME yollanmaz. */
     io.to(room.id).emit('adamasmacaWordLocked', {
       roomId: room.id, gizleyen: p.seat,
@@ -6940,6 +6990,88 @@ kelimelikBildirim.degisince((v, onceki) => {
   if (kelimeYazZaman.unref) kelimeYazZaman.unref();
 });
 try { kelimelikBildirim.eklenenler().forEach(x => kelimelikEngine.sozlugeEkle(x.kelime)); } catch (_) {}
+
+/* ---------------------------------------------------------------------------
+   TDK CANLI DOĞRULAMA — sunucu tarafı yapıştırıcı (kurallar tdk-dogrula.js).
+   --------------------------------------------------------------------------- */
+const tdkBekleyenOdalar = new WeakSet();   // TDK cevabı beklenen masalar
+/* TDK'nin doğruladığı kelime sözlüğe girer: bildirim kaydı "eklendi" olur
+   (degisince → sozlugeEkle + Yöncü'ye wordsSave). Kurucunun REDDETTİĞİ bir
+   kelime TDK'de olsa da eklenmez. */
+function tdkSozlugeAl(kelime, madde) {
+  if (kelimelikBildirim.reddedildiMi(kelime)) return false;
+  const ok = kelimelikBildirim.tdkEkle(kelime, madde);
+  if (ok) { kelimelikEngine.sozlugeEkle(kelime); tdk.eklendiSay(); console.log('[tdk] sözlüğe eklendi:', kelime); }
+  return ok;
+}
+tdk.onaylaninca((k, madde) => tdkSozlugeAl(k, madde));
+/* Yerel sözlükte olmayan kelimeleri TDK'ye sorar.
+   Dönüş { durum: 'eklendi'|'yok'|'erisilemedi'|'kapali', eklenen: [...] }
+   'erisilemedi': TDK cevap vermedi — kelime "yok" SAYILMAZ, sonra yeniden
+   denenmek üzere kuyruğa girer (doğrulanırsa sözlüğe kendiliğinden eklenir). */
+async function tdkIleDene(kelimeler, oyun) {
+  if (!tdk.etkin()) return { durum: 'kapali', eklenen: [] };
+  const liste = [...new Set((kelimeler || []).map(k => tdkDogrula.normal(k)))].slice(0, 4);
+  if (!liste.length || liste.some(k => kelimelikBildirim.reddedildiMi(k))) return { durum: 'yok', eklenen: [] };
+  const r = await tdk.hepsiniSorgula(liste, { enCokBekleMs: 3500 });
+  const sonuc = liste.map(k => [k, r[k]]);
+  if (sonuc.some(([, x]) => x && (x.durum === 'yok' || x.durum === 'gecersiz'))) return { durum: 'yok', eklenen: [] };
+  const eklenen = [];
+  let eksik = false;
+  for (const [k, x] of sonuc) {
+    if (x && x.durum === 'var') { if (tdkSozlugeAl(k, x.madde)) eklenen.push(k); else return { durum: 'yok', eklenen }; }
+    else { eksik = true; tdk.tekrarEkle(k, oyun); }
+  }
+  return { durum: eksik ? 'erisilemedi' : 'eklendi', eklenen };
+}
+/* Erişilemeyenleri 10 dakikada bir yeniden dene; gece denetimi her gece
+   Türkiye saatiyle 04:00'ten sonra bir kez (sunucu uyanıksa). */
+if (tdk.etkin()) {
+  const t1 = setInterval(() => { tdk.tekrarDene().catch(() => {}); }, 10 * 60 * 1000);
+  if (t1.unref) t1.unref();
+  /* Açılışta tek bir yoklama: Kurucu Paneli "TDK erişimi" göstergesi ve
+     /api/tdk/durum ilk dakikadan gerçek durumu söylesin. */
+  const t0 = setTimeout(() => { tdk.sorgula('kelime').catch(() => {}); }, 15000);
+  if (t0.unref) t0.unref();
+  if (process.env.TDK_GECE !== '0') {
+    const t2 = setInterval(() => {
+      const tr = new Date(Date.now() + 3 * 3600 * 1000);      // Türkiye UTC+3
+      const gun = tr.toISOString().slice(0, 10);
+      const d = tdk.durum();
+      if (tr.getUTCHours() < 4 || d.gece.calisiyor || d.gece.sonGun === gun) return;
+      const liste = kelimelikEngine.sozlukListesi ? kelimelikEngine.sozlukListesi() : [];
+      tdk.geceDenetimi(liste, { adet: Number(process.env.TDK_GECE_ADET) || 2000, gun })
+        .then(x => { if (x) console.log('[tdk] gece denetimi:', gun, x); }).catch(() => {});
+    }, 15 * 60 * 1000);
+    if (t2.unref) t2.unref();
+  }
+}
+/* Durum: herkese açık özet (kelime listesi YOK) — Render'ın TDK'ye ulaşıp
+   ulaşamadığını görmek için. ?ayrinti=1 + kurucu: son eklenenler ve gece
+   denetiminin şüpheli listesi. */
+app.get('/api/tdk/durum', async (req, res) => {
+  const d = tdk.durum();
+  if (!req.query.ayrinti) return res.json({ ok: true, etkin: d.etkin, erisim: d.erisim, sonBasari: d.sonBasari,
+    sonHata: d.sonHata ? { ts: d.sonHata.ts, mesaj: d.sonHata.mesaj } : null, sayac: d.sayac });
+  if (!(await requireAdmin(req, res))) return;
+  const tdkEklenen = kelimelikBildirim.liste({ durum: 'eklendi', limit: 500 })
+    .filter(x => x.kaynak === 'tdk').sort((a, b) => (b.kararTs || 0) - (a.kararTs || 0)).slice(0, 50)
+    .map(x => ({ kelime: x.kelime, ts: x.kararTs || x.sonTs || 0 }));
+  res.json({ ok: true, durum: d, eklenenler: tdkEklenen, supheliler: tdk.supheliListesi().slice(0, 200),
+             tekrarKuyrugu: tdk.tekrarListesi().slice(0, 50) });
+});
+/* Kurucu: tek kelimeyi TDK'de dener (sözlüğe eklemeden) ya da gece
+   denetiminin şüpheli listesindeki kelimeye "kalsın" der. */
+app.post('/api/tdk/dene', async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
+  const r = await tdk.sorgula(String((req.body && req.body.kelime) || ''), { enCokBekleMs: 5000 });
+  res.json({ ok: true, sonuc: r, sozlukte: kelimelikEngine.sozluktekiMi(String((req.body && req.body.kelime) || '')) });
+});
+app.post('/api/tdk/supheli', async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
+  const ok = tdk.supheliKarar(String((req.body && req.body.kelime) || ''), 'kalsin');
+  res.json({ ok });
+});
 
 // Kurucu Paneli — üye listesi (yalnız yerel modda Render; uzak modda
 // istemci Yöncü PHP'sine /api/admin.php?action=users gider):

@@ -183,3 +183,28 @@ Sonuçları:
   içeriden alır. Yeni bir PHP ucu eklenirse yönlendirmeye de tanıtılmalıdır.
 - `public_html` kökündeki eski `api.php` / `db.php` dışarıdan erişilemez
   (Render 404 döner), ama düz metin şifre taşıdıkları için silinebilir.
+
+## 📚 TDK Canlı Doğrulama (Kelimelik + Adam Asmaca, 2026-11-28)
+
+Yerel sözlükte (`kelimelik-sozluk.txt` + Kurucu'nun ekledikleri) olmayan kelime
+**Render sunucusundan** TDK Güncel Türkçe Sözlük'e (`sozluk.gov.tr/gts?ara=`)
+sorulur; varsa sözlüğe eklenir ve Yöncü'ye mevcut `wordsSave` köprüsüyle yazılır.
+**Yöncü'de PHP değişikliği yoktur** — her şey Render'da (`tdk-dogrula.js`, `server.js`).
+
+| Ortam değişkeni (Render) | Varsayılan | Anlamı |
+|---|---|---|
+| `TDK_CANLI` | Render'da açık (`RENDER` değişkeni varsa) | `0` kapatır, `1` açar |
+| `TDK_GECE` | açık | `0` gece denetimini kapatır |
+| `TDK_GECE_ADET` | 2000 | Bir gecede TDK'ye sorulan sözlük kelimesi |
+| `TDK_ARALIK_MS` | 1100 | İki TDK sorgusu arası en az süre |
+| `TDK_ZAMAN_ASIMI_MS` | 1500 | Tek sorgunun süresi |
+
+- Kontrol: `https://masaoyunlari-backend.onrender.com/api/tdk/durum` → `erisim: "ok"` olmalı
+  (açılıştan ~15 sn sonra tek yoklama yapılır). `"hata"` ise Render TDK'ye ulaşamıyor;
+  oyun yerel sözlükle sorunsuz sürer.
+- Kurucu Paneli → 📣 Kelime Bildirimleri sekmesinin üstünde **📚 TDK Canlı Doğrulama** kutusu:
+  erişim, sayaçlar, kendiliğinden eklenenler, gece denetiminin **şüpheli** listesi (hiçbir kelime
+  kendiliğinden silinmez) ve "TDK'de dene".
+- Kurucunun **Reddet** dediği kelime TDK'de olsa da eklenmez.
+- TDK'nin bu adresi belgelenmiş bir API değildir; yalnız "kelime var mı" bilgisi kullanılır,
+  tanımlar kopyalanmaz. Kalıcı ve yoğun kullanım için TDK'den yazılı izin istenmesi önerilir.

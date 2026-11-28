@@ -105,6 +105,32 @@ function elleEkle(kelime, kim) {
   return durumAta(kelime, 'eklendi') || v.durum === 'eklendi';
 }
 
+/* TDK CANLI DOĞRULAMA (tdk-dogrula.js) kelimeyi doğruladı: kayıt "eklendi"
+   olarak açılır (ya da bekleyen bildirim onaylanır). Kurucu panelde
+   "TDK" etiketiyle görür, isterse "Geri al" ile çıkarır. */
+function tdkEkle(kelime, madde) {
+  if (!/^[A-ZÇĞİÖŞÜ]{2,15}$/.test(String(kelime || ''))) return false;
+  let v = kayitlar.find(x => x.kelime === kelime);
+  const not = 'TDK güncel sözlükte doğrulandı' + (madde ? ' (' + String(madde).slice(0, 30) + ')' : '');
+  if (!v) {
+    v = { kelime, adet: 0, durum: 'bekliyor', notlar: [], ilkTs: Date.now(), sonTs: Date.now(),
+          oda: null, kim: 'TDK', uid: null, oyunlar: ['kelimelik', 'adamasmaca'], hedef: 'ortak' };
+    kayitlar.push(v);
+    if (kayitlar.length > SINIR) kayitlar = kayitlar.slice(-SINIR);
+  } else if (v.durum === 'reddedildi') {
+    /* Kurucu bu kelimeyi bilerek reddetmiş: TDK'de olsa da kararı ezme. */
+    return false;
+  }
+  v.kaynak = 'tdk';
+  if (!v.notlar.includes(not)) v.notlar.push(not);
+  if (v.notlar.length > 5) v.notlar = v.notlar.slice(-5);
+  return durumAta(kelime, 'eklendi') || v.durum === 'eklendi';
+}
+function reddedildiMi(kelime) {
+  const v = kayitlar.find(x => x.kelime === kelime);
+  return !!(v && v.durum === 'reddedildi');
+}
+
 function eklenenler() {
   return kayitlar.filter(x => x.durum === 'eklendi').map(x => ({ kelime: x.kelime, hedef: x.hedef || 'ortak', ts: x.kararTs || x.sonTs || 0 }));
 }
@@ -140,4 +166,4 @@ function sayilar() {
   return s;
 }
 
-module.exports = { ekle, liste, durumAta, elleEkle, eklenenler, disaridanBirlestir, degisince, sayilar, _dosya: FILE };
+module.exports = { ekle, liste, durumAta, elleEkle, tdkEkle, reddedildiMi, eklenenler, disaridanBirlestir, degisince, sayilar, _dosya: FILE };

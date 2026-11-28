@@ -177,7 +177,12 @@
       if (!hata) return false;
       var k = String(p.kelime);
       var oneri = (p.oneriler || []).slice(0, 3);
-      hata.innerHTML = '“' + esc(k) + '” sözlükte bulunamadı.' +
+      if (p.tdk === 'erisilemedi') {
+        hata.innerHTML = '“' + esc(k) + '” sözlükte yok ve TDK\'ye şu an ulaşılamadı. Kelime arka planda kontrol edilecek; ' +
+          'birazdan yeniden deneyebilir ya da başka bir kelime seçebilirsiniz.';
+        return true;
+      }
+      hata.innerHTML = '“' + esc(k) + '” sözlükte bulunamadı' + (p.tdk === 'yok' ? ' (TDK Güncel Türkçe Sözlük\'te de yok)' : '') + '.' +
         (oneri.length ? ' Bunu mu demek istediniz: <b>' + oneri.map(esc).join(', ') + '</b>?' : '') +
         ' <button type="button" class="btn secondary aa-bildir" style="margin-left:6px;padding:3px 10px;font-size:.85em">📣 Kelime Bildir</button>';
       var b = hata.querySelector('.aa-bildir');
@@ -189,6 +194,11 @@
       return true;
     },
     events: {
+      /* Kelime yerel sözlükte yok, sunucu TDK'ye soruyor (1-2 sn). */
+      adamasmacaTdkKontrol: function () {
+        var hata = document.querySelector('#boardArea .aa-hata');
+        if (hata) hata.textContent = '🔎 Kelime TDK Güncel Türkçe Sözlük\'te kontrol ediliyor…';
+      },
       /* Harf duyurusu: ses ve kısa uyarı. Çizimi durum paketi yapar. */
       adamasmacaLetter: function (p) {
         if (!p || !p.harf) return;

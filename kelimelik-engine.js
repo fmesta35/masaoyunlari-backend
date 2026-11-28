@@ -128,6 +128,8 @@ function sozluktenCikar(kelime) {
   return true;
 }
 function sonradanEklenenler() { return [...SONRADAN]; }
+/* Sözlüğün tamamı (TDK gece denetimi dilim dilim tarar — tdk-dogrula.js). */
+function sozlukListesi() { sozlukYukle(); return [...SOZLUK]; }
 
 /* ----------------------------------------------------------- RASTGELE KELİME
  * Adam Asmaca, gizleyen oyuncu süresini doldurduğunda ya da "öner" dediğinde
@@ -606,6 +608,6 @@ function otomatikPasGerekli(st) {
 module.exports = {
   N, ISTAKA, BINGO, PAS_SINIRI, HARFLER, BONUS, MERKEZ,
   init, play, pas, takas, pesEt, hamleVarMi, otomatikPasGerekli,
-  sozluktekiMi, sozlukYukle, sozlukBoyu, sozlugeEkle, sozluktenCikar, sonradanEklenenler, benzerKelimeler, rastgeleKelime, harfPuani, trBuyuk, trKucuk,
+  sozluktekiMi, sozlukYukle, sozlukBoyu, sozlugeEkle, sozluktenCikar, sonradanEklenenler, sozlukListesi, benzerKelimeler, rastgeleKelime, harfPuani, trBuyuk, trKucuk,
   _hamleAra: hamleAra, _sozlukHamlesiAra: sozlukHamlesiAra, _kelimeleriTopla: kelimeleriTopla
 };

@@ -418,7 +418,9 @@
           : '<button type="button" class="btn btn-sm btn-p kl-ekle" data-k="' + esc(k.kelime) + '">✔ Onayla ve Ekle</button> ' +
             (k.durum === 'reddedildi' ? '' : '<button type="button" class="btn btn-sm kl-red" data-k="' + esc(k.kelime) + '">Reddet</button>');
         return '<tr style="border-top:1px solid var(--border)">' +
-          '<td style="padding:7px 9px;font-weight:700">' + esc(k.kelime) + '</td>' +
+          '<td style="padding:7px 9px;font-weight:700">' + esc(k.kelime) +
+            (k.kaynak === 'tdk' ? ' <span title="TDK canlı doğrulamayla kendiliğinden eklendi" style="font-size:.7em;padding:1px 6px;border-radius:999px;background:rgba(0,184,148,.18);border:1px solid rgba(0,184,148,.5)">TDK</span>' : '') +
+          '</td>' +
           '<td style="padding:7px 9px">' + oyunlar.map(rozet).join('') + '</td>' +
           '<td style="padding:7px 9px;text-align:center">' + Number(k.adet || 0) + '</td>' +
           '<td style="padding:7px 9px;color:' + renk + ';white-space:nowrap">' + etiket + '</td>' +
@@ -431,6 +433,7 @@
       const cip = (deger, ad, sayi) => '<button type="button" class="btn btn-sm kl-suz' + (sozlukSuzgec === deger ? ' btn-p' : '') +
         '" data-o="' + deger + '" style="margin-right:6px">' + ad + (sayi != null ? ' (' + sayi + ')' : '') + '</button>';
       body.innerHTML =
+        '<div id="tdkKutu" style="margin-bottom:16px"></div>' +
         '<h3 style="margin:0 0 6px;font-size:1.02em">📣 Kullanıcılardan Kelime Bildirimleri</h3>' +
         '<div style="color:var(--text2);font-size:.84em;margin-bottom:10px;line-height:1.5">' +
           'Kelimelik ve Adam Asmaca <b>ortak sözlüğü</b> kullanır. Onayladığın kelime iki oyunda da hemen geçerli olur.</div>' +
@@ -460,6 +463,7 @@
           'Oyuncular sözlükte bulunamayan bir kelimeyi Kelimelik\'te <b>📣 Kelime Bildir</b>, Adam Asmaca\'da ' +
           'kelime reddedilince çıkan <b>📣 Kelime Bildir</b> düğmesiyle iletir. Sözlük sunucuda durur; istemciye hiç inmez.' +
         '</div>';
+      renderTdkKutu(body.querySelector('#tdkKutu'), () => renderSozlukTab(body));
       const durum = (t, renk) => { const d = body.querySelector('#klDurum'); if (d) { d.textContent = t; d.style.color = renk || 'var(--text2)'; } };
       const isle = (kelime, d) => api(BACKEND + '/api/kelimelik/reports', { kelime, durum: d }, 'POST')
         .then(x => {
@@ -488,6 +492,87 @@
       const ei = body.querySelector('#klElleKelime');
       if (ei) ei.addEventListener('keydown', e => { if (e.key === 'Enter') elle(); });
     }).catch(() => { body.innerHTML = '<div style="color:var(--danger)">Bildirimler okunamadı.</div>'; });
+  }
+
+  /* TDK CANLI DOĞRULAMA kutusu (sunucu: tdk-dogrula.js, /api/tdk/*).
+     Kullanıcı isteği 28.11: Kelimelik ve Adam Asmaca TDK'nin güncel
+     kelimeleriyle hafızasını yenilesin. Burada: TDK'ye erişim durumu,
+     kendiliğinden eklenen son kelimeler, gece denetiminde TDK'de artık
+     bulunamayan ŞÜPHELİ kelimeler (hiçbiri kendiliğinden silinmez) ve
+     tek kelimeyi TDK'de deneme. */
+  function renderTdkKutu(kutu, yenile) {
+    if (!kutu) return;
+    const tarih = ts => ts ? new Date(ts).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    const tdkLink = k => '<a href="https://sozluk.gov.tr/?q=' + encodeURIComponent(String(k).toLocaleLowerCase('tr')) +
+      '" target="_blank" rel="noopener" style="color:var(--accent);font-size:.85em">TDK ↗</a>';
+    kutu.innerHTML = '<div style="color:var(--text2);font-size:.86em">TDK durumu yükleniyor…</div>';
+    api(BACKEND + '/api/tdk/durum?ayrinti=1', null, 'GET').then(r => {
+      if (!r || !r.ok || !r.durum) { kutu.innerHTML = '<div style="color:var(--text2);font-size:.86em">TDK durumu okunamadı.</div>'; return; }
+      const d = r.durum, sy = d.sayac || {};
+      const ERISIM = {
+        ok: ['✅ TDK\'ye erişiliyor', 'var(--success)'],
+        hata: ['⚠️ TDK\'ye son denemede ulaşılamadı', 'var(--warning)'],
+        mola: ['⏸ Üst üste hata — kısa mola', 'var(--warning)'],
+        kapali: ['⏹ Canlı doğrulama kapalı (TDK_CANLI)', 'var(--text2)'],
+        bilinmiyor: ['… Henüz TDK\'ye sorulmadı', 'var(--text2)']
+      }[d.erisim] || ['?', 'var(--text2)'];
+      const cip = k => '<span style="display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:999px;font-size:.82em;' +
+        'background:rgba(0,184,148,.14);border:1px solid rgba(0,184,148,.45)">' + esc(k.kelime) + '</span>';
+      const sup = r.supheliler || [];
+      kutu.innerHTML =
+        '<div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg3)">' +
+        '<h3 style="margin:0 0 6px;font-size:1.02em">📚 TDK Canlı Doğrulama</h3>' +
+        '<div style="font-size:.88em;line-height:1.6">' +
+          '<b style="color:' + ERISIM[1] + '">' + ERISIM[0] + '</b>' +
+          ' · son başarılı: ' + tarih(d.sonBasari) +
+          (d.sonHata ? ' · son hata: ' + tarih(d.sonHata.ts) + ' (' + esc(d.sonHata.mesaj) + ')' : '') + '<br>' +
+          'Sorgu <b>' + (sy.sorgu || 0) + '</b> · TDK\'de var <b>' + (sy.var || 0) + '</b> · yok <b>' + (sy.yok || 0) + '</b>' +
+          ' · önbellekten <b>' + (sy.onbellek || 0) + '</b> · hata <b>' + (sy.hata || 0) + '</b>' +
+          ' · sözlüğe eklenen <b>' + (sy.eklenen || 0) + '</b> · yeniden denenecek <b>' + (d.tekrarKuyrugu || 0) + '</b><br>' +
+          'Gece denetimi: ' + (d.gece && d.gece.sonTs ? tarih(d.gece.sonTs) + ' — ' + d.gece.kontrol + ' kelime kontrol edildi, ' + d.gece.yeniSupheli + ' yeni şüpheli' : 'henüz çalışmadı') +
+        '</div>' +
+        ((r.eklenenler || []).length
+          ? '<div style="margin-top:8px;font-size:.84em;color:var(--text2)">TDK\'den kendiliğinden eklenen son kelimeler:</div><div style="margin-top:4px">' + r.eklenenler.map(cip).join('') + '</div>'
+          : '') +
+        (sup.length
+          ? '<div style="margin-top:10px;font-size:.84em;color:var(--text2)">⚠️ Gece denetiminde TDK\'de <b>bulunamayan</b> sözlük kelimeleri ' +
+            '(kendiliğinden silinmez; TDK\'de kontrol et, sözlükte kalacaksa “Kalsın” de):</div>' +
+            '<div style="max-height:180px;overflow:auto;margin-top:4px"><table style="width:100%;border-collapse:collapse;font-size:.88em">' +
+            sup.map(x => '<tr style="border-top:1px solid var(--border)"><td style="padding:4px 8px;font-weight:700">' + esc(x.kelime) + '</td>' +
+              '<td style="padding:4px 8px;color:var(--text2)">' + esc(x.neden || '') + '</td>' +
+              '<td style="padding:4px 8px;white-space:nowrap">' + tdkLink(x.kelime) +
+              ' <button type="button" class="btn btn-sm tdk-kalsin" data-k="' + esc(x.kelime) + '">Kalsın</button></td></tr>').join('') +
+            '</table></div>'
+          : '') +
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
+          '<input type="text" id="tdkDeneKelime" maxlength="15" placeholder="TDK\'de dene (örn. selfi)" ' +
+            'style="flex:1;min-width:160px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text)">' +
+          '<button type="button" class="btn btn-sm" id="tdkDene">🔎 TDK\'de dene</button>' +
+        '</div><div id="tdkDeneSonuc" style="min-height:1.1em;font-size:.84em;margin-top:6px;color:var(--text2)"></div>' +
+        '</div>';
+      kutu.querySelectorAll('.tdk-kalsin').forEach(b => b.addEventListener('click', () => {
+        b.disabled = true;
+        api(BACKEND + '/api/tdk/supheli', { kelime: b.dataset.k }, 'POST').then(() => renderTdkKutu(kutu, yenile));
+      }));
+      const dene = () => {
+        const inp = kutu.querySelector('#tdkDeneKelime'), out = kutu.querySelector('#tdkDeneSonuc');
+        const k = String((inp && inp.value) || '').trim();
+        if (!k || !out) return;
+        out.textContent = '🔎 Soruluyor…';
+        api(BACKEND + '/api/tdk/dene', { kelime: k }, 'POST').then(x => {
+          const s = x && x.sonuc;
+          if (!s) { out.textContent = '⚠️ Cevap alınamadı.'; return; }
+          const METIN = { var: '✅ TDK\'de var', yok: '✘ TDK\'de yok', erisilemedi: '⚠️ TDK\'ye ulaşılamadı',
+                          gecersiz: '✘ Geçersiz (2-15 Türkçe harf)', kapali: '⏹ Canlı doğrulama kapalı' };
+          out.textContent = (METIN[s.durum] || s.durum) + (s.neden ? ' — ' + s.neden : '') +
+            (x.sozlukte ? ' · oyun sözlüğünde var' : ' · oyun sözlüğünde yok');
+        });
+      };
+      const db = kutu.querySelector('#tdkDene');
+      if (db) db.addEventListener('click', dene);
+      const di = kutu.querySelector('#tdkDeneKelime');
+      if (di) di.addEventListener('keydown', e => { if (e.key === 'Enter') dene(); });
+    }).catch(() => { kutu.innerHTML = '<div style="color:var(--text2);font-size:.86em">TDK durumu okunamadı.</div>'; });
   }
 
   /* ================== SEKME 4: TURNUVALAR ==================

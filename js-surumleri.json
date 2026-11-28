@@ -1,11 +1,11 @@
 {
   "js/adamasmaca-online.js": {
-    "v": "20261027a",
-    "sha": "81c4b32c427a"
+    "v": "20261128a",
+    "sha": "f6801b619821"
   },
   "js/admin-panel.js": {
-    "v": "20261128d",
-    "sha": "edc13c3e1b2b"
+    "v": "20261128e",
+    "sha": "8487e0e7a465"
   },
   "js/app.js": {
     "v": "20261027a",
@@ -100,8 +100,8 @@
     "sha": "0e15b6210156"
   },
   "js/kelimelik-online.js": {
-    "v": "20261027a",
-    "sha": "39de0768f598"
+    "v": "20261128a",
+    "sha": "98b520c0f7d1"
   },
   "js/kizmabirader-online.js": {
     "v": "20261011b",
@@ -128,8 +128,8 @@
     "sha": "418cf5e5a090"
   },
   "js/messages.js": {
-    "v": "20261026a",
-    "sha": "cdac4766999d"
+    "v": "20261128a",
+    "sha": "b425edbaab56"
   },
   "js/metropol-online.js": {
     "v": "20261013b",

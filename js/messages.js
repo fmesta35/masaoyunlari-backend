@@ -75,6 +75,7 @@
     temas_yok:        '🔤 Yeni harfler tahtadaki bir kelimeye değmeli.',
     kelime_olusmadi:  '🔤 Geçerli bir kelime oluşmadı.',
     sozlukte_yok:     '📖 Bu kelime sözlükte yok. TDK\'de olduğunu düşünüyorsanız 📣 Kelime Bildir ile iletebilirsiniz.',
+    tdk_bekleniyor:   '🔎 Önceki kelime TDK\'de kontrol ediliyor — bir saniye bekleyin.',
     istakanda_yok:    '🔤 O harf ıstakanızda yok — masayı yenileyin.',
     kare_dolu:        '⛔ Burası dolu — boş bir kareye oynayın.',
     ayni_kare:        '⛔ Aynı kareye iki taş konamaz.',

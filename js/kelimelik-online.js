@@ -206,8 +206,14 @@
             }
             if (parcalar.length) oneriMetin = ' Bunu mu demek istedin: ' + parcalar.join(' · ') + '?';
           }
-          uyar('📖 Sözlükte yok: ' + sonRet.join(', ') + '.' + oneriMetin +
-               ' 📣 Kelime Bildir ile iletebilirsin.', 'warning');
+          /* TDK CANLI DOĞRULAMA (sunucu, tdk-dogrula.js): p.tdk 'yok' ise kelime
+             TDK Güncel Türkçe Sözlük'te de yok; 'erisilemedi' ise TDK cevap
+             vermedi ve kelime arka planda yeniden denenecek. */
+          var tdkNot = p.tdk === 'yok' ? ' TDK Güncel Türkçe Sözlük\'te de bulunamadı.'
+                     : p.tdk === 'erisilemedi' ? ' TDK\'ye şu an ulaşılamadı; kelime arka planda kontrol edilecek, birazdan yeniden deneyebilirsin.'
+                     : '';
+          uyar('📖 Sözlükte yok: ' + sonRet.join(', ') + '.' + tdkNot + oneriMetin +
+               (p.tdk === 'erisilemedi' ? '' : ' 📣 Kelime Bildir ile iletebilirsin.'), 'warning');
         } else {
           /* ÖNCEDEN: sözlük dışı sebeplerde (temas yok, arada boşluk, tek hat
              değil…) HİÇBİR açıklama gösterilmiyordu — taşlar geri dönüyor,
@@ -223,7 +229,12 @@
       kelimelikAutoPass: function (p) {
         uyar('⏭️ ' + ((p && p.ad) || 'Oyuncu') + ' için hamle bulunamadı — otomatik pas geçildi.', 'info');
       },
-      kelimelikReported: function () { uyar('📣 Bildirimin alındı, teşekkürler!', 'success'); }
+      kelimelikReported: function () { uyar('📣 Bildirimin alındı, teşekkürler!', 'success'); },
+      kelimelikTdkKontrol: function () { uyar('🔎 Kelime TDK Güncel Türkçe Sözlük\'te kontrol ediliyor…', 'info'); },
+      kelimelikTdkEklendi: function (p) {
+        var k = (p && p.kelimeler) || [];
+        if (k.length) uyar('🆕 TDK\'de doğrulandı, sözlüğe eklendi: ' + k.join(', '), 'success');
+      }
     },
 
     /* Damga YALNIZ sunucu durumunu özetler: yerel seçim/taslak değişince
