@@ -24,3 +24,9 @@ node test/cevikkuvvet.test.js        # 3 zorluk × 15 bölüm, haritalar, özell
 - **Bağlılık:** bölüm başına 3 yıldız, rütbe (Polis Memuru → Emniyet Genel Müdürü), kayıt `localStorage['cevikkuvvet-v1']`.
 - **Mobil:** dokunmatik düğmeler panellerin üstüne kendiliğinden yerleşir; DESTEK düğmesi; dar ve alçak ekran düzenleri.
 - Test kancası: `window.__ck`.
+
+## Klavye kısayolları
+1–9 özgün emirler (değişmedi) · `0` takviye · `B` bariyer · `K` kule · `T` TOMA · `Z` zırhlı · `G` ses topu ·
+`R` destek paneli (içinde `1`–`4`) · doğrudan destek `C` ekip · `İ` ikmal · `Y` sağlık · `H` helikopter.
+Harfler tuşun yazdığı karakterle eşleşir (Türkçe Q/F); WASD, Q, E, X, M, P, Boşluk, Tab'ın fiziksel yerleri hiç etkilenmez.
+Sağ tık menüsü: basılı tut-bırak ya da hızlı tıkla-seç; bırakma kaçarsa menü tıkla-seç kipine geçer (takılmaz).

@@ -102,6 +102,8 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
 .sopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .sopt{min-height:88px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#1b2130;color:#fff;font:inherit;cursor:pointer;padding:10px 8px}
 .sopt:hover{border-color:#2a9d8f;background:#1f2b33}
+.sopt kbd{font-size:10px;padding:0 4px;margin-left:2px}
+@media (pointer:coarse){.sopt kbd{display:none}}
 .sopt .fi{font-size:26px;display:block}.sopt b{display:block;font-size:13.5px;margin-top:3px}.sopt small{color:#aab4c3;font-size:11px;line-height:1.3;display:block;margin-top:2px}
 .dchip{pointer-events:auto;margin-top:6px;border:0;border-radius:8px;background:#2a9d8f;color:#fff;font:inherit;font-weight:800;font-size:11.5px;padding:5px 10px;cursor:pointer;letter-spacing:.03em}
 .dchip b{color:#fff3b0}
@@ -142,7 +144,7 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
     <div id="mbar"><div id="mfill"></div><span id="mtxt">moral 50</span></div>
     <div id="tbar"><div id="tfill"></div></div>
     <div id="ttxt">isyan</div>
-    <div id="hints"><b>Sağ tık (basılı tut)</b> birlik emirleri &nbsp; <b>WASD</b> hareket &nbsp; <b>Sol tık</b> ateş &nbsp; <b>Tab</b> kelepçele (göstericiye yakınken) &nbsp; <b>Tekerlek</b> zoom &nbsp; <b>Esc</b> duraklat</div>
+    <div id="hints"><b>Sağ tık (basılı tut)</b> birlik emirleri &nbsp; <b>WASD</b> hareket &nbsp; <b>Sol tık</b> ateş &nbsp; <b>Tab</b> kelepçele (göstericiye yakınken) &nbsp; <b>Tekerlek</b> zoom &nbsp; <b>Esc</b> duraklat<span id="hintsExt"></span></div>
   </div>
   <div id="toasts" class="hud"></div>
   <div id="aim" class="hud"><b id="aimName"></b> <span id="aimHint"></span><button id="aimCancel">İptal</button></div>
@@ -185,7 +187,7 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
       <div><kbd>Tekerlek</kbd> zoom &nbsp; <kbd>Esc</kbd> duraklat &nbsp; <kbd>M</kbd> ses</div>
       <div><b>Moral</b> sıfırlanınca kalabalık dağılır. <b>İsyan</b> yükseldikçe taş atanlar çoğalır.</div>
       <div>Bayraklı <b style="color:#ffd166">▼ elebaşları</b> morali ve gerilimi besler; gözaltına al.</div>
-      <div><kbd>R</kbd> — <b>Destek çağır</b> (takviye, ikmal, sağlık, helikopter)</div>
+      <div><kbd>R</kbd> destek paneli (içinde <kbd>1</kbd>–<kbd>4</kbd>) · doğrudan: <kbd>C</kbd> ekip · <kbd>İ</kbd> ikmal · <kbd>Y</kbd> sağlık · <kbd>H</kbd> helikopter</div>
       <div><kbd>B</kbd> bariyer · <kbd>K</kbd> kule · <kbd>T</kbd> TOMA · <kbd>Z</kbd> zırhlı · <kbd>G</kbd> ses topu · <kbd>0</kbd> takviye</div>
     </div>
   </div>
@@ -217,10 +219,10 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
     <h2>📞 Destek Çağır</h2>
     <p class="sub" id="sLeft"></p>
     <div class="sopts">
-      <button class="sopt" data-s="ekip"><span class="fi">👮</span><b>Takviye Ekip</b><small>5 kişilik ekip polis aracından gelir</small></button>
-      <button class="sopt" data-s="ikmal"><span class="fi">📦</span><b>Mühimmat İkmali</b><small>Gaz, mermi, su ve bariyerler yenilenir</small></button>
-      <button class="sopt" data-s="saglik"><span class="fi">🚑</span><b>Sağlık Ekibi</b><small>Yaralı memurlar ayağa kalkar</small></button>
-      <button class="sopt" data-s="heli"><span class="fi">🚁</span><b>Helikopter</b><small>15 sn projektör: kalabalığı dağıtır, saldırganları gösterir</small></button>
+      <button class="sopt" data-s="ekip"><span class="fi">👮</span><b>Takviye Ekip <kbd>1</kbd> <kbd>C</kbd></b><small>5 kişilik ekip polis aracından gelir</small></button>
+      <button class="sopt" data-s="ikmal"><span class="fi">📦</span><b>Mühimmat İkmali <kbd>2</kbd> <kbd>İ</kbd></b><small>Gaz, mermi, su ve bariyerler yenilenir</small></button>
+      <button class="sopt" data-s="saglik"><span class="fi">🚑</span><b>Sağlık Ekibi <kbd>3</kbd> <kbd>Y</kbd></b><small>Yaralı memurlar ayağa kalkar</small></button>
+      <button class="sopt" data-s="heli"><span class="fi">🚁</span><b>Helikopter <kbd>4</kbd> <kbd>H</kbd></b><small>15 sn projektör: kalabalığı dağıtır, saldırganları gösterir</small></button>
     </div>
     <button class="btn alt" id="sClose">Vazgeç</button>
   </div>
@@ -521,7 +523,7 @@ const FEAT={
  silahli:{side:'g',ic:'🔫',ad:'Silahlı Provokatör',t:'Kalabalığa gizlenmiş silahlı kişiler uzaktan ateş eder. Ateş edince birkaç saniye görünür olur; gözaltına almak en büyük ödül.'},
  sestopu:{side:'p',ic:'📢',ad:'Ses Topu',t:'Emir menüsü → Ses Topu (G). Önündeki koniyi tiz sesle dağıtır; gerginlik yüksekken kamuoyu tepkisi çekmez.'},
  dalga:{side:'g',ic:'🌊',ad:'Takviye Dalgası',t:'Bölüm sırasında yan sokaklardan yeni kalabalıklar gelir. Hepsi dağılmadan görev bitmez.'},
- destek:{side:'d',ic:'📞',ad:'Destek Çağrısı',t:'Bu bölümde sınırlı destek hakkın var: R tuşu ya da DESTEK düğmesiyle takviye ekip, mühimmat ikmali, sağlık ekibi veya helikopter çağır. Haritaya atılan ikmal sandıklarının üstünden geçerek bonus kazanırsın.'}
+ destek:{side:'d',ic:'📞',ad:'Destek Çağrısı',t:'Bu bölümde sınırlı destek hakkın var: R tuşu (panelde 1–4) ya da DESTEK düğmesiyle — doğrudan C/İ/Y/H — takviye ekip, mühimmat ikmali, sağlık ekibi veya helikopter çağır. Haritaya atılan ikmal sandıklarının üstünden geçerek bonus kazanırsın.'}
 };
 const ZN=[860,330,1140,800],ZE=[1200,855,1770,1145],ZW=[230,855,810,1145];
 const CAMPAIGN=[
@@ -633,8 +635,8 @@ function startLevel(li,preview){
  for(const el of document.querySelectorAll('.toast'))el.remove();
  if(!preview){cam.x=c.x;cam.y=c.y-60;G.state='play';$('hud').hidden=false;$('menu').hidden=true;$('end').hidden=true;$('pause').hidden=true;$('brief').hidden=true;$('supp').hidden=true;
   toast('Görev: '+L.name+' — kalabalığı dağıt.','good');
-  setTimeout(()=>{if(G.state==='play')toast(touchMode?'EMİR düğmesiyle birliğe emir ver.':'Sağ tıkı basılı tut: emir menüsü. Önce "Kalkan Hattı" kur.');},1800);
-  if(G.calls>0)setTimeout(()=>{if(G.state==='play')toast('📞 Bu bölümde '+G.calls+' destek çağrısı hakkın var ('+(touchMode?'DESTEK düğmesi':'R tuşu')+').','good');},4200);}
+  setTimeout(()=>{if(G.state==='play')toast(touchMode?'EMİR düğmesiyle birliğe emir ver.':'Sağ tık: emir menüsü (basılı tut-bırak ya da tıkla-seç). Önce "Kalkan Hattı" kur [2].');},1800);
+  if(G.calls>0)setTimeout(()=>{if(G.state==='play')toast('📞 Bu bölümde '+G.calls+' destek çağrısı hakkın var ('+(touchMode?'DESTEK düğmesi':'R tuşu, panelde 1–4')+').','good');},4200);}
  hud();
 }
 
@@ -855,6 +857,26 @@ function totalStars(){let t=0;for(const k in SAVE.p)for(const v of SAVE.p[k].s)t
 const RANKS=[[0,'Polis Memuru'],[6,'Komiser Yardımcısı'],[18,'Komiser'],[36,'Başkomiser'],[60,'Emniyet Amiri'],[90,'Emniyet Müdürü'],[120,'Emniyet Genel Müdürü']];
 function rankOf(st){let i=0;for(let k=0;k<RANKS.length;k++)if(st>=RANKS[k][0])i=k;return {i,ad:RANKS[i][1],next:RANKS[i+1]||null};}
 function baseScore(win){const s=G.stats,t=Math.floor(G.time);return Math.max(0,(win?1000:0)+Math.round(G.opinion*10)+s.arrests*15+s.leaders*80+s.prov*40+s.armed*120-s.civDown*50-s.copsDown*60-t);}
+
+
+/* ---------- klavye kısayolları ----------
+   1–9 özgün emirlerdir ve değişmez. Yeni eklemeler: 0 takviye, B bariyer, K kule,
+   T TOMA, Z zırhlı, G ses topu; R destek paneli (içinde 1–4), doğrudan destek
+   C ekip · İ ikmal · Y sağlık · H helikopter. Harfler TUŞUN YAZDIĞI karakterle
+   eşleşir (Türkçe Q ve F klavyede aynı harf); hareket/oyun tuşlarının fiziksel
+   yerleri (WASD, Q, E, X, M, P, Boşluk, Tab) bu harflere hiç karışmaz. */
+const KEYLBL={follow:'1',line:'2',gun:'3',launcher:'4·5',lgas:'4',impact:'5',charge:'6',gas:'7',regroup:'8',intim:'9',takviye:'0',arac:'T·Z',toma:'T',zirhli:'Z',kur:'B·K',bariyer:'B',kule:'K',ses:'G'};
+const YENI_TUS={b:'bariyer',k:'kule',t:'toma',z:'zirhli',g:'ses'};
+const YENI_OZ={bariyer:'bariyer',kule:'kule',toma:'toma',zirhli:'zirhli',ses:'sestopu',takviye:'takviye'};
+const DESTEK_TUS={c:'ekip',i:'ikmal',y:'saglik',h:'heli'};
+const DESTEK_RAKAM={Digit1:'ekip',Digit2:'ikmal',Digit3:'saglik',Digit4:'heli',Numpad1:'ekip',Numpad2:'ikmal',Numpad3:'saglik',Numpad4:'heli'};
+const OYUN_KODU=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyX','KeyM','KeyP','Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape']);
+function harf(e){if(OYUN_KODU.has(e.code)||e.ctrlKey||e.metaKey||e.altKey)return '';const k=String(e.key||'').toLocaleLowerCase('tr-TR');return k==='ı'?'i':k==='ç'?'c':k;}
+function tusYaz(t,x,y){if(!t)return;ctx.font='800 9px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#c9d6e3';ctx.fillText('['+t+']',x,y);}
+function hintsExt(){let h='';const ek=(k,t)=>{h+=' &nbsp; <b>'+k+'</b> '+t;};
+ if(has('takviye'))ek('0','takviye');if(has('bariyer'))ek('B','bariyer');if(has('kule'))ek('K','kule');if(has('toma'))ek('T','TOMA');if(has('zirhli'))ek('Z','zırhlı');if(has('sestopu'))ek('G','ses topu');
+ if(G.calls>0)ek('R','destek ('+G.calls+')');return h;}
+let hintsSon='';
 
 /* ---------- emirler ---------- */
 function setDir(){G.dir={x:G.cmd.face.x,y:G.cmd.face.y};}
@@ -1164,6 +1186,7 @@ function hud(){
  $('ammo').innerHTML=chip('Biber gazı',G.ammo.gas,!G.ammo.gas)+chip('Uzun gaz',G.ammo.lgas,!G.ammo.lgas)+chip('Darbe',G.ammo.impact,!G.ammo.impact)+chip('Plastik',G.ammo.gun,!G.ammo.gun)+'<br>'+chip('Gözdağı',G.cd.intim>0?Math.ceil(G.cd.intim)+'s':'hazır',G.cd.intim>0)+chip('Hücum',G.cd.charge>0?Math.ceil(G.cd.charge)+'s':'hazır',G.cd.charge>0)+extraChips(chip);
  const dn=G.calls>0&&G.state==='play';$('desBtn').hidden=!dn;$('bDes').hidden=!dn;$('desN').textContent=G.calls;$('bDes').textContent='DESTEK '+G.calls;
  $('lvInfo').textContent='BÖLÜM '+(G.level+1)+' · '+DIFF[G.diff].ad+' · '+(MAPC?MAPC.ad:'');
+ {const hx=hintsExt();if(hx!==hintsSon){hintsSon=hx;$('hintsExt').innerHTML=hx;}}
  touchLayout();
  $('opv').textContent=Math.round(G.opinion);$('opf').style.width=G.opinion+'%';$('opf').style.background=G.opinion>50?'#5cc8ff':G.opinion>25?'#f2d32c':'#ff6b6b';
  const m=(G.time/60)|0,s=(G.time%60)|0;
@@ -1176,10 +1199,10 @@ function touchLayout(){if(!COARSE||!COARSE.matches||$('hud').hidden)return;const
  const st=document.documentElement.style;st.setProperty('--pbl',l+'px');st.setProperty('--pbr',r+'px');}
 addEventListener('resize',()=>{pbSon='';touchLayout();});
 function extraChips(chip){let h='';
- if(has('toma'))h+=chip('Su',G.ammo.toma,!G.ammo.toma);if(has('bariyer'))h+=chip('Bariyer',G.ammo.bariyer,!G.ammo.bariyer);
- if(has('kule'))h+=chip('Kule',G.ammo.kule,!G.ammo.kule);if(has('sestopu'))h+=chip('Ses',G.ammo.ses,!G.ammo.ses);
- if(has('takviye'))h+=chip('Takviye',G.tkLeft,!G.tkLeft);
- if(has('zirhli')){const v=vehOf('zirhli');h+=chip('Zırhlı',v&&v.tx!=null?'görevde':'hazır',false);}
+ if(has('toma'))h+=chip('Su [T]',G.ammo.toma,!G.ammo.toma);if(has('bariyer'))h+=chip('Bariyer [B]',G.ammo.bariyer,!G.ammo.bariyer);
+ if(has('kule'))h+=chip('Kule [K]',G.ammo.kule,!G.ammo.kule);if(has('sestopu'))h+=chip('Ses [G]',G.ammo.ses,!G.ammo.ses);
+ if(has('takviye'))h+=chip('Takviye [0]',G.tkLeft,!G.tkLeft);
+ if(has('zirhli')){const v=vehOf('zirhli');h+=chip('Zırhlı [Z]',v&&v.tx!=null?'görevde':'hazır',false);}
  return h?'<br>'+h:'';}
 function endGame(win,reason){
  if(G.state!=='play')return;G.state='end';menu.open=false;G.aim=null;SFX.setAmb(0);
@@ -1490,14 +1513,14 @@ function drawMenu(){
  for(let i=0;i<N;i++){const a0=(-90-st/2+i*st)*RAD,a1=a0+st*RAD,hov=menu.hover===i,av=avail(MI[i].id);
   if(hov||cur===i){wedge(R0,R1,a0,a1);ctx.fillStyle=hov?'#e8695b':'rgba(255,255,255,.1)';ctx.fill();}
   ctx.strokeStyle='rgba(15,13,13,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.cos(a0)*R0,Math.sin(a0)*R0);ctx.lineTo(Math.cos(a0)*R1,Math.sin(a0)*R1);ctx.stroke();
-  const am=(a0+a1)/2;ctx.globalAlpha=av.ok?1:0.4;label(MI[i].label,Math.cos(am)*LR,Math.sin(am)*LR,N>8?10:11,'#fff',av.n!=null?String(av.n):null);ctx.globalAlpha=1;}
+  const am=(a0+a1)/2;ctx.globalAlpha=av.ok?1:0.4;label(MI[i].label,Math.cos(am)*LR,Math.sin(am)*LR,N>8?10:11,'#fff',av.n!=null?String(av.n):null);tusYaz(KEYLBL[MI[i].id],Math.cos(am)*(R1-10),Math.sin(am)*(R1-10));ctx.globalAlpha=1;}
  ctx.beginPath();ctx.arc(0,0,R0,0,6.3);ctx.fillStyle='#2e2a2a';ctx.fill();ctx.strokeStyle='rgba(15,13,13,.8)';ctx.lineWidth=2;ctx.stroke();
  label(['Birlik'],0,-5,11,'#fff');ctx.font='500 8px system-ui,sans-serif';ctx.fillStyle='#b9b2b0';ctx.fillText(ORDER_NAME[G.order],0,8);
  const so=menu.subOpen;
  if(so>=0&&MI[so]&&MI[so].sub){const it=MI[so],n=it.sub.length,c=-90+so*st;
   for(let j=0;j<n;j++){const a0=(c-n*22+j*44+1)*RAD,a1=a0+42*RAD,hov=menu.sub===j,av=avail(it.sub[j].id);
    wedge(R1+7,R1+62,a0,a1);ctx.fillStyle=hov?'#e8695b':'rgba(36,33,33,.96)';ctx.fill();
-   const am=(a0+a1)/2,rr2=R1+35;ctx.globalAlpha=av.ok?1:0.4;label(it.sub[j].label,Math.cos(am)*rr2,Math.sin(am)*rr2,10.5,'#fff',av.n!=null?String(av.n):null);ctx.globalAlpha=1;}}
+   const am=(a0+a1)/2,rr2=R1+35;ctx.globalAlpha=av.ok?1:0.4;label(it.sub[j].label,Math.cos(am)*rr2,Math.sin(am)*rr2,10.5,'#fff',av.n!=null?String(av.n):null);tusYaz(KEYLBL[it.sub[j].id],Math.cos(am)*(R1+56),Math.sin(am)*(R1+56));ctx.globalAlpha=1;}}
  ctx.restore();
 }
 
@@ -1545,6 +1568,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Tab')e.preventDefault();
  if(e.repeat)return;keys[e.code]=true;
  if(e.code==='KeyM'){SFX.on=!SFX.on;if(!SFX.on)SFX.setAmb(0);if(G.state==='play')toast(SFX.on?'Ses açık':'Ses kapalı');return;}
+ if(G.state==='destek'){const ds=DESTEK_RAKAM[e.code]||DESTEK_TUS[harf(e)];if(ds){useSupport(ds);return;}if(e.code==='KeyR'){closeSupp();return;}}
  if(e.code==='Escape'||e.code==='KeyP'){
   if(G.state==='destek'){closeSupp();return;}
   if(G.state==='pause'){setPause(false);return;}
@@ -1557,24 +1581,34 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyX'){G.aim=null;hud();return;}
  if(e.code==='KeyQ'||e.code==='Space'){e.preventDefault();if(menu.open)menu.open=false;else{openMenu(mouse.x,mouse.y,true);}return;}
  if(e.code==='KeyR'){openSupp();return;}
- const ext={Digit0:['takviye','takviye'],KeyB:['bariyer','bariyer'],KeyT:['toma','toma'],KeyK:['kule','kule'],KeyZ:['zirhli','zirhli'],KeyG:['ses','sestopu']}[e.code];
- if(ext&&has(ext[1])){menu.open=false;applyOrder(ext[0]);return;}
- const hot={Digit1:'follow',Digit2:'line',Digit3:'gun',Digit4:'lgas',Digit5:'impact',Digit6:'charge',Digit7:'gas',Digit8:'regroup',Digit9:'intim'}[e.code];
+ const hk=harf(e),ds=DESTEK_TUS[hk];
+ if(ds){if(G.calls>0){G.calls--;applySupport(ds,true);hud();}else toast('Bu bölümde destek hakkın yok',null,'nodes',2500);return;}
+ const yk=YENI_TUS[hk]||((e.code==='Digit0'||e.code==='Numpad0')?'takviye':null);
+ if(yk){if(has(YENI_OZ[yk])){menu.open=false;applyOrder(yk);}else toast('Bu özellik ileriki bölümlerde açılır',null,'kilit',2500);return;}
+ const hot={Digit1:'follow',Digit2:'line',Digit3:'gun',Digit4:'lgas',Digit5:'impact',Digit6:'charge',Digit7:'gas',Digit8:'regroup',Digit9:'intim'}[e.code.replace(/^Numpad(\d)$/,'Digit$1')];
  if(hot){menu.open=false;applyOrder(hot);}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;menuSabitle();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});
 cv.addEventListener('pointerdown',e=>{
  if(G.state!=='play')return;SFX.init();
  touchMode=e.pointerType==='touch';
  mouse.x=e.clientX;mouse.y=e.clientY;const mw=s2w(mouse.x,mouse.y);mouse.wx=mw[0];mouse.wy=mw[1];
- if(e.button===2||e.button===1){e.preventDefault();openMenu(e.clientX,e.clientY,false);menuHover();return;}
- if(e.button===0){if(menu.open){if(menu.sticky)stickyClick();return;}if(G.aim)fire(mouse.wx,mouse.wy);}
+ if(e.button===2||e.button===1){e.preventDefault();if(menu.open&&menu.sticky){menu.open=false;return;}openMenu(e.clientX,e.clientY,false);menu.t0=performance.now();try{cv.setPointerCapture(e.pointerId);}catch(_){}menuHover();return;}
+ if(e.button===0){if(menu.open){menu.sticky=true;stickyClick();return;}if(G.aim)fire(mouse.wx,mouse.wy);}
 });
 addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&e.target!==cv)return;if(e.pointerType==='mouse')touchMode=false;mouse.x=e.clientX;mouse.y=e.clientY;if(menu.open)menuHover();});
-addEventListener('pointerup',e=>{if((e.button===2||e.button===1)&&menu.open&&!menu.sticky){mouse.x=e.clientX;mouse.y=e.clientY;menuHover();selectMenu();}});
+addEventListener('pointerup',e=>{if((e.button===2||e.button===1)&&menu.open&&!menu.sticky){mouse.x=e.clientX;mouse.y=e.clientY;menuHover();
+ if(menu.hover<0&&performance.now()-(menu.t0||0)<450){menu.sticky=true;return;}selectMenu();}});
+/* TAKILMA DÜZELTMESİ: menü "basılı tut" kipinde sağ tuşun bırakılmasını bekler. Tuş
+   çerçevenin dışında bırakılırsa (site içinde oynarken) ya da odak giderse bu olay
+   hiç gelmiyor, menü açık kalıp bütün tıkları yok sayıyordu. Artık böyle bir durumda
+   menü tıkla-seç kipine geçer; sol tık her zaman seçer ya da kapatır. */
+function menuSabitle(){if(menu.open&&!menu.sticky)menu.sticky=true;}
+addEventListener('pointercancel',menuSabitle);document.addEventListener('mouseleave',menuSabitle);
+cv.addEventListener('lostpointercapture',()=>setTimeout(menuSabitle,0));
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=clamp(cam.zoom*(e.deltaY<0?1.1:0.91),0.55,2.6);},{passive:false});
 
 const joyEl=$('joy'),knob=$('knob');
@@ -1646,6 +1680,7 @@ window.__ckOzet=function(){const st={menu:'menu',play:'oynuyor',pause:'duraklat'
 /* Test/teşhis kancası */
 window.__ck={G,DIFF,MAPS,CAMPAIGN,FEAT,LV,levelParams,buildMap,menuItems,applyOrder,fire,extFire,openSupp,useSupport,applySupport,spawnWave,spawnCrate,openBrief,toMenu,endGame,render,hud,avail,
  start(d,i){G.diff=d;startLevel(i);},step(sec){const n=Math.round(sec*30);for(let k=0;k<n&&G.state==='play';k++)update(1/30);},save:()=>SAVE,exits:()=>EXITS,col:()=>COL,bld:()=>BLD,props:()=>PROPS,map:()=>MAPC,addBarricade,tryArrest,
+ menuState:()=>({open:menu.open,sticky:menu.sticky}),
  menuProbe(cx,cy,mx,my,so){menu.open=true;menu.sticky=true;menu.s=1;menu.x=cx;menu.y=cy;menu.subOpen=so;mouse.x=mx;mouse.y=my;menuHover();const r=[menu.hover,menu.sub];menu.open=false;return r;}};
 requestAnimationFrame(loop);
 })();

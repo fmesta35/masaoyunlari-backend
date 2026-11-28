@@ -291,6 +291,60 @@ function siteKoprusu() {
   console.log('  ✓ 9) site köprüsü özeti, derleme güncel, dokunmatik düğmeler');
 }
 
+function tuslarVeMenu() {
+  const w = yukle(), ck = w.__ck, G = ck.G, cv = w.document.getElementById('game');
+  const tus = (code, key) => w.dispatchEvent(new w.KeyboardEvent('keydown', { code, key, bubbles: true }));
+  const isaret = (tip, button, x, y) => (tip === 'pointerup' ? w : cv).dispatchEvent(new w.PointerEvent(tip, { button, clientX: x, clientY: y, pointerType: 'mouse', pointerId: 1, bubbles: true }));
+  ck.start('zor', 14);
+  // TAKILMA: sağ tuşla açılan menünün bırakma olayı kaçarsa (çerçeve dışı / odak kaybı) menü kilitlenmemeli
+  isaret('pointerdown', 2, 500, 380);
+  assert.strictEqual(ck.menuState().open, true, 'sağ tık menüyü açar');
+  w.dispatchEvent(new w.Event('blur'));
+  assert.deepStrictEqual(Object.assign({}, ck.menuState()), { open: true, sticky: true }, 'odak gidince menü tıkla-seç kipine geçer');
+  isaret('pointerdown', 0, 500, 380);
+  assert.strictEqual(ck.menuState().open, false, 'sol tık menüyü kapatır (artık takılmaz)');
+  // bırakma olayı hiç gelmese bile sol tık menüyü kapatır/seçer
+  isaret('pointerdown', 2, 500, 380);
+  isaret('pointerdown', 0, 500, 380);
+  assert.strictEqual(ck.menuState().open, false, 'basılı kipte de sol tık işler');
+  // hızlı sağ tık (ortada bırak): menü açık kalır, sol tıkla seçilir
+  isaret('pointerdown', 2, 500, 380); isaret('pointerup', 2, 500, 380);
+  assert.deepStrictEqual(Object.assign({}, ck.menuState()), { open: true, sticky: true }, 'hızlı sağ tıkta menü açık kalır');
+  const a = (-90 + 1 * 360 / G.MI.length) * Math.PI / 180;
+  isaret('pointerdown', 0, 500 + Math.cos(a) * 80, 380 + Math.sin(a) * 80);
+  assert.strictEqual(G.order, 'line', 'sol tıkla "Kalkan Hattı" seçildi');
+  isaret('pointerdown', 2, 500, 380); isaret('pointerup', 2, 500, 380); isaret('pointerdown', 2, 500, 380);
+  assert.strictEqual(ck.menuState().open, false, 'açık menüde ikinci sağ tık kapatır');
+  console.log('  ✓ 10) sağ tık menüsü takılmıyor: odak kaybı, kaçan bırakma, hızlı tık, ikinci sağ tık');
+
+  // KISAYOLLAR: 1–9 özgün; yeni eklemeler 0/B/K/T/Z/G; destek R(+1–4) ve C/İ/Y/H
+  tus('Digit7', '7'); assert.strictEqual(G.aim, 'gas', '7 = biber gazı (özgün)');
+  tus('KeyB', 'b'); assert.strictEqual(G.aim, 'bariyer', 'B = bariyer');
+  tus('KeyK', 'k'); assert.strictEqual(G.aim, 'kule', 'K = kule');
+  tus('KeyT', 't'); assert.strictEqual(G.aim, 'toma', 'T = TOMA');
+  tus('KeyG', 'g'); assert.strictEqual(G.aim, 'ses', 'G = ses topu');
+  tus('KeyZ', 'z'); assert.strictEqual(G.aim, 'zirhli', 'Z = zırhlı');
+  const c0 = G.cops.length; tus('Digit0', '0'); assert.strictEqual(G.cops.length, c0 + 4, '0 = takviye ekip');
+  const h0 = G.calls;
+  tus('KeyS', 'i');   // Türkçe F klavyede S tuşu "i" yazar: hareket tuşu, ikmal OLMAMALI
+  assert.strictEqual(G.calls, h0, 'hareket tuşu (fiziksel S) destek harcamaz');
+  tus('KeyR', 'r'); assert.strictEqual(G.state, 'destek', 'R destek panelini açar');
+  G.ammo.gas = 0; tus('Digit2', '2');
+  assert.strictEqual(G.state, 'play'); assert.strictEqual(G.calls, h0 - 1); assert.ok(G.ammo.gas > 0, 'panelde 2 = ikmal');
+  G.heli = null; tus('KeyH', 'h'); assert.ok(G.heli && G.calls === h0 - 2, 'H = helikopter (doğrudan)');
+  tus('Quote', 'i');  // Türkçe Q klavyede "i" tuşu
+  assert.strictEqual(G.calls, h0 - 3, 'İ = ikmal (doğrudan)');
+  // kilitli özellik: erken bölümde B bir şey yapmaz
+  ck.start('kolay', 0); tus('KeyB', 'b'); assert.strictEqual(G.aim, null, 'açılmamış özelliğin kısayolu çalışmaz');
+  // görünürlük: ipucu satırı ve çipler tuşları gösterir
+  ck.start('zor', 14); ck.hud();
+  const ip = w.document.getElementById('hintsExt').textContent;
+  assert.ok(/0 takviye/.test(ip) && /B bariyer/.test(ip) && /T TOMA/.test(ip) && /R destek/.test(ip), 'ipucu satırında yeni tuşlar: ' + ip);
+  assert.ok(/Bariyer \[B\]/.test(w.document.getElementById('ammo').textContent), 'çiplerde tuş');
+  assert.ok(/<kbd>1<\/kbd> <kbd>C<\/kbd>/.test(HTML) && /<kbd>4<\/kbd> <kbd>H<\/kbd>/.test(HTML), 'destek panelinde tuşlar');
+  console.log('  ✓ 11) kısayollar: 0/B/K/T/Z/G, R + 1–4, C/İ/Y/H; hareket tuşları etkilenmiyor; tuşlar ekranda');
+}
+
 try {
   tablolar();
   haritalar();
@@ -300,6 +354,7 @@ try {
   dalgalarVeOzel();
   ilerleme();
   siteKoprusu();
+  tuslarVeMenu();
   console.log('OK çevik kuvvet: 3 zorluk × 15 bölüm, 7 harita, özellikler, destek, ilerleme, site köprüsü');
   process.exit(0);
 } catch (e) { console.error('ÇEVİK KUVVET HATASI:', e); process.exit(1); }
