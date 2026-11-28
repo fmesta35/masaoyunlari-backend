@@ -220,6 +220,8 @@
       this.zorluk = ZORLUK[a.zorluk] || ZORLUK.orta;
       this.hakemHataOrani = a.hakemHata != null ? a.hakemHata : this.zorluk.hakemHata;
       this.kullanici = a.kullaniciTakim;
+      /* ÇEVRİMİÇİ (iki insan): insanTakimlar [0,1]; girdi adim()'a [g0, g1] dizisi olarak verilir. */
+      this.insanTakimlar = Array.isArray(a.insanTakimlar) ? new Set(a.insanTakimlar) : null;
       this.olaylar = [];
       this.skor = [0, 0];
       this.devre = 1;
@@ -296,7 +298,13 @@
     sahadakiler(takim) { return this.oyuncular.filter(p => p.takim === takim && p.sahada); }
     rakip(takim) { return 1 - takim; }
     kaleci(takim) { return this.oyuncular.find(p => p.takim === takim && p.sahada && p.kaleci) || null; }
-    insanMi(p) { return this.kullanici === p.takim && this.kontrol[p.takim] === p; }
+    insan(t) { return this.insanTakimlar ? this.insanTakimlar.has(t) : this.kullanici === t; }
+    insanMi(p) { return this.insan(p.takim) && this.kontrol[p.takim] === p; }
+    _girdiAl(girdi, t) {
+      if (!girdi) return null;
+      if (Array.isArray(girdi)) return girdi[t] || null;
+      return this.insanTakimlar ? (this.insanTakimlar.size === 1 && this.insanTakimlar.has(t) ? girdi : null) : (t === this.kullanici ? girdi : null);
+    }
 
     /* Oyuncunun dizilişteki temel yeri (+x hücum koordinatında). */
     dizilisYeri(takim, slot) {
@@ -438,7 +446,7 @@
         if (s && s.takim === t && !s.kaleci && this.kontrol[t] !== s) this.kontrolSec(t, s);
         if (!this.kontrol[t] || !this.kontrol[t].sahada) this.kontrolSec(t, this.enYakin(t, this.top.x, this.top.z, true));
       }
-      if (this.kullanici != null && girdi) this._insanGirdi(this.kullanici, girdi, dt);
+      for (let t = 0; t < 2; t++) { if (!this.insan(t)) continue; const g = this._girdiAl(girdi, t); if (g) this._insanGirdi(t, g, dt); }
 
       this.karar -= dt;
       const kararVar = this.karar <= 0;
@@ -472,7 +480,7 @@
 
     _hizSiniri(p, kosu) {
       const yorgun = 0.78 + 0.22 * (p.kondisyon / 100);
-      const yz = p.takim === this.kullanici ? 1 : this.zorluk.hiz;
+      const yz = this.insan(p.takim) ? 1 : this.zorluk.hiz;
       const yuru = (5.6 + (p.veri.hiz / 99) * 2.4) * yorgun * yz;
       return kosu ? yuru * 1.34 : yuru;
     }
@@ -609,16 +617,19 @@
         tx = p.x + y.x * mesafe; tz = p.z + y.z * mesafe;
       }
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz) || 1;
-      const hata = (1 - p.veri.pas / 115) * (this.r() - 0.5) * 2.0 * (p.takim === this.kullanici ? 1 : (1.4 - this.zorluk.isabet));
+      const hata = (1 - p.veri.pas / 115) * (this.r() - 0.5) * 2.0 * (this.insan(p.takim) ? 1 : (1.4 - this.zorluk.isabet));
       /* Yer pası: varışta ~8 m/sn kalacak hız (v0² = v1² + 2·a·d, a≈4.5). */
       const hiz = tur === 'orta' ? kis(d * 0.68, 14, 25) : kis(Math.sqrt(64 + 9 * d), 10, 25);
       const vy = tur === 'orta' ? kis(d * 0.24, 6.5, 11.5) : (tur === 'ara' ? 1.6 : 0.45);
       const nx = dx / d, nz = dz / d;
       this.vur(p, nx * hiz - nz * hata, vy, nz * hiz + nx * hata, tur === 'orta' ? Math.sign(-nz || 1) * 1.2 : 0, 'pas');
+      /* Spiker için: pasın türü ve kime atıldığı ("Kaya... Yılmaz..."). */
+      const po = this.olaylar[this.olaylar.length - 1];
+      if (po && po.tur === 'pas') { po.pasTur = tur; po.alici = en ? en.veri.ad : null; }
       this.istat.pas[p.takim]++;
       this.top.pasTur = tur;
       this.top.alici = en || null;
-      if (en && this.kullanici === p.takim && !en.kaleci) this.kontrolSec(p.takim, en);
+      if (en && this.insan(p.takim) && !en.kaleci) this.kontrolSec(p.takim, en);
       return en;
     }
 
@@ -814,7 +825,7 @@
       this.duranTop = { tur, takim, x: bx, z: bz, vuran, bekle: tur === 'penalti' ? 1.6 : 1.1, ofsaytYok, sure: 0 };
       this.durum = 'duranTop';
       this.durumZaman = 0;
-      if (this.kullanici === takim && vuran) this.kontrolSec(takim, vuran);
+      if (this.insan(takim) && vuran) this.kontrolSec(takim, vuran);
       else if (vuran) this.kontrolSec(takim, vuran);
       this._duranTopDizil();
       this.olay(tur, { takim, x: bx, z: bz, oyuncu: vuran ? vuran.veri.ad : '', oyuncuId: vuran ? vuran.id : null });
@@ -912,11 +923,12 @@
       if (D.sure < D.bekle) return;
       const v = D.vuran;
       if (!v || !v.sahada) { D.vuran = this.enYakin(D.takim, D.x, D.z, D.tur !== 'aut'); return; }
-      const insan = this.kullanici === D.takim && this.kontrol[D.takim] === v && !v.kaleci;
-      if (insan && girdi) {
+      const insan = this.insan(D.takim) && this.kontrol[D.takim] === v && !v.kaleci;
+      const dg = this._girdiAl(girdi, D.takim);
+      if (insan && dg) {
         /* Kullanıcı: yönünü seçip pas/şut/orta ile oyunu başlatır; 8 sn
            içinde basmazsa kısa pas kendiliğinden atılır. */
-        const g = girdi, on = this.onceki[D.takim];
+        const g = dg, on = this.onceki[D.takim];
         const L = Math.hypot(g.mx || 0, g.mz || 0);
         if (L > 0.15) v.yon = Math.atan2(g.mz, g.mx);
         let basladi = false;
@@ -1019,7 +1031,7 @@
             if (b.sut && b.sut.takim !== p.takim) b.sut = null;
             if (onceki !== p.takim) this.olay('topKazandi', { oyuncu: p.veri.ad, takim: p.takim });
             return;
-          } else if (b.sahip.takim !== p.takim && !p.kaleci && this.r() < dt * (0.7 + (p.veri.sav / 99) * 1.3) * (p.takim === this.kullanici ? 1 : this.zorluk.isabet)) {
+          } else if (b.sahip.takim !== p.takim && !p.kaleci && this.r() < dt * (0.7 + (p.veri.sav / 99) * 1.3) * (this.insan(p.takim) ? 1 : this.zorluk.isabet)) {
             /* Omuz omuza mücadeleyle top kapma. */
             b.sahip.sersem = 0.3;
             const eski = b.sahip;
@@ -1184,7 +1196,7 @@
       const st = STILLER[T.stil] || STILLER.dengeli;
       const b = this.top;
       if (b.sahip && b.sahip.takim === takim) return [];
-      const L = this.sahadakiler(takim).filter(p => !p.kaleci && !(this.kullanici === takim && this.kontrol[takim] === p));
+      const L = this.sahadakiler(takim).filter(p => !p.kaleci && !(this.insan(takim) && this.kontrol[takim] === p));
       L.sort((a, c) => uzak(a.x, a.z, b.x, b.z) - uzak(c.x, c.z, b.x, b.z));
       return L.slice(0, b.sahip ? st.presSayisi : 1);
     }
@@ -1277,7 +1289,7 @@
       let tx = rx * d, tz = rz * d;
 
       /* 3) Baskı: en yakın(lar) topa/top sahibine koşar. */
-      const presMesafe = st.pres * (t === this.kullanici ? 1 : this.zorluk.presMesafe) + 14;
+      const presMesafe = st.pres * (this.insan(t) ? 1 : this.zorluk.presMesafe) + 14;
       let kos = false;
       /* Pasın alıcısı topa koşar (topun duracağı yere doğru). */
       if (!sadeceYer && !b.sahip && b.alici === p) {
@@ -1286,7 +1298,7 @@
       } else if (!sadeceYer && presci && (uzak(p.x, p.z, b.x, b.z) < presMesafe || !b.sahip)) {
         tx = b.x; tz = b.z; kos = true;
         if (kararVar && b.sahip && b.sahip.takim !== t && uzak(p.x, p.z, b.x, b.z) < 2.3 && p.mudahaleBekle <= 0) {
-          const isabet = t === this.kullanici ? 0.6 : this.zorluk.isabet;
+          const isabet = this.insan(t) ? 0.6 : this.zorluk.isabet;
           if (this.r() < isabet * 0.3) {
             p.yon = Math.atan2(b.z - p.z, b.x - p.x);
             this.mudahaleEt(p, this.r() < 0.18 * st.sertlik);
@@ -1321,7 +1333,7 @@
         }
         return;
       }
-      const beceri = (k.takim === this.kullanici ? 0.9 : this.zorluk.kaleci) * (0.7 + k.veri.kal / 330);
+      const beceri = (this.insan(k.takim) ? 0.9 : this.zorluk.kaleci) * (0.7 + k.veri.kal / 330);
       let tz = kis(b.z * 0.34, -KALE_EN * 0.44, KALE_EN * 0.44);
       const topUzak = uzak(kaleX, 0, b.x, b.z);
       /* Kaleye gelen şut: topun kale çizgisini keseceği noktaya kaydır. */
@@ -1396,7 +1408,7 @@
       }
       /* Rakip YZ: 60' ve 75' civarında yorgun oyuncuyu değiştirir. */
       for (let t = 0; t < 2; t++) {
-        if (t === this.kullanici) continue;
+        if (this.insan(t)) continue;
         const T = this.takimlar[t];
         const dk = this.dakika();
         const plan = T.degisiklik === 0 ? 58 : T.degisiklik === 1 ? 70 : T.degisiklik === 2 ? 80 : 999;
@@ -1468,8 +1480,125 @@
     }
   }
 
+  /* ============================================================ AĞ
+     ÇEVRİMİÇİ MAÇ: motor SUNUCUDA koşar (server.js → futbol), istemci aynı
+     ayarlarla bir Mac kurar ama adım atmaz; sunucunun ~20 Hz "kare"lerini
+     uygular ve arayı yumuşatır. Kadro ve kimlikler ayarlardan aynen
+     türediği için yalnız değişen değerler gönderilir. */
+  const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+  function idler(mac) {
+    if (!mac._idler) {
+      mac._idler = mac.takimlar[0].kadro.map(v => v.id).concat(mac.takimlar[1].kadro.map(v => v.id));
+      mac._idIdx = new Map(mac._idler.map((id, i) => [id, i]));
+    }
+    return mac._idler;
+  }
+  const AG = {
+    kurulum(mac) {
+      const a = mac.ayar;
+      return { ev: a.ev, dep: a.dep, sureSn: a.sureSn, zorluk: a.zorluk, tohum: a.tohum, evForma: a.evForma || null, depForma: a.depForma || null,
+        evDizilis: mac.takimlar[0].dizilis === 'ozel' ? null : mac.takimlar[0].dizilis, depDizilis: mac.takimlar[1].dizilis === 'ozel' ? null : mac.takimlar[1].dizilis,
+        evStil: mac.takimlar[0].stil, depStil: mac.takimlar[1].stil };
+    },
+    /* İstemci tarafı: sunucuyla AYNI kadroyu kuran, adım atmayan maç. */
+    istemciMaci(kurulum, koltuk) {
+      const m = new Mac(Object.assign({}, kurulum, { kullaniciTakim: koltuk, insanTakimlar: [0, 1] }));
+      m.istemci = true;
+      return m;
+    },
+    kare(mac, olaylar) {
+      idler(mac);
+      const ix = p => (p ? mac._idIdx.get(p.id) : -1);
+      const b = mac.top, D = mac.duranTop, h = mac.hakem;
+      return {
+        d: mac.durum, dv: mac.devre, s: r1(mac.sure), sk: mac.skor.slice(), dz: r1(mac.durumZaman),
+        top: [r2(b.x), r2(b.y), r2(b.z), r1(b.vx), r1(b.vy), r1(b.vz), ix(b.sahip), b.sonTakim],
+        p: mac.oyuncular.filter(p => p.sahada || p.kirmizi).map(p => [ix(p), r2(p.x), r2(p.z), r2(p.yon), r1(p.vx), r1(p.vz),
+          r2(Math.max(0, p.vurus)), r2(Math.max(0, p.mudahale)), r2(Math.max(0, p.dalis)), p.dalisYon || 0, r1(Math.max(0, p.sersem)), r1(Math.max(0, p.kutla)),
+          Math.round(p.kondisyon), p.slot, (p.kaleci ? 1 : 0) | (p.sahada ? 2 : 0) | (p.kirmizi ? 4 : 0), p.sari, p.uyari]),
+        h: [r1(h.x), r1(h.z), r2(h.yon || 0), h.kartGoster > 0 ? 1 : 0, h.kartRenk === 'kirmizi' ? 1 : 0],
+        yh: mac.yanHakem.map(y => [r1(y.x), r1(y.z), y.bayrak > 0 ? 1 : 0]),
+        k: [ix(mac.kontrol[0]), ix(mac.kontrol[1])], g: [r2(mac.sutGucu[0]), r2(mac.sutGucu[1])],
+        dt: D ? { t: D.tur, k: D.takim, x: r1(D.x), z: r1(D.z), v: ix(D.vuran), s: r1(D.sure || 0), b: D.bekle } : null,
+        tk: mac.takimlar.map(T => ({ d: T.dizilis, oz: T.ozelDizilis, st: T.stil, dg: T.degisiklik, y: T.yedek.slice(), bk: T.bekleyenDegisiklik.length })),
+        ist: mac.istat,
+        ag: (() => { const x = mac.agSalla || null; mac.agSalla = null; return x; })(),
+        ol: olaylar || []
+      };
+    },
+    /* İstemci: kareyi uygula. Konumlar HEDEF olarak yazılır; yumusat()
+       ekranda arayı doldurur (ilk karede doğrudan atlar). */
+    uygula(mac, k) {
+      idler(mac);
+      const tum = mac.takimlar[0].kadro.concat(mac.takimlar[1].kadro);
+      const ilk = !mac._kareSay;
+      mac._kareSay = (mac._kareSay || 0) + 1;
+      mac._kareZaman = 0;
+      mac.durum = k.d; mac.devre = k.dv; mac.sure = k.s; mac.skor = k.sk; mac.durumZaman = k.dz;
+      const gorulen = new Set();
+      for (const a of k.p) {
+        const veri = tum[a[0]]; if (!veri) continue;
+        const takim = a[0] < mac.takimlar[0].kadro.length ? 0 : 1;
+        let p = mac.oyuncular.find(o => o.id === veri.id);
+        if (!p) { p = mac._oyuncuOlustur(takim, veri, a[13]); p.x = a[1]; p.z = a[2]; mac.oyuncular.push(p); }
+        gorulen.add(p);
+        if (ilk || Math.hypot(a[1] - p.x, a[2] - p.z) > 8) { p.x = a[1]; p.z = a[2]; }
+        p.hx = a[1]; p.hz = a[2]; p.yonH = a[3]; p.vx = a[4]; p.vz = a[5];
+        p.vurus = a[6]; p.mudahale = a[7]; p.dalis = a[8]; p.dalisYon = a[9]; p.sersem = a[10]; p.kutla = a[11];
+        p.kondisyon = a[12]; p.slot = a[13]; p.kaleci = !!(a[14] & 1); p.sahada = !!(a[14] & 2); p.kirmizi = !!(a[14] & 4); p.sari = a[15]; p.uyari = a[16];
+        if (ilk) p.yon = a[3];
+      }
+      for (const p of mac.oyuncular) if (!gorulen.has(p)) p.sahada = false;
+      const t = k.top, b = mac.top;
+      if (ilk || Math.hypot(t[0] - b.x, t[2] - b.z) > 6) { b.x = t[0]; b.y = t[1]; b.z = t[2]; }
+      b.hx = t[0]; b.hy = t[1]; b.hz = t[2]; b.vx = t[3]; b.vy = t[4]; b.vz = t[5];
+      b.sahip = t[6] >= 0 ? mac.oyuncular.find(o => o.id === tum[t[6]].id) || null : null; b.sonTakim = t[7];
+      const h = mac.hakem; h.hx = k.h[0]; h.hz = k.h[1]; h.yon = k.h[2]; h.kartGoster = k.h[3] ? 1 : 0; h.kartRenk = k.h[4] ? 'kirmizi' : 'sari';
+      if (ilk) { h.x = h.hx; h.z = h.hz; }
+      k.yh.forEach((y, i) => { const o = mac.yanHakem[i]; o.hx = y[0]; o.z = y[1]; o.bayrak = y[2] ? 1 : 0; if (ilk) o.x = y[0]; });
+      const bul = i => (i >= 0 && tum[i] ? mac.oyuncular.find(o => o.id === tum[i].id) || null : null);
+      mac.kontrol = [bul(k.k[0]), bul(k.k[1])]; mac.sutGucu = k.g.slice();
+      mac.duranTop = k.dt ? { tur: k.dt.t, takim: k.dt.k, x: k.dt.x, z: k.dt.z, vuran: bul(k.dt.v), sure: k.dt.s, bekle: k.dt.b } : null;
+      k.tk.forEach((x, i) => { const T = mac.takimlar[i]; T.dizilis = x.d; T.ozelDizilis = x.oz; T.stil = x.st; T.degisiklik = x.dg; T.yedek = x.y; T.bekleyenDegisiklik = new Array(x.bk).fill({}); });
+      mac.istat = k.ist;
+      if (k.ag) mac.agSalla = k.ag;
+      for (const o of k.ol) mac.olaylar.push(o);
+    },
+    /* İstemci: iki kare arası yumuşatma (hedefe doğru + hızla öngörü). */
+    yumusat(mac, dt) {
+      mac._kareZaman = (mac._kareZaman || 0) + dt;
+      const on = Math.min(mac._kareZaman, 0.12);
+      const k = Math.min(1, dt * 14);
+      for (const p of mac.oyuncular) {
+        if (p.hx == null) continue;
+        p.x += (p.hx + p.vx * on - p.x) * k; p.z += (p.hz + p.vz * on - p.z) * k;
+        if (p.yonH != null) p.yon += aciFark(p.yonH, p.yon) * Math.min(1, dt * 12);
+      }
+      const b = mac.top;
+      if (b.hx != null) {
+        b.x += (b.hx + b.vx * on - b.x) * Math.min(1, dt * 18); b.z += (b.hz + b.vz * on - b.z) * Math.min(1, dt * 18);
+        b.y += (Math.max(TOP_R, b.hy + b.vy * on) - b.y) * Math.min(1, dt * 18);
+      }
+      const h = mac.hakem; if (h.hx != null) { h.x += (h.hx - h.x) * k; h.z += (h.hz - h.z) * k; }
+      for (const y of mac.yanHakem) if (y.hx != null) y.x += (y.hx - y.x) * k;
+    },
+    /* Girdi paketi: düğmeler tek sayıya (bit) sıkıştırılır. */
+    girdiPaketle(g) {
+      const B = ['pas', 'sut', 'ara', 'orta', 'kos', 'degistir', 'mudahale', 'falso'];
+      let b = 0; B.forEach((k, i) => { if (g[k]) b |= (1 << i); });
+      return { x: r2(kis(g.mx || 0, -1, 1)), z: r2(kis(g.mz || 0, -1, 1)), b };
+    },
+    girdiAc(p) {
+      const B = ['pas', 'sut', 'ara', 'orta', 'kos', 'degistir', 'mudahale', 'falso'];
+      const g = { mx: kis(Number(p && p.x) || 0, -1, 1), mz: kis(Number(p && p.z) || 0, -1, 1) };
+      const b = Number(p && p.b) | 0;
+      B.forEach((k, i) => { g[k] = !!(b & (1 << i)); });
+      return g;
+    }
+  };
+
   const M = {
-    Mac, KULUPLER, DIZILISLER, DIZILIS_ADLARI, STILLER, STIL_ADLARI, ZORLUK, kadroUret, mevkiSinifi,
+    Mac, AG, KULUPLER, DIZILISLER, DIZILIS_ADLARI, STILLER, STIL_ADLARI, ZORLUK, kadroUret, mevkiSinifi,
     SABIT: { SAHA_BOY, SAHA_EN, YB, YE, KALE_EN, KALE_YUK, KALE_DER, CEZA_BOY, CEZA_EN, PENALTI_NOKTA, TOP_R, DEGISIKLIK_HAKKI },
     yardim: { kis, ara, uzak, aciFark, rastgeleUret }
   };

@@ -162,6 +162,8 @@
     /* TEK KİŞİLİK oyunlar (Apex Garage, Gölge Labirenti, AYLA): 1 koltuk. */
     if ((window.TEK_KISILIK_OYUNLAR || []).indexOf(activeGame()) !== -1) return 1;
     const n = Number(room?.maxPlayers) || Number(state()?.roomConfig?.playerCount) || 0;
+    /* KARMA (Futbol 3D): 1 kişilik masa CPU'ya karşı, 2 kişilik masa çevrimiçi. */
+    if ((window.KARMA_OYUNLAR || ['futbol']).indexOf(activeGame()) !== -1) return n === 1 ? 1 : 2;
     if (n >= 2) return n;
     const g = activeGame();
     return (g === 'okey' || g === 'okey101') ? 4 : 2;

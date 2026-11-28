@@ -27,7 +27,7 @@
   if (window.__gvTekKisilikLoaded) return;
   window.__gvTekKisilikLoaded = true;
 
-  var SURUM = '20261128c';
+  var SURUM = '20261128d';
   var OYUNLAR = {
     apexgarage:     { ad: 'Apex Garage',      ikon: '🏎️', dosya: 'assets/oyunlar/tek-apexgarage.html' },
     golgelabirenti: { ad: 'Gölge Labirenti',  ikon: '🌀', dosya: 'assets/oyunlar/tek-golgelabirenti.html' },
@@ -36,7 +36,12 @@
     futbol:         { ad: 'Futbol 3D',        ikon: '⚽', dosya: 'assets/oyunlar/tek-futbol.html' }
   };
   var IDLER = Object.keys(OYUNLAR);
-  window.TEK_KISILIK_OYUNLAR = IDLER.slice();
+  /* Futbol 3D "karma" oyundur: 1 kişilik masası BU adaptörle (CPU'ya karşı)
+     açılır ama oyun tek kişilik oyunlar listesinde DEĞİLDİR — 2 kişilik
+     masası çevrimiçi eşleşmedir (js/futbol-online.js). */
+  var KARMA = ['futbol'];
+  window.KARMA_OYUNLAR = KARMA.slice();
+  window.TEK_KISILIK_OYUNLAR = IDLER.filter(function (x) { return KARMA.indexOf(x) === -1; });
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {

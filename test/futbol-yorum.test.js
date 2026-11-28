@@ -52,7 +52,7 @@ const baglam = { takimAdi: t => (t === 0 ? 'Haliç Spor' : 'Kadıköy Rüzgârı
 {
   const konusma = [];
   let saat = 100;
-  const sahte = { konus: (m, dil, kes) => konusma.push({ m, dil, kes }), iptal: () => konusma.push({ iptal: true }) };
+  const sahte = { konus: (m, dil, s) => konusma.push({ m, dil, kes: !!(s && s.kes), heyecan: s && s.heyecan }), iptal: () => konusma.push({ iptal: true }) };
   const yazilan = [];
   const sp = new Y.Spiker({ dil: 'en', konusucu: sahte, yaz: s => yazilan.push(s), baglam, saat: () => saat, rnd: () => 0 });
   sp.olay({ tur: 'sut', oyuncu: 'B. Kaya' });
@@ -61,6 +61,7 @@ const baglam = { takimAdi: t => (t === 0 ? 'Haliç Spor' : 'Kadıköy Rüzgârı
   assert.strictEqual(yazilan.length, 2, 'yazı yine de şeride düşer');
   sp.olay({ tur: 'gol', oyuncu: 'A. Yılmaz', takim: 0, skor: [1, 0] });
   assert.strictEqual(konusma[1].kes, true, 'gol konuşmayı keser');
+  assert.ok(konusma[1].heyecan >= 0.9 && konusma[0].heyecan < konusma[1].heyecan, 'gol en heyecanlı tonda okunur');
   assert.strictEqual(konusma[1].dil, 'en');
   saat += 3;
   sp.olay({ tur: 'faul', oyuncu: 'D. Şahin', magdur: 'E. Çelik' });
@@ -90,6 +91,68 @@ const baglam = { takimAdi: t => (t === 0 ? 'Haliç Spor' : 'Kadıköy Rüzgârı
   }
   assert.ok(n > 10, 'maç boyunca yorum yapılmalı (' + n + ')');
   console.log('  ✓ 3) maç olayları yoruma dönüştü (' + n + ' cümle)');
+}
+
+// 4) CANLI ANLATIM: açık oyunda spiker susmaz; cümle bitince yenisi gelir,
+//    konuşurken üst üste binmez, tempo heyecanla artar (kullanıcı raporu:
+//    "ses spiker aktif olarak konuşmuyor, pozisyonlara göre gaz verici olsun")
+{
+  for (const dil of ['tr', 'en']) for (const k of Object.keys(Y.CANLI[dil])) for (const c of Y.CANLI[dil][k]) {
+    if (dil === 'tr') assert.ok(!/\{[oa]\}[a-zçğıöşü']/.test(c), 'canlı cümlede ada ek bitişmiş: ' + c);
+    assert.ok(Y.CANLI[dil === 'tr' ? 'en' : 'tr'][k], 'her canlı anahtar iki dilde de var: ' + k);
+  }
+  assert.strictEqual(Y.konusmaMetni('GOOOL! Ve DİREK!', 'tr'), 'Goool! Ve Direk!', 'büyük harfli kelimeler harf harf okunmasın');
+
+  let saat = 0, konusuyorBitis = 0, ust = 0;
+  const sozler = [];
+  const sahte = {
+    konus(m, dil, s) { if (saat < konusuyorBitis && !(s && s.kes) && !(s && s.oncelik >= 2)) ust++; sozler.push({ m, s, t: saat }); konusuyorBitis = saat + 0.6 + m.length * 0.055; return true; },
+    mesgul() { return saat < konusuyorBitis; },
+    iptal() { konusuyorBitis = 0; }
+  };
+  const m = new M.Mac({ tohum: 11, sureSn: 240, kullaniciTakim: null });
+  const yazilan = [];
+  const sp = new Y.Spiker({ dil: 'tr', konusucu: sahte, yaz: (s, o) => yazilan.push({ s, o }), baglam: { takimAdi: t => m.takimlar[t].kulup.ad }, saat: () => saat, rnd: () => 0.37 });
+  const anahtarlar = {};
+  let oyunSn = 0, canliSay = 0;
+  const dt = 1 / 30;
+  while (m.durum !== 'bitti') {
+    m.adim(dt, null); saat += dt;
+    if (m.durum === 'devreArasi') m.ikinciYari();
+    for (const o of m.olaylariAl()) sp.olay(o);
+    if (m.durum === 'oyun') oyunSn += dt;
+    const s = sp.canli(m, dt);
+    if (s) { canliSay++; assert.ok(!/\{\w+\}/.test(s), s); const a = yazilan[yazilan.length - 1].o.anahtar; anahtarlar[a] = (anahtarlar[a] || 0) + 1; }
+  }
+  assert.strictEqual(ust, 0, 'spiker konuşurken yeni sıradan cümle başlamaz');
+  /* Toplam konuşulan süre / oyun süresi: spiker zamanın çoğunda konuşuyor. */
+  let konusulan = 0;
+  for (let i = 0; i < sozler.length; i++) {
+    const bas = sozler[i].t, bit = bas + 0.6 + sozler[i].m.length * 0.055;
+    const sonraki = i + 1 < sozler.length ? sozler[i + 1].t : bit;
+    konusulan += Math.max(0, Math.min(bit, sonraki) - bas);
+  }
+  const doluluk = konusulan / saat;
+  assert.ok(canliSay > oyunSn / 6, 'açık oyunda canlı cümle sık gelmeli (' + canliSay + ' cümle / ' + Math.round(oyunSn) + ' sn)');
+  assert.ok(doluluk > 0.45, 'spiker maçın çoğunda konuşuyor (doluluk ' + doluluk.toFixed(2) + ')');
+  for (const k of ['pas', 'orta']) assert.ok(anahtarlar[k] > 0, 'canlı anlatımda "' + k + '" anı geçmeli: ' + JSON.stringify(anahtarlar));
+  assert.ok(Object.keys(anahtarlar).length >= 4, 'pozisyona göre çeşitli cümleler: ' + JSON.stringify(anahtarlar));
+  /* Heyecan: ceza sahası cümleleri sakin orta saha cümlelerinden yüksek tonda. */
+  const hOrt = k => { const l = sozler.filter(x => yazilan.find(y => y.s === x.m && y.o.anahtar === k)); return l.length ? l.reduce((a, x) => a + x.s.heyecan, 0) / l.length : null; };
+  const hc = ['ceza', 'tehlike', 'kontra'].map(hOrt).filter(x => x != null).reduce((a, x) => Math.max(a, x), -1), ho = hOrt('orta');
+  assert.ok(hc > 0 && ho != null && hc > ho + 0.2, 'tehlikede ton yükselir (' + hc + ' > ' + ho + ')');
+  console.log('  ✓ 4) canlı anlatım: ' + canliSay + ' cümle, doluluk %' + Math.round(doluluk * 100) + ', ' + JSON.stringify(anahtarlar));
+
+  /* Ses kapalı (yalnız yazı): şerit okunabilsin diye en az 2.2 sn aralık. */
+  const yaz2 = [];
+  let s2 = 0;
+  const m2 = new M.Mac({ tohum: 3, sureSn: 120, kullaniciTakim: null });
+  const sp2 = new Y.Spiker({ dil: 'kapali', konusucu: null, yaz: (s, o) => yaz2.push({ s, o, t: s2 }), saat: () => s2, rnd: () => 0.5 });
+  while (m2.durum !== 'bitti') { m2.adim(dt, null); s2 += dt; if (m2.durum === 'devreArasi') m2.ikinciYari(); for (const o of m2.olaylariAl()) sp2.olay(o); sp2.canli(m2, dt); }
+  const cl = yaz2.filter(x => x.o.tur === 'canli');
+  assert.ok(cl.length > 10, 'yazı modunda da canlı anlatım var');
+  for (let i = 1; i < cl.length; i++) assert.ok(cl[i].t - cl[i - 1].t >= 2.19, 'yazı modunda cümleler en az 2.2 sn arayla');
+  console.log('  ✓ 5) yalnız yazı modunda canlı anlatım (' + cl.length + ' cümle)');
 }
 
 console.log('futbol-yorum.test.js: TÜM TESTLER GEÇTİ');

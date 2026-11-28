@@ -268,6 +268,25 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
 #yukleniyor{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg)}
 #yukleniyor .cubuk{width:220px;height:6px;border-radius:4px;background:var(--card2);overflow:hidden}
 #yukleniyor .cubuk i{display:block;height:100%;width:10%;background:var(--gradient);transition:width .2s}
+/* Spiker izni: tarayıcı ilk dokunuştan önce konuşmaya izin vermez. */
+#spkKilit{position:absolute;right:calc(10px + var(--safe-r));top:calc(56px + var(--safe-t));z-index:12;padding:7px 13px;border-radius:999px;background:var(--gradient);color:#fff;font-weight:800;font-size:.8rem;box-shadow:0 6px 20px rgba(108,92,231,.45);animation:olayGel .25s ease-out}
+.dokunmatik #spkKilit{top:auto;bottom:calc(230px + var(--safe-b))}
+/* ---------------- çevrimiçi maç: takım seçimi ---------------- */
+.sayac{margin-left:auto;min-width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;font-weight:900;border:3px solid var(--accent);color:var(--accent);font-variant-numeric:tabular-nums}
+.sc-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:16px}
+.sc-v{font-weight:900;font-size:1.3rem;color:var(--text3)}
+.sc-taraf{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--border2);min-width:0}
+.sc-taraf.ben{border-color:var(--accent);background:rgba(0,206,201,.1)}
+.sc-taraf b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-taraf small{color:var(--text2);font-size:.76rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-taraf .hz{margin-left:auto;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--text2);white-space:nowrap}
+.sc-taraf .hz.ok{background:rgba(85,239,196,.18);color:var(--success)}
+.sc-taraf>span:nth-child(2){min-width:0}
+.sc-bekle{margin-top:16px;padding:14px;border-radius:12px;background:var(--card);text-align:center;color:var(--text2);font-weight:700}
+@media(max-width:560px){.sc-vs{grid-template-columns:1fr}.sc-v{text-align:center;font-size:1rem}}
+.izleyici #dokun,.izleyici #kart,.izleyici #aracSol [data-is="taktik"],.izleyici #aracSol [data-is="degisiklik"]{display:none!important}
+#agRozet{position:absolute;left:50%;transform:translateX(-50%);top:calc(46px + var(--safe-t));font-size:.7rem;font-weight:800;letter-spacing:.04em;color:var(--text2);background:var(--cam);border:1px solid var(--border);border-radius:999px;padding:2px 10px;pointer-events:none;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+.dokunmatik #agRozet{display:none}
 #dondur{position:absolute;inset:0;z-index:55;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,10,26,.92);font-weight:700}
 </style>
 </head>
@@ -296,6 +315,8 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       </div>
     </div>
     <div id="olay"></div>
+    <div id="agRozet" class="gizli"></div>
+    <button id="spkKilit" class="gizli" data-is="spikerKilit" title="Tarayıcı, spikerin konuşması için bir dokunuş istiyor">🎙️ Spikeri başlat</button>
     <div id="yorum" class="bos">—</div>
     <div id="ipucuSerit" class="gizli"></div>
     <div id="kart"><div class="ad"><span class="no" id="kNo">9</span><span id="kAd">—</span><span class="mv" id="kMv">FV</span></div>
@@ -351,6 +372,25 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
     </div>
   </div>
 
+  <!-- ================= ÇEVRİMİÇİ: BAĞLANTI / TAKIM SEÇİMİ ================= -->
+  <div id="ekBag" class="ekran gizli">
+    <div class="kutu" style="max-width:520px;text-align:center">
+      <div class="baslik" style="justify-content:center"><div class="logo">🌐</div><div style="text-align:left"><h1>ONLINE <span>MAÇ</span></h1><p id="bagYazi">Maç sunucusuna bağlanılıyor…</p></div></div>
+    </div>
+  </div>
+  <div id="ekSecim" class="ekran gizli">
+    <div class="kutu" style="max-width:860px">
+      <div class="baslik"><div class="logo">🌐</div><div><h1>ONLINE <span>MAÇ</span></h1><p id="scAlt">Takımını, dizilişini ve oyun stilini seç</p></div><div class="sayac" id="scSayac">15</div></div>
+      <div class="sc-vs"><div class="sc-taraf" id="scSol"></div><div class="sc-v">VS</div><div class="sc-taraf" id="scSag"></div></div>
+      <div id="scAlan">
+        <div class="etiket">Takımın</div><div class="takimlar" id="scTakimlar"></div>
+        <div class="iki-sutun"><div><div class="etiket">Diziliş</div><div class="seg" id="scDiz"></div></div><div><div class="etiket">Oyun stili</div><div class="seg" id="scStil"></div></div></div>
+      </div>
+      <div class="sc-bekle gizli" id="scBekle">⏳ Rakibin hazırlanıyor…</div>
+      <div class="kurulum-alt"><button class="btn btn-p" id="scHazir" data-is="secimHazir">✓ Hazırım</button></div>
+    </div>
+  </div>
+
   <!-- ================= PANEL ================= -->
   <div id="panel" class="gizli">
     <div class="pkutu">
@@ -372,7 +412,8 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       <div class="etiket" id="ozBaslik" style="margin-top:0">DEVRE ARASI</div>
       <div class="ozet-skor"><div class="t" id="ozEv">—</div><div class="s" id="ozSkor">0 - 0</div><div class="t" id="ozDep">—</div></div>
       <div id="ozIst"></div><div class="goller" id="ozGol"></div>
-      <div class="kurulum-alt"><button class="btn" data-is="menuDon">Ana menü</button><button class="btn" data-is="ozTaktik">📋 Taktik</button><button class="btn btn-p" id="ozDevam" data-is="ozDevam">2. Yarı</button></div>
+      <div id="ozNot" class="sc-bekle gizli"></div>
+      <div class="kurulum-alt"><button class="btn" data-is="menuDon" id="ozMenu">Ana menü</button><button class="btn" data-is="ozTaktik" id="ozTaktikTus">📋 Taktik</button><button class="btn btn-p" id="ozDevam" data-is="ozDevam">2. Yarı</button></div>
     </div>
   </div>
 
@@ -603,6 +644,8 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       this.zorluk = ZORLUK[a.zorluk] || ZORLUK.orta;
       this.hakemHataOrani = a.hakemHata != null ? a.hakemHata : this.zorluk.hakemHata;
       this.kullanici = a.kullaniciTakim;
+      /* ÇEVRİMİÇİ (iki insan): insanTakimlar [0,1]; girdi adim()'a [g0, g1] dizisi olarak verilir. */
+      this.insanTakimlar = Array.isArray(a.insanTakimlar) ? new Set(a.insanTakimlar) : null;
       this.olaylar = [];
       this.skor = [0, 0];
       this.devre = 1;
@@ -679,7 +722,13 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
     sahadakiler(takim) { return this.oyuncular.filter(p => p.takim === takim && p.sahada); }
     rakip(takim) { return 1 - takim; }
     kaleci(takim) { return this.oyuncular.find(p => p.takim === takim && p.sahada && p.kaleci) || null; }
-    insanMi(p) { return this.kullanici === p.takim && this.kontrol[p.takim] === p; }
+    insan(t) { return this.insanTakimlar ? this.insanTakimlar.has(t) : this.kullanici === t; }
+    insanMi(p) { return this.insan(p.takim) && this.kontrol[p.takim] === p; }
+    _girdiAl(girdi, t) {
+      if (!girdi) return null;
+      if (Array.isArray(girdi)) return girdi[t] || null;
+      return this.insanTakimlar ? (this.insanTakimlar.size === 1 && this.insanTakimlar.has(t) ? girdi : null) : (t === this.kullanici ? girdi : null);
+    }
 
     /* Oyuncunun dizilişteki temel yeri (+x hücum koordinatında). */
     dizilisYeri(takim, slot) {
@@ -821,7 +870,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
         if (s && s.takim === t && !s.kaleci && this.kontrol[t] !== s) this.kontrolSec(t, s);
         if (!this.kontrol[t] || !this.kontrol[t].sahada) this.kontrolSec(t, this.enYakin(t, this.top.x, this.top.z, true));
       }
-      if (this.kullanici != null && girdi) this._insanGirdi(this.kullanici, girdi, dt);
+      for (let t = 0; t < 2; t++) { if (!this.insan(t)) continue; const g = this._girdiAl(girdi, t); if (g) this._insanGirdi(t, g, dt); }
 
       this.karar -= dt;
       const kararVar = this.karar <= 0;
@@ -855,7 +904,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
 
     _hizSiniri(p, kosu) {
       const yorgun = 0.78 + 0.22 * (p.kondisyon / 100);
-      const yz = p.takim === this.kullanici ? 1 : this.zorluk.hiz;
+      const yz = this.insan(p.takim) ? 1 : this.zorluk.hiz;
       const yuru = (5.6 + (p.veri.hiz / 99) * 2.4) * yorgun * yz;
       return kosu ? yuru * 1.34 : yuru;
     }
@@ -992,16 +1041,19 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
         tx = p.x + y.x * mesafe; tz = p.z + y.z * mesafe;
       }
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz) || 1;
-      const hata = (1 - p.veri.pas / 115) * (this.r() - 0.5) * 2.0 * (p.takim === this.kullanici ? 1 : (1.4 - this.zorluk.isabet));
+      const hata = (1 - p.veri.pas / 115) * (this.r() - 0.5) * 2.0 * (this.insan(p.takim) ? 1 : (1.4 - this.zorluk.isabet));
       /* Yer pası: varışta ~8 m/sn kalacak hız (v0² = v1² + 2·a·d, a≈4.5). */
       const hiz = tur === 'orta' ? kis(d * 0.68, 14, 25) : kis(Math.sqrt(64 + 9 * d), 10, 25);
       const vy = tur === 'orta' ? kis(d * 0.24, 6.5, 11.5) : (tur === 'ara' ? 1.6 : 0.45);
       const nx = dx / d, nz = dz / d;
       this.vur(p, nx * hiz - nz * hata, vy, nz * hiz + nx * hata, tur === 'orta' ? Math.sign(-nz || 1) * 1.2 : 0, 'pas');
+      /* Spiker için: pasın türü ve kime atıldığı ("Kaya... Yılmaz..."). */
+      const po = this.olaylar[this.olaylar.length - 1];
+      if (po && po.tur === 'pas') { po.pasTur = tur; po.alici = en ? en.veri.ad : null; }
       this.istat.pas[p.takim]++;
       this.top.pasTur = tur;
       this.top.alici = en || null;
-      if (en && this.kullanici === p.takim && !en.kaleci) this.kontrolSec(p.takim, en);
+      if (en && this.insan(p.takim) && !en.kaleci) this.kontrolSec(p.takim, en);
       return en;
     }
 
@@ -1197,7 +1249,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       this.duranTop = { tur, takim, x: bx, z: bz, vuran, bekle: tur === 'penalti' ? 1.6 : 1.1, ofsaytYok, sure: 0 };
       this.durum = 'duranTop';
       this.durumZaman = 0;
-      if (this.kullanici === takim && vuran) this.kontrolSec(takim, vuran);
+      if (this.insan(takim) && vuran) this.kontrolSec(takim, vuran);
       else if (vuran) this.kontrolSec(takim, vuran);
       this._duranTopDizil();
       this.olay(tur, { takim, x: bx, z: bz, oyuncu: vuran ? vuran.veri.ad : '', oyuncuId: vuran ? vuran.id : null });
@@ -1295,11 +1347,12 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       if (D.sure < D.bekle) return;
       const v = D.vuran;
       if (!v || !v.sahada) { D.vuran = this.enYakin(D.takim, D.x, D.z, D.tur !== 'aut'); return; }
-      const insan = this.kullanici === D.takim && this.kontrol[D.takim] === v && !v.kaleci;
-      if (insan && girdi) {
+      const insan = this.insan(D.takim) && this.kontrol[D.takim] === v && !v.kaleci;
+      const dg = this._girdiAl(girdi, D.takim);
+      if (insan && dg) {
         /* Kullanıcı: yönünü seçip pas/şut/orta ile oyunu başlatır; 8 sn
            içinde basmazsa kısa pas kendiliğinden atılır. */
-        const g = girdi, on = this.onceki[D.takim];
+        const g = dg, on = this.onceki[D.takim];
         const L = Math.hypot(g.mx || 0, g.mz || 0);
         if (L > 0.15) v.yon = Math.atan2(g.mz, g.mx);
         let basladi = false;
@@ -1402,7 +1455,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
             if (b.sut && b.sut.takim !== p.takim) b.sut = null;
             if (onceki !== p.takim) this.olay('topKazandi', { oyuncu: p.veri.ad, takim: p.takim });
             return;
-          } else if (b.sahip.takim !== p.takim && !p.kaleci && this.r() < dt * (0.7 + (p.veri.sav / 99) * 1.3) * (p.takim === this.kullanici ? 1 : this.zorluk.isabet)) {
+          } else if (b.sahip.takim !== p.takim && !p.kaleci && this.r() < dt * (0.7 + (p.veri.sav / 99) * 1.3) * (this.insan(p.takim) ? 1 : this.zorluk.isabet)) {
             /* Omuz omuza mücadeleyle top kapma. */
             b.sahip.sersem = 0.3;
             const eski = b.sahip;
@@ -1567,7 +1620,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       const st = STILLER[T.stil] || STILLER.dengeli;
       const b = this.top;
       if (b.sahip && b.sahip.takim === takim) return [];
-      const L = this.sahadakiler(takim).filter(p => !p.kaleci && !(this.kullanici === takim && this.kontrol[takim] === p));
+      const L = this.sahadakiler(takim).filter(p => !p.kaleci && !(this.insan(takim) && this.kontrol[takim] === p));
       L.sort((a, c) => uzak(a.x, a.z, b.x, b.z) - uzak(c.x, c.z, b.x, b.z));
       return L.slice(0, b.sahip ? st.presSayisi : 1);
     }
@@ -1660,7 +1713,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       let tx = rx * d, tz = rz * d;
 
       /* 3) Baskı: en yakın(lar) topa/top sahibine koşar. */
-      const presMesafe = st.pres * (t === this.kullanici ? 1 : this.zorluk.presMesafe) + 14;
+      const presMesafe = st.pres * (this.insan(t) ? 1 : this.zorluk.presMesafe) + 14;
       let kos = false;
       /* Pasın alıcısı topa koşar (topun duracağı yere doğru). */
       if (!sadeceYer && !b.sahip && b.alici === p) {
@@ -1669,7 +1722,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       } else if (!sadeceYer && presci && (uzak(p.x, p.z, b.x, b.z) < presMesafe || !b.sahip)) {
         tx = b.x; tz = b.z; kos = true;
         if (kararVar && b.sahip && b.sahip.takim !== t && uzak(p.x, p.z, b.x, b.z) < 2.3 && p.mudahaleBekle <= 0) {
-          const isabet = t === this.kullanici ? 0.6 : this.zorluk.isabet;
+          const isabet = this.insan(t) ? 0.6 : this.zorluk.isabet;
           if (this.r() < isabet * 0.3) {
             p.yon = Math.atan2(b.z - p.z, b.x - p.x);
             this.mudahaleEt(p, this.r() < 0.18 * st.sertlik);
@@ -1704,7 +1757,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
         }
         return;
       }
-      const beceri = (k.takim === this.kullanici ? 0.9 : this.zorluk.kaleci) * (0.7 + k.veri.kal / 330);
+      const beceri = (this.insan(k.takim) ? 0.9 : this.zorluk.kaleci) * (0.7 + k.veri.kal / 330);
       let tz = kis(b.z * 0.34, -KALE_EN * 0.44, KALE_EN * 0.44);
       const topUzak = uzak(kaleX, 0, b.x, b.z);
       /* Kaleye gelen şut: topun kale çizgisini keseceği noktaya kaydır. */
@@ -1779,7 +1832,7 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       }
       /* Rakip YZ: 60' ve 75' civarında yorgun oyuncuyu değiştirir. */
       for (let t = 0; t < 2; t++) {
-        if (t === this.kullanici) continue;
+        if (this.insan(t)) continue;
         const T = this.takimlar[t];
         const dk = this.dakika();
         const plan = T.degisiklik === 0 ? 58 : T.degisiklik === 1 ? 70 : T.degisiklik === 2 ? 80 : 999;
@@ -1851,8 +1904,125 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
     }
   }
 
+  /* ============================================================ AĞ
+     ÇEVRİMİÇİ MAÇ: motor SUNUCUDA koşar (server.js → futbol), istemci aynı
+     ayarlarla bir Mac kurar ama adım atmaz; sunucunun ~20 Hz "kare"lerini
+     uygular ve arayı yumuşatır. Kadro ve kimlikler ayarlardan aynen
+     türediği için yalnız değişen değerler gönderilir. */
+  const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+  function idler(mac) {
+    if (!mac._idler) {
+      mac._idler = mac.takimlar[0].kadro.map(v => v.id).concat(mac.takimlar[1].kadro.map(v => v.id));
+      mac._idIdx = new Map(mac._idler.map((id, i) => [id, i]));
+    }
+    return mac._idler;
+  }
+  const AG = {
+    kurulum(mac) {
+      const a = mac.ayar;
+      return { ev: a.ev, dep: a.dep, sureSn: a.sureSn, zorluk: a.zorluk, tohum: a.tohum, evForma: a.evForma || null, depForma: a.depForma || null,
+        evDizilis: mac.takimlar[0].dizilis === 'ozel' ? null : mac.takimlar[0].dizilis, depDizilis: mac.takimlar[1].dizilis === 'ozel' ? null : mac.takimlar[1].dizilis,
+        evStil: mac.takimlar[0].stil, depStil: mac.takimlar[1].stil };
+    },
+    /* İstemci tarafı: sunucuyla AYNI kadroyu kuran, adım atmayan maç. */
+    istemciMaci(kurulum, koltuk) {
+      const m = new Mac(Object.assign({}, kurulum, { kullaniciTakim: koltuk, insanTakimlar: [0, 1] }));
+      m.istemci = true;
+      return m;
+    },
+    kare(mac, olaylar) {
+      idler(mac);
+      const ix = p => (p ? mac._idIdx.get(p.id) : -1);
+      const b = mac.top, D = mac.duranTop, h = mac.hakem;
+      return {
+        d: mac.durum, dv: mac.devre, s: r1(mac.sure), sk: mac.skor.slice(), dz: r1(mac.durumZaman),
+        top: [r2(b.x), r2(b.y), r2(b.z), r1(b.vx), r1(b.vy), r1(b.vz), ix(b.sahip), b.sonTakim],
+        p: mac.oyuncular.filter(p => p.sahada || p.kirmizi).map(p => [ix(p), r2(p.x), r2(p.z), r2(p.yon), r1(p.vx), r1(p.vz),
+          r2(Math.max(0, p.vurus)), r2(Math.max(0, p.mudahale)), r2(Math.max(0, p.dalis)), p.dalisYon || 0, r1(Math.max(0, p.sersem)), r1(Math.max(0, p.kutla)),
+          Math.round(p.kondisyon), p.slot, (p.kaleci ? 1 : 0) | (p.sahada ? 2 : 0) | (p.kirmizi ? 4 : 0), p.sari, p.uyari]),
+        h: [r1(h.x), r1(h.z), r2(h.yon || 0), h.kartGoster > 0 ? 1 : 0, h.kartRenk === 'kirmizi' ? 1 : 0],
+        yh: mac.yanHakem.map(y => [r1(y.x), r1(y.z), y.bayrak > 0 ? 1 : 0]),
+        k: [ix(mac.kontrol[0]), ix(mac.kontrol[1])], g: [r2(mac.sutGucu[0]), r2(mac.sutGucu[1])],
+        dt: D ? { t: D.tur, k: D.takim, x: r1(D.x), z: r1(D.z), v: ix(D.vuran), s: r1(D.sure || 0), b: D.bekle } : null,
+        tk: mac.takimlar.map(T => ({ d: T.dizilis, oz: T.ozelDizilis, st: T.stil, dg: T.degisiklik, y: T.yedek.slice(), bk: T.bekleyenDegisiklik.length })),
+        ist: mac.istat,
+        ag: (() => { const x = mac.agSalla || null; mac.agSalla = null; return x; })(),
+        ol: olaylar || []
+      };
+    },
+    /* İstemci: kareyi uygula. Konumlar HEDEF olarak yazılır; yumusat()
+       ekranda arayı doldurur (ilk karede doğrudan atlar). */
+    uygula(mac, k) {
+      idler(mac);
+      const tum = mac.takimlar[0].kadro.concat(mac.takimlar[1].kadro);
+      const ilk = !mac._kareSay;
+      mac._kareSay = (mac._kareSay || 0) + 1;
+      mac._kareZaman = 0;
+      mac.durum = k.d; mac.devre = k.dv; mac.sure = k.s; mac.skor = k.sk; mac.durumZaman = k.dz;
+      const gorulen = new Set();
+      for (const a of k.p) {
+        const veri = tum[a[0]]; if (!veri) continue;
+        const takim = a[0] < mac.takimlar[0].kadro.length ? 0 : 1;
+        let p = mac.oyuncular.find(o => o.id === veri.id);
+        if (!p) { p = mac._oyuncuOlustur(takim, veri, a[13]); p.x = a[1]; p.z = a[2]; mac.oyuncular.push(p); }
+        gorulen.add(p);
+        if (ilk || Math.hypot(a[1] - p.x, a[2] - p.z) > 8) { p.x = a[1]; p.z = a[2]; }
+        p.hx = a[1]; p.hz = a[2]; p.yonH = a[3]; p.vx = a[4]; p.vz = a[5];
+        p.vurus = a[6]; p.mudahale = a[7]; p.dalis = a[8]; p.dalisYon = a[9]; p.sersem = a[10]; p.kutla = a[11];
+        p.kondisyon = a[12]; p.slot = a[13]; p.kaleci = !!(a[14] & 1); p.sahada = !!(a[14] & 2); p.kirmizi = !!(a[14] & 4); p.sari = a[15]; p.uyari = a[16];
+        if (ilk) p.yon = a[3];
+      }
+      for (const p of mac.oyuncular) if (!gorulen.has(p)) p.sahada = false;
+      const t = k.top, b = mac.top;
+      if (ilk || Math.hypot(t[0] - b.x, t[2] - b.z) > 6) { b.x = t[0]; b.y = t[1]; b.z = t[2]; }
+      b.hx = t[0]; b.hy = t[1]; b.hz = t[2]; b.vx = t[3]; b.vy = t[4]; b.vz = t[5];
+      b.sahip = t[6] >= 0 ? mac.oyuncular.find(o => o.id === tum[t[6]].id) || null : null; b.sonTakim = t[7];
+      const h = mac.hakem; h.hx = k.h[0]; h.hz = k.h[1]; h.yon = k.h[2]; h.kartGoster = k.h[3] ? 1 : 0; h.kartRenk = k.h[4] ? 'kirmizi' : 'sari';
+      if (ilk) { h.x = h.hx; h.z = h.hz; }
+      k.yh.forEach((y, i) => { const o = mac.yanHakem[i]; o.hx = y[0]; o.z = y[1]; o.bayrak = y[2] ? 1 : 0; if (ilk) o.x = y[0]; });
+      const bul = i => (i >= 0 && tum[i] ? mac.oyuncular.find(o => o.id === tum[i].id) || null : null);
+      mac.kontrol = [bul(k.k[0]), bul(k.k[1])]; mac.sutGucu = k.g.slice();
+      mac.duranTop = k.dt ? { tur: k.dt.t, takim: k.dt.k, x: k.dt.x, z: k.dt.z, vuran: bul(k.dt.v), sure: k.dt.s, bekle: k.dt.b } : null;
+      k.tk.forEach((x, i) => { const T = mac.takimlar[i]; T.dizilis = x.d; T.ozelDizilis = x.oz; T.stil = x.st; T.degisiklik = x.dg; T.yedek = x.y; T.bekleyenDegisiklik = new Array(x.bk).fill({}); });
+      mac.istat = k.ist;
+      if (k.ag) mac.agSalla = k.ag;
+      for (const o of k.ol) mac.olaylar.push(o);
+    },
+    /* İstemci: iki kare arası yumuşatma (hedefe doğru + hızla öngörü). */
+    yumusat(mac, dt) {
+      mac._kareZaman = (mac._kareZaman || 0) + dt;
+      const on = Math.min(mac._kareZaman, 0.12);
+      const k = Math.min(1, dt * 14);
+      for (const p of mac.oyuncular) {
+        if (p.hx == null) continue;
+        p.x += (p.hx + p.vx * on - p.x) * k; p.z += (p.hz + p.vz * on - p.z) * k;
+        if (p.yonH != null) p.yon += aciFark(p.yonH, p.yon) * Math.min(1, dt * 12);
+      }
+      const b = mac.top;
+      if (b.hx != null) {
+        b.x += (b.hx + b.vx * on - b.x) * Math.min(1, dt * 18); b.z += (b.hz + b.vz * on - b.z) * Math.min(1, dt * 18);
+        b.y += (Math.max(TOP_R, b.hy + b.vy * on) - b.y) * Math.min(1, dt * 18);
+      }
+      const h = mac.hakem; if (h.hx != null) { h.x += (h.hx - h.x) * k; h.z += (h.hz - h.z) * k; }
+      for (const y of mac.yanHakem) if (y.hx != null) y.x += (y.hx - y.x) * k;
+    },
+    /* Girdi paketi: düğmeler tek sayıya (bit) sıkıştırılır. */
+    girdiPaketle(g) {
+      const B = ['pas', 'sut', 'ara', 'orta', 'kos', 'degistir', 'mudahale', 'falso'];
+      let b = 0; B.forEach((k, i) => { if (g[k]) b |= (1 << i); });
+      return { x: r2(kis(g.mx || 0, -1, 1)), z: r2(kis(g.mz || 0, -1, 1)), b };
+    },
+    girdiAc(p) {
+      const B = ['pas', 'sut', 'ara', 'orta', 'kos', 'degistir', 'mudahale', 'falso'];
+      const g = { mx: kis(Number(p && p.x) || 0, -1, 1), mz: kis(Number(p && p.z) || 0, -1, 1) };
+      const b = Number(p && p.b) | 0;
+      B.forEach((k, i) => { g[k] = !!(b & (1 << i)); });
+      return g;
+    }
+  };
+
   const M = {
-    Mac, KULUPLER, DIZILISLER, DIZILIS_ADLARI, STILLER, STIL_ADLARI, ZORLUK, kadroUret, mevkiSinifi,
+    Mac, AG, KULUPLER, DIZILISLER, DIZILIS_ADLARI, STILLER, STIL_ADLARI, ZORLUK, kadroUret, mevkiSinifi,
     SABIT: { SAHA_BOY, SAHA_EN, YB, YE, KALE_EN, KALE_YUK, KALE_DER, CEZA_BOY, CEZA_EN, PENALTI_NOKTA, TOP_R, DEGISIKLIK_HAKKI },
     yardim: { kis, ara, uzak, aciFark, rastgeleUret }
   };
@@ -1873,6 +2043,16 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
  *
  * Öncelik: gol, kırmızı kart, penaltı gibi anlar o an konuşulanı keser;
  * sıradan anlar en çok 2.4 sn'de bir konuşulur (spiker susmadan konuşmasın).
+ *
+ * CANLI ANLATIM (kullanıcı raporu 28.11: "ses spiker aktif olarak konuşmuyor,
+ * pozisyonlara göre otomatik gaz verici spikerlik yapsın, aktif ve canlı
+ * olsun"). Eskiden spiker YALNIZ olaylarda (gol, faul, şut…) konuşuyordu; açık
+ * oyunda dakikalarca susuyordu. Artık Spiker.canli(mac) her karede oyunu
+ * izler ve spiker bir cümleyi bitirir bitirmez pozisyona göre yenisini söyler:
+ * kim topla buluştu, paslaşma zinciri ("Kaya... Yılmaz..."), kanat akını,
+ * kontra atak, ceza sahasına giriş, karambol, uzun top; sakin anlarda dakika
+ * ve skor. Tempo ve ses tonu HEYECANLA yükselir: top kaleye yaklaştıkça
+ * cümleler sıklaşır, konuşma hızlanır ve ses incelir (gol anında en üstte).
  * ========================================================================= */
 (function (kok) {
   'use strict';
@@ -1954,9 +2134,66 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
     }
   };
 
+  /* CANLI ANLATIM cümleleri. {o} topu tutan, {a} pası veren, {t} topa sahip
+     takım, {r} rakip, {dk} dakika, {s} skor, {y} topa sahip olma yüzdesi.
+     Adların SONUNA ek bitiştirilmez (Türkçede "Kaya'dan / Yılmaz'a" ünlü
+     uyumu gerektirir) — canlı yayın üslubu: "Kaya... Yılmaz... ve şut!" */
+  const CANLI = {
+    tr: {
+      pas: ['{a}... {o}...', '{a} pasını verdi, topla buluşan {o}.', 'Paslaşma sürüyor: {a}, {o}.', '{a} ile {o} paslaşıyor.', 'Güzel pas {a}, kontrol {o}.'],
+      uzunPas: ['Uzun pas {a}, {o} yakaladı!', '{a} uzun oynadı, {o} topla buluştu!', 'Harika bir uzun top! {o} kontrol etti!'],
+      kapti: ['{o} topu kaptı, şimdi {t} hücumda!', 'Top el değiştirdi, {o} kazandı!', 'Araya giren {o}! Top {t} oyuncularında.'],
+      kontra: ['Kontra atak! {t} hızlı çıkıyor!', 'Hızlı hücum! {o} önünde koca bir boşluk var!', 'Kontrada {t}! {o} sürüyor, sürüyor!', '{t} rakibini yakaladı, kontra!'],
+      ceza: ['{o} ceza sahasında! Tehlike!', 'Ceza sahası içinde {o}! Vurabilir!', '{o} kaleye çok yakın! Şut gelebilir!', 'Pozisyon! {o} ceza sahasında, dikkat!'],
+      tehlike: ['{t} rakip kaleye yaklaşıyor!', '{o} ceza sahasına yaklaşıyor!', '{o} tehlikeli bölgede!', '{t} kapıya dayandı!', '{o} ileri çıkıyor, kale çizgisine bakıyor!'],
+      kanat: ['{o} kanattan ilerliyor!', '{o} çizgiye iniyor!', '{o} kanatta hızlandı, orta açabilir!', 'Kanatta {o}, içeride arkadaşları bekliyor.'],
+      surus: ['{o} topu sürüyor, hızlanıyor!', '{o} hızla ileri!', '{o} topla koşuyor, önü açık!', 'Hızlı adam {o}, depara kalktı!'],
+      geride: ['{t} geriden oyun kuruyor.', '{o} geride topla, sakin.', '{t} topu kendi yarı alanında çeviriyor.', '{o} ileriye bakıyor, pas arıyor.'],
+      orta: ['Top {t} oyuncularında, orta sahada.', '{o} topla, oyunu yönlendiriyor.', '{o} kontrol ediyor, sağına soluna bakıyor.', '{t} sabırla oyunu kuruyor.', 'Orta sahada {o}, pas seçeneği arıyor.'],
+      uzunTop: ['Uzun top!', 'Havadan bir top, kim alacak?', 'Uzun vuruş, top havada!'],
+      karambol: ['Ceza sahasında karambol!', 'Top ceza sahası içinde sahipsiz! Tehlike!', 'Karambol! Top bir türlü uzaklaştırılamıyor!'],
+      serbest: ['Top boşta!', 'Sahipsiz top, kim kazanacak?', 'Top ortada kaldı!'],
+      dakika: ['{dk}. dakika, skor {s}.', 'Maçın {dk}. dakikasındayız, durum {s}.', '{dk}. dakikada skor {s}.'],
+      sahiplik: ['Topa sahip olmada {t} önde: yüzde {y}.', '{t} oyunun kontrolünü elinde tutuyor, yüzde {y} topla oynuyor.'],
+      duran_frikik: ['{o} topun başında, frikiği kullanacak.', 'Frikik için {o} hazırlanıyor.', '{t} serbest vuruşta, top {o} önünde.'],
+      duran_frikikYakin: ['{o} topun başında... Bu mesafeden doğrudan kaleyi deneyebilir!', 'Baraj kuruldu, {o} kaleye bakıyor... Tehlikeli bir frikik!', 'Herkes nefesini tuttu, {o} topun başında!'],
+      duran_korner: ['{o} korner için topun başında.', 'Korner atışı, ceza sahasında itiş kakış var.', '{t} kornerde, {o} ortayı yapacak.'],
+      duran_tac: ['{o} taç atışını kullanacak.', 'Taç atışı {t} lehine, top {o} elinde.'],
+      duran_aut: ['Kaleci {o} topu oyuna sokacak.', 'Kale vuruşu, {o} topun başında.'],
+      duran_penalti: ['{o} penaltı noktasında... Kaleciyle karşı karşıya!', 'Tüm stat ayakta! {o} penaltıyı kullanacak!', 'Büyük an! {o} topu beyaz noktaya koydu!'],
+      duran_baslama: ['{t} santrayı yapacak.', 'Oyun santrayla yeniden başlıyor.']
+    },
+    en: {
+      pas: ['{a}... {o}...', '{a} plays it to {o}.', '{a} finds {o}.', 'Nice ball from {a}, {o} takes it.', '{a} and {o} exchanging passes.'],
+      uzunPas: ['Long ball from {a}, {o} collects!', '{a} goes long, {o} brings it down!', 'Superb long pass, {o} has it!'],
+      kapti: ['{o} wins it, {t} on the attack now!', 'Turnover! {o} comes away with it!', '{o} steps in and takes it!'],
+      kontra: ['Counter-attack! {t} break at pace!', 'They are away! {o} has acres of space!', '{t} on the break, {o} driving forward!', 'Here comes the counter!'],
+      ceza: ['{o} is in the box! Danger!', '{o} inside the area, can he shoot?', '{o} right in front of goal!', 'Big chance! {o} in the box!'],
+      tehlike: ['{t} pushing forward!', '{o} approaching the box!', '{o} in a dangerous position!', '{t} knocking on the door!'],
+      kanat: ['{o} down the flank!', '{o} goes to the byline!', '{o} flying down the wing, a cross coming?', '{o} out wide, bodies in the middle.'],
+      surus: ['{o} drives forward!', '{o} picks up speed!', '{o} running at the defence!', '{o} accelerates away!'],
+      geride: ['{t} building from the back.', '{o} on the ball, no hurry.', '{t} keep it in their own half.', '{o} looking for a forward pass.'],
+      orta: ['{t} in possession in midfield.', '{o} on the ball, dictating play.', '{o} has a look around.', '{t} probing patiently.', '{o} in the middle of the park.'],
+      uzunTop: ['Long ball!', 'Up in the air, who wins it?', 'A long one, the ball is in the air!'],
+      karambol: ['Scramble in the box!', 'Loose ball in the area! Danger!', 'Chaos in the box, nobody can clear it!'],
+      serbest: ['Loose ball!', 'Fifty-fifty, who gets there?', 'The ball is up for grabs!'],
+      dakika: ['{dk} minutes played, it is {s}.', 'We are into minute {dk}, {s}.', 'Minute {dk}, the score: {s}.'],
+      sahiplik: ['{t} have had {y} percent of the ball.', '{t} dominating possession, {y} percent.'],
+      duran_frikik: ['{o} stands over the free kick.', '{o} gets ready to take the free kick.', 'Free kick for {t}, {o} on the ball.'],
+      duran_frikikYakin: ['{o} over the ball... he could go for goal from here!', 'The wall is set, {o} eyes up the target!', 'Everyone holds their breath, {o} over this one!'],
+      duran_korner: ['{o} goes over to take the corner.', 'Corner kick, plenty of bodies in the box.', '{t} with a corner, {o} to deliver.'],
+      duran_tac: ['{o} takes the throw.', 'Throw-in for {t}, {o} with it.'],
+      duran_aut: ['{o} to restart with a goal kick.', 'Goal kick, {o} over the ball.'],
+      duran_penalti: ['{o} steps up... one on one with the keeper!', 'The whole stadium on its feet, {o} to take it!', 'Huge moment! {o} places the ball on the spot!'],
+      duran_baslama: ['{t} to kick off.', 'We restart with the kick-off.']
+    }
+  };
+  /* Olay türünün heyecanı (0..1): konuşma hızı ve ses tonu buna göre. */
+  const HEYECAN = { gol: 1, penalti: 0.95, kirmizi: 0.9, direk: 0.9, kurtaris: 0.85, kacirdi: 0.75, sut: 0.75, bitis: 0.8, devre: 0.5, hakemHatasi: 0.7, hakemGormedi: 0.7, sari: 0.6, ofsayt: 0.45, faul: 0.45, frikik: 0.45, korner: 0.45 };
+
   const ONCELIK = { gol: 3, kirmizi: 3, penalti: 3, bitis: 3, devre: 2, sari: 2, kurtaris: 2, direk: 2, kacirdi: 2, hakemHatasi: 2, hakemGormedi: 2, ofsayt: 1, faul: 1 };
   /* Sıradan olaylarda her seferinde konuşmasın. */
-  const SEYREK = { sut: 0.7, topKapti: 0.25, frikik: 0.6, korner: 0.7, tac: 0.15, aut: 0.25, faul: 0.8, ofsayt: 0.9 };
+  const SEYREK = { topKapti: 0.25, frikik: 0.6, korner: 0.7, tac: 0.15, aut: 0.25, faul: 0.8, ofsayt: 0.9 };
 
   function sec(liste, r) { return liste[Math.floor((r != null ? r : Math.random()) * liste.length) % liste.length]; }
   function doldur(s, d) { return s.replace(/\{(\w+)\}/g, (_, k) => (d[k] != null ? d[k] : '')); }
@@ -1990,26 +2227,60 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
     return doldur(sec(liste, b.r), d);
   }
 
-  /* Konuşma kuyruğu. konusucu: { konus(metin, dil, kes) , iptal() }
-     — tarayıcıda speechSynthesis; testlerde sahte. */
+  /* Konuşma kuyruğu. konusucu: { konus(metin, dil, secenek), iptal(), mesgul()? }
+     secenek: { kes, oncelik, heyecan } — tarayıcıda speechSynthesis; testlerde sahte.
+     mesgul() yoksa (sahte konuşucu) eski kural geçerli: sıradan anlar en çok
+     2.4 sn'de bir sesli okunur. */
+  function kis(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function soyad(ad) { const s = String(ad || '').trim().split(/\s+/); return s[s.length - 1] || ''; }
+
   class Spiker {
     constructor(ayar) {
       const a = ayar || {};
       this.dil = a.dil || 'tr';             // 'tr' | 'en' | 'kapali'
       this.sesAcik = a.ses !== false;
       this.yaz = a.yaz || function () {};
-      this.konusucu = a.konusucu || tarayiciKonusucu();
+      this.konusucu = a.konusucu !== undefined ? a.konusucu : tarayiciKonusucu();
       this.baglam = a.baglam || {};
       this.sonKonusma = -1e9;
+      this.sonOlay = -1e9;
       this.saat = a.saat || (() => Date.now() / 1000);
       this.rnd = a.rnd || Math.random;
+      this.canliAcik = a.canli !== false;
+      this._c = null;
     }
     dilAyarla(dil) { this.dil = dil; if (dil === 'kapali' && this.konusucu) this.konusucu.iptal(); }
+    _sesli() {
+      if (this.dil === 'kapali' || !this.sesAcik || !this.konusucu) return false;
+      if (typeof this.konusucu.kullanilabilir === 'function' && !this.konusucu.kullanilabilir(this.dil)) return false;
+      try { if (typeof window !== 'undefined' && window.__gvSesKapali && window.__gvSesKapali()) return false; } catch (_) {}
+      return true;
+    }
+    _mesgul() { return !!(this.konusucu && typeof this.konusucu.mesgul === 'function' && this.konusucu.mesgul()); }
+    /* Bir cümleyi sese ver. oncelik 3 → o an konuşulanı keser; 2 → konuşma
+       bitince sıradaki olur; 0–1 → spiker boşsa söylenir, değilse düşer. */
+    _soyle(s, oncelik, heyecan) {
+      if (!this._sesli()) return false;
+      const t = this.saat();
+      const k = this.konusucu;
+      const sec = { kes: oncelik >= 3, oncelik, heyecan: heyecan == null ? 0.3 : heyecan };
+      if (typeof k.mesgul !== 'function') {
+        if (oncelik >= 3 || t - this.sonKonusma > (oncelik >= 2 ? 1.2 : 2.4)) { k.konus(s, this.dil, sec); this.sonKonusma = t; return true; }
+        return false;
+      }
+      if (oncelik >= 3 || !k.mesgul() || oncelik >= 2) {
+        const ok = k.konus(s, this.dil, sec);
+        if (ok !== false) this.sonKonusma = t;
+        return ok !== false;
+      }
+      return false;
+    }
     olay(o) {
+      const t = this.saat();
       if (this.dil === 'kapali') {
         /* Yazı yine görünür (Türkçe) — yalnız ses kapalı. */
         const s = metin(o, 'tr', Object.assign({ r: this.rnd() }, this.baglam));
-        if (s) this.yaz(s, o);
+        if (s) { this.yaz(s, o); this.sonOlay = t; }
         return s;
       }
       const seyrek = SEYREK[o.tur];
@@ -2017,16 +2288,159 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
       const s = metin(o, this.dil, Object.assign({ r: this.rnd() }, this.baglam));
       if (!s) return null;
       this.yaz(s, o);
-      const on = ONCELIK[o.tur] || 0;
-      const t = this.saat();
-      if (!this.sesAcik || !this.konusucu) return s;
-      if (on >= 3) { this.konusucu.konus(s, this.dil, true); this.sonKonusma = t; }
-      else if (t - this.sonKonusma > (on >= 2 ? 1.2 : 2.4)) { this.konusucu.konus(s, this.dil, false); this.sonKonusma = t; }
+      this.sonOlay = t;
+      if (this._c) { this._c.sonSoz = t; if (o.tur === 'topKapti') this._c.kaptiSoylendi = t; }
+      this._soyle(s, ONCELIK[o.tur] || 0, HEYECAN[o.tur]);
       return s;
+    }
+
+    /* CANLI ANLATIM: her karede çağrılır. Spiker boşaldığında (ya da ses
+       kapalıyken belli aralıklarla yazıya) pozisyona uygun bir cümle söyler.
+       mac: motor Mac (ya da çevrimiçi istemci maçı). Dönüş: söylenen cümle. */
+    canli(mac, dt) {
+      if (!this.canliAcik || !mac || !mac.top) return null;
+      const t = this.saat();
+      const c = this._c || (this._c = { sahip: null, sonBirakan: null, birakmaX: 0, birakmaZ: 0, sahipBas: t, takimSahip: null, degisim: -1e9,
+        sonSoz: t - 1, sonAnahtar: '', sonSahipSoz: null, yeniAlim: false, pasVeren: null, uzun: false, kontra: -1e9, sonDolgu: t, kaptiSoylendi: -1e9, h: 0 });
+      void dt;
+      const b = mac.top;
+      /* Duran top: kim kullanıyor, nereden? (insan oyuncu vuruşu beklerken
+         spiker susmasın.) Aynı duran top için bir kez; uzarsa dolgu. */
+      if (mac.durum === 'duranTop' || mac.durum === 'baslama') {
+        c.sahip = null; c.sonBirakan = null;
+        const D = mac.duranTop;
+        if (!D || !D.vuran) return null;
+        const yonD = typeof mac.yon === 'function' ? mac.yon(D.takim) : 1;
+        const yakin = D.tur === 'frikik' && (D.x != null ? D.x * yonD : 0) > 24 && Math.abs(D.z || 0) < 24;
+        let an = 'duran_' + (yakin ? 'frikikYakin' : D.tur);
+        c.h = D.tur === 'penalti' ? 0.95 : (yakin ? 0.7 : 0.25);
+        const imzaD = an + ':' + (D.vuran.id || '');
+        if (imzaD === c.sonAnahtar || !CANLI.tr[an]) {
+          if (!(t - c.sonDolgu > 14 && t - c.sonSoz > 5)) return null;
+          an = (this.rnd() < 0.6 || !mac.istat) ? 'dakika' : 'sahiplik';
+        }
+        return this._canliSoyle(an, D.vuran, c, mac, t, an.indexOf('duran_') === 0 ? imzaD : an + ':' + t);
+      }
+      if (mac.durum !== 'oyun') { c.sahip = null; c.sonBirakan = null; c.h *= 0.9; return null; }
+      const sahip = b.sahip || null;
+      /* Sahiplik değişimi: pas zinciri, top kapma, kontra. */
+      if (sahip !== c.sahip) {
+        if (!sahip && c.sahip) { c.sonBirakan = c.sahip; c.birakmaX = b.x; c.birakmaZ = b.z; c.birakma = t; }
+        if (sahip) {
+          const veren = c.sonBirakan;
+          c.pasVeren = (veren && veren !== sahip && veren.takim === sahip.takim) ? veren : null;
+          c.uzun = !!(c.pasVeren && Math.hypot(b.x - c.birakmaX, b.z - c.birakmaZ) > 26);
+          if (c.takimSahip !== null && c.takimSahip !== sahip.takim) c.degisim = t;
+          c.takimSahip = sahip.takim; c.sahipBas = t; c.yeniAlim = true;
+        }
+        c.sahip = sahip;
+      }
+      /* Top yoldayken (pas, sürtme) anlatım son dokunanın pozisyonuyla
+         sürer: pasların arasında spiker susmasın. */
+      const yolda = !sahip && c.sonBirakan && t - (c.birakma || 0) < 1.6 && (b.y || 0) < 1.6;
+      const p = sahip || (yolda ? c.sonBirakan : null);
+      /* Heyecan: top kaleye ne kadar yakın, ne kadar hızlı? */
+      const yonOf = tk => (typeof mac.yon === 'function' ? mac.yon(tk) : (tk === 0 ? 1 : -1));
+      let h, anahtar = null;
+      const hiz = sahip ? Math.hypot(sahip.vx || 0, sahip.vz || 0) : Math.hypot(b.vx || 0, b.vz || 0);
+      if (p) {
+        const ilerleme = b.x * yonOf(p.takim);          // -52.5 (kendi kalesi) … 52.5 (rakip kale)
+        const ceza = ilerleme > 36 && Math.abs(b.z) < 20;
+        h = Math.pow(kis((ilerleme + 12) / 52, 0, 1), 1.3);
+        if (ceza) h = Math.max(h, 0.88);
+        const kontraVar = t - c.degisim < 5 && ilerleme > -8 && (sahip ? hiz > 5.2 : hiz > 9);
+        if (kontraVar) h = Math.min(1, h + 0.25);
+        if (sahip && c.yeniAlim && c.pasVeren && t - c.sahipBas < 1.6) anahtar = c.uzun ? 'uzunPas' : 'pas';
+        else if (sahip && c.yeniAlim && t - c.degisim < 1.6 && t - c.kaptiSoylendi > 3) anahtar = 'kapti';
+        else if (kontraVar && t - c.kontra > 8) anahtar = 'kontra';
+        else if (ceza) anahtar = 'ceza';
+        else if (ilerleme > 25) anahtar = 'tehlike';
+        else if (Math.abs(b.z) > 21 && ilerleme > -5) anahtar = 'kanat';
+        else if (sahip && hiz > 6.3) anahtar = 'surus';
+        else if (ilerleme < -22) anahtar = 'geride';
+        else anahtar = 'orta';
+      } else {
+        const havada = (b.y || 0) > 1.6 && hiz > 13;
+        const cezada = Math.abs(b.x) > 37 && Math.abs(b.z) < 20;
+        h = cezada ? 0.8 : (havada ? 0.45 : 0.3);
+        if (cezada && hiz < 9) anahtar = 'karambol';
+        else if (havada) anahtar = 'uzunTop';
+        else if (hiz < 3) anahtar = 'serbest';
+      }
+      c.h += (h - c.h) * 0.25;
+      /* Sakin anlarda ara ara dakika / skor / topa sahip olma. */
+      if (c.h < 0.4 && t - c.sonDolgu > 32 && (anahtar === 'orta' || anahtar === 'geride' || !anahtar)) {
+        anahtar = (this.rnd() < 0.6 || !mac.istat) ? 'dakika' : 'sahiplik';
+      }
+      if (!anahtar) return null;
+      const imza = anahtar + ':' + (p ? (p.id || (p.veri && p.veri.ad)) : '');
+      /* Aynı durum (aynı oyuncu, aynı bölge) hemen tekrar anlatılmaz; ama
+         top 4.5 sn aynı ayakta kalırsa spiker yeni bir cümleyle sürdürür. */
+      if (imza === c.sonAnahtar && anahtar !== 'ceza' && anahtar !== 'karambol' && t - c.sonSoz < 4.5) return null;
+      return this._canliSoyle(anahtar, p, c, mac, t, imza);
+    }
+    /* Tempo. Sesliyken spiker cümlesini BİTİRİNCE kısa bir nefes arası
+       verip devam eder: sakin oyunda ~2 sn, ceza sahasında ~0.3 sn.
+       Ses yoksa (yalnız yazı) şerit okunabilsin diye en az 2.2 sn. */
+    _canliSoyle(anahtar, p, c, mac, t, imza) {
+      const sesli = this._sesli() && typeof this.konusucu.mesgul === 'function';
+      if (t - this.sonOlay < 1.1) return null;
+      if (sesli) {
+        const mesgul = this._mesgul();
+        if (mesgul) { c.konusuyor = true; return null; }
+        if (c.konusuyor) { c.konusuyor = false; c.bitis = t; }
+        const nefes = 0.25 + 1.8 * (1 - c.h);
+        if (t - Math.max(c.bitis || -1e9, c.sonSoz) < nefes) return null;
+      } else if (t - c.sonSoz < Math.max(2.2, 3.4 - 2.6 * c.h)) return null;
+      const s = this._canliCumle(anahtar, p, c, mac);
+      if (!s) return null;
+      c.sonSoz = t; c.sonAnahtar = imza; c.yeniAlim = false;
+      if (anahtar === 'kontra') c.kontra = t;
+      if (anahtar === 'kapti') c.kaptiSoylendi = t;
+      if (anahtar === 'dakika' || anahtar === 'sahiplik') c.sonDolgu = t;
+      this.yaz(s, { tur: 'canli', anahtar, heyecan: c.h });
+      this._soyle(s, anahtar === 'ceza' || anahtar === 'kontra' || anahtar === 'duran_penalti' ? 1 : 0, Math.max(0.25, c.h));
+      return s;
+    }
+    _canliCumle(anahtar, p, c, mac) {
+      const dil = this.dil === 'en' ? 'en' : 'tr';
+      const liste = CANLI[dil][anahtar];
+      if (!liste) return null;
+      const b = this.baglam;
+      const ad = tk => (b.takimAdi ? b.takimAdi(tk) : (tk === 0 ? 'Ev sahibi' : 'Konuk'));
+      const tk = p ? p.takim : (c.takimSahip != null ? c.takimSahip : 0);
+      let y = 50, tY = tk;
+      if (anahtar === 'sahiplik' && mac.istat && mac.istat.sahip) {
+        const s0 = mac.istat.sahip[0] || 0, s1 = mac.istat.sahip[1] || 0, top = s0 + s1;
+        if (top <= 0) return null;
+        tY = s0 >= s1 ? 0 : 1; y = Math.round(Math.max(s0, s1) / top * 100);
+      }
+      const sk = mac.skor || [0, 0];
+      const d = {
+        o: p && p.veri ? soyad(p.veri.ad) : '', a: c.pasVeren && c.pasVeren.veri ? soyad(c.pasVeren.veri.ad) : '',
+        t: ad(anahtar === 'sahiplik' ? tY : tk), r: ad(1 - tk), y,
+        dk: typeof mac.dakika === 'function' ? mac.dakika() : '', s: ad(0) + ' ' + sk[0] + ' - ' + sk[1] + ' ' + ad(1)
+      };
+      return doldur(sec(liste, this.rnd()), d);
     }
   }
 
-  /* Tarayıcı konuşma motoru: dile uyan sesi seçer; ses yoksa sessiz kalır. */
+  /* Konuşma metni: BÜYÜK HARFLİ kelimeler ("GOOOL", "DİREK") bazı ses
+     motorlarında harf harf okunuyordu; konuşmada normal yazıma çevrilir. */
+  function konusmaMetni(s, dil) {
+    const loc = dil === 'en' ? 'en' : 'tr';
+    return String(s).replace(/[A-ZÇĞİÖŞÜ]{3,}/g, w => w[0] + w.slice(1).toLocaleLowerCase(loc));
+  }
+
+  /* Tarayıcı konuşma motoru: dile uyan sesi seçer; ses yoksa sessiz kalır.
+     · Tek cümle konuşulur; biterken sıradaki (öncelikli) cümle başlar.
+     · Öncelikli an konuşulanı keser (Chrome'da cancel()+speak() aynı anda
+       yeni cümleyi de yutabildiği için kısa bir aradan sonra konuşulur).
+     · Chrome'un "sessizce takılı kalma" hatasına karşı bekçi: 9 sn biten
+       konuşma gelmezse kilit açılır; duraklamışsa resume() edilir.
+     · Tarayıcılar ilk kullanıcı dokunuşundan önce konuşmaya izin vermez
+       (iframe'de üst sayfadaki tıklama da sayılmaz): kilitAc() ilk dokunuşta
+       boş bir cümleyle izni alır; izin yoksa izinYok() true döner. */
   function tarayiciKonusucu() {
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return null;
     const ss = window.speechSynthesis;
@@ -2034,33 +2448,84 @@ kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;backgr
     const yukle = () => { try { sesler = ss.getVoices() || []; } catch (_) { sesler = []; } };
     yukle();
     if (ss.addEventListener) ss.addEventListener('voiceschanged', yukle);
+    else ss.onvoiceschanged = yukle;
     const sesSec = dil => {
       const kod = dil === 'en' ? 'en' : 'tr';
-      const uygun = sesler.filter(v => String(v.lang || '').toLowerCase().indexOf(kod) === 0);
-      /* Öncelik: İngilizcede İngiliz spiker havası (en-GB), sonra doğal/online sesler. */
-      uygun.sort((a, b) => ((/GB/i.test(b.lang) && kod === 'en') - (/GB/i.test(a.lang) && kod === 'en')) ||
-        ((/natural|online|google/i.test(b.name)) - (/natural|online|google/i.test(a.name))));
+      const uygun = sesler.filter(v => String(v.lang || '').toLowerCase().replace('_', '-').indexOf(kod) === 0);
+      /* Öncelik: doğal/online sesler (Edge "Natural", Google), İngilizcede en-GB. */
+      const puan = v => (/natural|neural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (kod === 'en' && /GB/i.test(v.lang) ? 1 : 0);
+      uygun.sort((a, b) => puan(b) - puan(a));
       return uygun[0] || null;
     };
+    let aktif = null, aktifBas = 0, bekleyen = null, izinYok = false, kilitli = true, kesZaman = null;
+    const dinleyiciler = [];
+    function sesle(metin, dil, s) {
+      const u = new SpeechSynthesisUtterance(konusmaMetni(metin, dil));
+      const v = sesSec(dil);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = dil === 'en' ? 'en-GB' : 'tr-TR';
+      const h = kis(s && s.heyecan != null ? s.heyecan : 0.3, 0, 1);
+      u.rate = kis(0.98 + h * 0.4, 0.9, 1.45);
+      u.pitch = kis(0.95 + h * 0.5, 0.8, 1.6);
+      u.volume = 1;
+      const bitti = e => {
+        if (e && e.error === 'not-allowed') { izinYok = true; dinleyiciler.forEach(f => { try { f('izin'); } catch (_) {} }); }
+        if (aktif !== u) return;
+        aktif = null;
+        if (bekleyen) { const x = bekleyen; bekleyen = null; sesle(x[0], x[1], x[2]); }
+      };
+      u.onend = bitti; u.onerror = bitti;
+      u.onstart = () => { izinYok = false; kilitli = false; };
+      aktif = u; aktifBas = Date.now();
+      try { ss.speak(u); } catch (_) { aktif = null; }
+    }
+    setInterval(() => {
+      try {
+        if (aktif && Date.now() - aktifBas > 9000) { aktif = null; ss.cancel(); }
+        if (ss.paused) ss.resume();
+      } catch (_) {}
+    }, 2500);
     return {
-      konus(metin, dil, kes) {
+      konus(metin, dil, s) {
+        s = (s && typeof s === 'object') ? s : { kes: !!s, oncelik: s ? 3 : 0 };
+        /* Sitenin ses anahtarı kapalıysa spiker de susar (yazı sürer). */
+        try { if (window.__gvSesKapali && window.__gvSesKapali()) return false; } catch (_) {}
+        /* Cihazda bu dilde ses yoksa (liste yüklendiyse) başka dilin sesiyle
+           Türkçe okutmak yerine susulur; yorum yazıyla akar. */
+        if (sesler.length && !sesSec(dil)) return false;
         try {
-          if (kes) ss.cancel();
-          else if (ss.pending) return;              // biri sırada bekliyorsa üst üste yığma
-          const u = new SpeechSynthesisUtterance(metin);
-          const v = sesSec(dil);
-          if (v) u.voice = v;
-          u.lang = dil === 'en' ? 'en-GB' : 'tr-TR';
-          u.rate = kes ? 1.12 : 1.05; u.pitch = kes ? 1.1 : 1.0; u.volume = 1;
-          ss.speak(u);
-        } catch (_) {}
+          if (s.kes) {
+            bekleyen = null; aktif = null; ss.cancel();
+            const tut = Date.now(); aktifBas = tut;
+            aktif = { bekliyor: true };
+            clearTimeout(kesZaman);
+            kesZaman = setTimeout(() => { aktif = null; sesle(metin, dil, s); }, 70);
+            return true;
+          }
+          if (aktif) {
+            if ((s.oncelik || 0) >= 2) { bekleyen = [metin, dil, s]; return true; }
+            return false;
+          }
+          sesle(metin, dil, s);
+          return true;
+        } catch (_) { return false; }
       },
-      iptal() { try { ss.cancel(); } catch (_) {} },
-      sesVarMi(dil) { return !!sesSec(dil); }
+      mesgul() { if (aktif && Date.now() - aktifBas > 9000) aktif = null; return !!aktif; },
+      iptal() { bekleyen = null; aktif = null; try { ss.cancel(); } catch (_) {} },
+      sesVarMi(dil) { return !!sesSec(dil); },
+      /* Ses listesi henüz gelmediyse (bazı tarayıcılarda geç gelir) dene. */
+      kullanilabilir(dil) { return !sesler.length || !!sesSec(dil); },
+      sesAdi(dil) { const v = sesSec(dil); return v ? v.name : ''; },
+      izinYok() { return izinYok; },
+      /* Kullanıcı dokunuşu içinde çağrılmalı (pointerdown/keydown). */
+      kilitAc() {
+        if (!kilitli && !izinYok) return;
+        try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.onstart = () => { kilitli = false; izinYok = false; }; ss.speak(u); kilitli = false; izinYok = false; } catch (_) {}
+      },
+      dinle(f) { dinleyiciler.push(f); }
     };
   }
 
-  const Y = { Spiker, metin, CUMLELER: C, tarayiciKonusucu };
+  const Y = { Spiker, metin, CUMLELER: C, CANLI, tarayiciKonusucu, konusmaMetni };
   if (typeof module !== 'undefined' && module.exports) module.exports = Y;
   else kok.FutbolYorum = Y;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3004,6 +3469,14 @@ const ayar = Object.assign({ takim: 0, rakip: 1, zorluk: 'orta', sure: 300, saat
 const kaydet = () => { try { localStorage.setItem(AYAR_ANAHTAR, JSON.stringify(ayar)); } catch (_) {} };
 const dokunmatik = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 if (dokunmatik) document.body.classList.add('dokunmatik');
+/* ÇEVRİMİÇİ MOD (?online=1): site 2 kişilik masada bu dosyayı açar. Maçı
+   SUNUCU oynatır (motor.js aynı kod); bu sayfa kareleri çizer, girdiyi ve
+   taktik komutlarını üst sayfaya (js/futbol-online.js) yollar. */
+const ONLINE = /[?&]online=1\b/.test(location.search);
+/* Konuşma motoru TEK kez kurulur (her maçta yeniden değil). */
+const konusucu = Y.tarayiciKonusucu ? Y.tarayiciKonusucu() : null;
+/* Tarayıcılar ilk dokunuştan önce konuşmaya izin vermez: ilk dokunuşta kilidi aç. */
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, e => { if (e.isTrusted !== false && konusucu) konusucu.kilitAc(); }, true));
 
 /* -------------------------------------------------------------- SES
    Kalabalık uğultusu, gol coşkusu, "ooh", yuhalama, tezahürat (alkış
@@ -3118,10 +3591,16 @@ const Girdi = {
 
 /* ----------------------------------------------------------- DURUM */
 let sahne = null, mac = null, spiker = null, duraklatildi = true, sonOzet = null;
+/* Kullanıcının takımı: tek kişilikte hep 0 (ev sahibi); çevrimiçinde
+   koltuğu (0 ev / 1 deplasman). İzleyicide 0 (ev sahibi gözünden). */
+const B = () => (mac && mac.kullanici != null ? mac.kullanici : 0);
+const Ag = { seat: null, izleyici: false, adlar: ['Oyuncu 1', 'Oyuncu 2'], faz: null, anahtar: null, tercih: null, hazir: null, secimBitis: 0,
+  bekleyenKare: null, sonGirdi: 0, sonB: -1, sonX: 0, sonZ: 0, latch: 0,
+  gonder(m) { m.src = 'futbol'; try { parent.postMessage(m, '*'); } catch (_) {} } };
 const olaylarKaydi = [];      // gol listesi vb. (özet ekranı)
 
 function ekranGoster(id) {
-  for (const e of ['ekMenu', 'ekKurulum', 'ekOzet']) $(e).classList.toggle('gizli', e !== id);
+  for (const e of ['ekMenu', 'ekKurulum', 'ekOzet', 'ekBag', 'ekSecim']) $(e).classList.toggle('gizli', e !== id);
   $('hud').classList.toggle('gizli', !!id || !mac);
 }
 
@@ -3162,15 +3641,20 @@ document.addEventListener('click', e => {
 
 /* --------------------------------------------------------- MAÇ BAŞLAT */
 function macBaslat() {
+  if (ONLINE) return;
   Ses.baslat();
-  mac = new M.Mac({ ev: ayar.takim, dep: ayar.rakip, zorluk: ayar.zorluk, sureSn: ayar.sure,
-    evDizilis: ayar.dizilis, evStil: ayar.stil, kullaniciTakim: 0 });
-  window.__fb && (window.__fb.mac = mac);
+  macHazirla(new M.Mac({ ev: ayar.takim, dep: ayar.rakip, zorluk: ayar.zorluk, sureSn: ayar.sure,
+    evDizilis: ayar.dizilis, evStil: ayar.stil, kullaniciTakim: 0 }), true);
+}
+/* Ortak maç hazırlığı (tek kişilik ve çevrimiçi): sahne, spiker, skor tabelası. */
+function macHazirla(yeni, basliyor) {
+  mac = yeni;
   olaylarKaydi.length = 0;
   sahne.saatAyarla(ayar.saat);
   sahne.macKur(mac);
   sahne.kamera.mod = ayar.kamera;
-  spiker = new Y.Spiker({ dil: ayar.dil, ses: ayar.spikerSes, yaz: yorumYaz,
+  if (spiker && spiker.konusucu) spiker.konusucu.iptal();
+  spiker = new Y.Spiker({ dil: ayar.dil, ses: ayar.spikerSes, yaz: yorumYaz, konusucu,
     baglam: { takimAdi: t => mac.takimlar[t].kulup.ad, stilAdi: (s, d) => (M.STILLER[s] ? M.STILLER[s][d === 'en' ? 'en' : 'tr'] : s) } });
   const T = mac.takimlar;
   $('skEv').style.background = T[0].forma.forma; $('skEv').style.color = acikRenk(T[0].forma.forma) ? '#111' : '#fff';
@@ -3178,13 +3662,20 @@ function macBaslat() {
   $('skEvAd').textContent = T[0].kulup.kisa; $('skDepAd').textContent = T[1].kulup.kisa;
   ekranGoster(null);
   duraklatildi = false;
-  Ses.duduk(0.5);
-  spiker.olay({ tur: 'baslama', takim: 0 });
-  olayGoster('BAŞLAMA DÜDÜĞÜ · ' + T[0].kulup.kisa + ' – ' + T[1].kulup.kisa, '');
+  if (basliyor) {
+    Ses.duduk(0.5);
+    spiker.olay({ tur: 'baslama', takim: 0 });
+    olayGoster('BAŞLAMA DÜDÜĞÜ · ' + T[0].kulup.kisa + ' – ' + T[1].kulup.kisa, '');
+  }
+  /* Cihazda bu dilde konuşma sesi yoksa söyle (yorum yazıyla akmaya devam eder). */
+  setTimeout(() => {
+    if (!konusucu || !ayar.spikerSes || ayar.dil === 'kapali' || !konusucu.kullanilabilir || konusucu.kullanilabilir(ayar.dil)) return;
+    olayGoster('🔇 Bu cihazda ' + (ayar.dil === 'en' ? 'İngilizce' : 'Türkçe') + ' konuşma sesi yok — yorum yazıyla akıyor', '', 6000);
+  }, 1500);
   if (dokunmatik && innerHeight > innerWidth && !sessionStorage.getItem('fb-dondur')) { $('dondur').style.display = 'flex'; sessionStorage.setItem('fb-dondur', '1'); }
 }
 /* Top bizde mi? (duran topta vuruş bizdeyse de evet) */
-function topBizde() { if (!mac) return false; if (mac.top.sahip) return mac.top.sahip.takim === 0; const D = mac.duranTop; return !!(D && D.takim === 0 && (mac.durum === 'duranTop' || mac.durum === 'baslama')); }
+function topBizde() { if (!mac) return false; const b = B(); if (mac.top.sahip) return mac.top.sahip.takim === b; const D = mac.duranTop; return !!(D && D.takim === b && (mac.durum === 'duranTop' || mac.durum === 'baslama')); }
 function acikRenk(hex) { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 150; }
 
 /* ------------------------------------------------------- OLAY / YORUM */
@@ -3247,12 +3738,15 @@ function hudGuncelle() {
   $('skEvG').textContent = o.skor[0]; $('skDepG').textContent = o.skor[1];
   $('saat').textContent = o.saat; $('devreYazi').textContent = o.devre === 1 ? '1.Y' : '2.Y';
   $('krEv').innerHTML = '<i></i>'.repeat(mac.istat.kirmizi[0]); $('krDep').innerHTML = '<i></i>'.repeat(mac.istat.kirmizi[1]);
-  const p = mac.kontrol[0];
+  const b = B(), p = mac.kontrol[b];
   if (p) {
-    $('kNo').textContent = p.veri.no; $('kAd').textContent = p.veri.ad; $('kMv').textContent = mac.dizilisYeri(0, p.slot).mevki;
-    $('kKon').style.width = p.kondisyon + '%'; $('kGuc').style.width = (mac.sutGucu[0] * 100) + '%';
+    $('kNo').textContent = p.veri.no; $('kAd').textContent = p.veri.ad; $('kMv').textContent = mac.dizilisYeri(b, p.slot).mevki;
+    $('kKon').style.width = p.kondisyon + '%'; $('kGuc').style.width = ((mac.sutGucu[b] || 0) * 100) + '%';
   }
-  const h = $('sutHalka'); if (h) h.setAttribute('stroke-dasharray', (mac.sutGucu[0] * 295) + ' 400');
+  const h = $('sutHalka'); if (h) h.setAttribute('stroke-dasharray', ((mac.sutGucu[b] || 0) * 295) + ' 400');
+  /* Spiker izni istenmişse (tarayıcı dokunuş bekliyor) düğmeyi göster. */
+  const kilit = !!(konusucu && konusucu.izinYok && konusucu.izinYok() && ayar.spikerSes && ayar.dil !== 'kapali');
+  if ($('spkKilit').classList.contains('gizli') === kilit) $('spkKilit').classList.toggle('gizli', !kilit);
   /* Dokunmatik düğme yazıları: topa sahipken hücum, değilken savunma. */
   const bende = topBizde();
   if (dokunmatik && hudGuncelle._bende !== bende) {
@@ -3273,8 +3767,8 @@ function radarCiz() {
   const X = x => 6 + (x + 52.5) / 105 * (w - 12), Z = z => 6 + (z + 34) / 68 * (h - 12);
   for (const p of mac.oyuncular) {
     if (!p.sahada) continue;
-    g.fillStyle = p.takim === 0 ? '#00cec9' : '#feca57';
-    g.beginPath(); g.arc(X(p.x), Z(p.z), p === mac.kontrol[0] ? 6 : 4, 0, 7); g.fill();
+    g.fillStyle = p.takim === B() ? '#00cec9' : '#feca57';
+    g.beginPath(); g.arc(X(p.x), Z(p.z), p === mac.kontrol[B()] && !Ag.izleyici ? 6 : 4, 0, 7); g.fill();
   }
   g.fillStyle = '#fff'; g.beginPath(); g.arc(X(mac.top.x), Z(mac.top.z), 4, 0, 7); g.fill();
 }
@@ -3283,7 +3777,7 @@ function radarCiz() {
 function ipucuGuncelle() {
   const el = $('ipucuSerit');
   const D = mac.duranTop;
-  const benim = (mac.durum === 'baslama' || mac.durum === 'duranTop') && D && D.takim === 0 && D.vuran === mac.kontrol[0] && D.sure > D.bekle;
+  const benim = !Ag.izleyici && (mac.durum === 'baslama' || mac.durum === 'duranTop') && D && D.takim === B() && D.vuran === mac.kontrol[B()] && D.sure > D.bekle;
   if (!benim) { el.classList.add('gizli'); return; }
   const ad = { baslama: 'Başlama vuruşu', frikik: 'Frikik', penalti: 'Penaltı', korner: 'Korner', tac: 'Taç', aut: 'Kale vuruşu' }[D.tur] || 'Duran top';
   const k = dokunmatik ? (D.tur === 'penalti' ? 'yönünü seç, ŞUT\'a basılı tut' : 'yönünü seç: PAS / ORTA / ŞUT')
@@ -3299,22 +3793,22 @@ ustBoyut();
 function isimleriCiz() {
   ug.clearRect(0, 0, innerWidth, innerHeight);
   if (!mac || ayar.isimler === 'kapali') return;
-  const kp = mac.kontrol[0];
+  const bt = B(), kp = Ag.izleyici ? null : mac.kontrol[bt];
   const fs = dokunmatik ? 10 : 11;
   ug.textAlign = 'center'; ug.textBaseline = 'bottom';
   for (const p of mac.oyuncular) {
     if (!p.sahada) continue;
     const ben = p === kp;
-    if (ayar.isimler === 'benim' && p.takim !== 0) continue;
+    if (ayar.isimler === 'benim' && p.takim !== bt) continue;
     const e = sahne.ekranKonumu(p.x, 2.15 * (p.veri.boy || 1), p.z);
     if (!e.gorunur) continue;
     const metin = (ben ? '▼ ' : '') + p.veri.no + ' ' + p.veri.ad;
     ug.font = (ben ? '800 ' : '600 ') + (ben ? fs + 1 : fs) + 'px "Segoe UI",system-ui,sans-serif';
     const w = ug.measureText(metin).width + 10;
-    ug.fillStyle = ben ? 'rgba(0,206,201,.92)' : (p.takim === 0 ? 'rgba(10,10,26,.62)' : 'rgba(40,20,10,.55)');
+    ug.fillStyle = ben ? 'rgba(0,206,201,.92)' : (p.takim === bt ? 'rgba(10,10,26,.62)' : 'rgba(40,20,10,.55)');
     const y = e.y - 2;
     ug.beginPath(); if (ug.roundRect) ug.roundRect(e.x - w / 2, y - fs - 5, w, fs + 5, 5); else ug.rect(e.x - w / 2, y - fs - 5, w, fs + 5); ug.fill();
-    ug.fillStyle = ben ? '#06201f' : (p.takim === 0 ? '#e8e8ff' : '#ffe0b0');
+    ug.fillStyle = ben ? '#06201f' : (p.takim === bt ? '#e8e8ff' : '#ffe0b0');
     ug.fillText(metin, e.x, y - 1);
   }
 }
@@ -3323,12 +3817,14 @@ function isimleriCiz() {
 let panelSekme = 'duraklat';
 function panelAc(sekme) {
   if (!mac && (sekme === 'taktik' || sekme === 'degisiklik' || sekme === 'duraklat')) sekme = 'ayarlar';
+  if (Ag.izleyici && (sekme === 'taktik' || sekme === 'degisiklik')) sekme = 'duraklat';
   panelSekme = sekme;
   $('panel').classList.remove('gizli');
-  if (mac && mac.durum !== 'bitti') duraklatildi = true;
+  /* Çevrimiçi maç DURMAZ (rakip oynamaya devam eder); panel açıkken de sürer. */
+  if (mac && mac.durum !== 'bitti' && !ONLINE) duraklatildi = true;
   document.querySelectorAll('#pbas .sekme').forEach(b => {
     b.classList.toggle('on', b.dataset.sekme === sekme);
-    b.classList.toggle('gizli', !mac && ['duraklat', 'taktik', 'degisiklik'].includes(b.dataset.sekme));
+    b.classList.toggle('gizli', (!mac && ['duraklat', 'taktik', 'degisiklik'].includes(b.dataset.sekme)) || (Ag.izleyici && ['taktik', 'degisiklik'].includes(b.dataset.sekme)));
   });
   panelCiz();
 }
@@ -3338,12 +3834,23 @@ function panelKapat() {
 }
 function panelCiz() {
   const g = $('pgovde');
+  if (panelSekme === 'duraklat' && ONLINE) {
+    const bt = B(), T = mac.takimlar[bt];
+    g.innerHTML = '<div class="baslik"><div class="logo">🌐</div><div><h1 style="font-size:1.5rem">MAÇ <span>SÜRÜYOR</span></h1><p>' +
+      mac.takimlar[0].kulup.ad + ' ' + mac.skor[0] + ' - ' + mac.skor[1] + ' ' + mac.takimlar[1].kulup.ad + ' · ' + mac.saatMetni() + '</p></div></div>' +
+      '<div class="menu-izgara"><button class="menu-kart ana" data-is="panelKapat"><b>▶ Maça Dön</b><small>Çevrimiçi maç duraklatılamaz — rakibin oynamaya devam ediyor</small></button>' +
+      (Ag.izleyici ? '' : '<button class="menu-kart" data-sekme="taktik"><b>📋 Taktik</b><small>Diziliş ve oyun stili</small></button>' +
+      '<button class="menu-kart" data-sekme="degisiklik"><b>🔁 Değişiklik</b><small>Kalan hak: ' + (3 - T.degisiklik - T.bekleyenDegisiklik.length) + '</small></button>') +
+      '<button class="menu-kart" data-sekme="ayarlar"><b>⚙️ Ayarlar</b><small>Spiker, kamera, grafik</small></button></div>' +
+      '<div class="ipucu">Masadan ayrılmak için sitenin "Masadan Ayrıl" düğmesini kullan — ayrılan oyuncu maçı kaybeder.</div>';
+    return;
+  }
   if (panelSekme === 'duraklat') {
     g.innerHTML = '<div class="baslik"><div class="logo">⏸</div><div><h1 style="font-size:1.5rem">OYUN <span>DURDU</span></h1><p>' +
       mac.takimlar[0].kulup.ad + ' ' + mac.skor[0] + ' - ' + mac.skor[1] + ' ' + mac.takimlar[1].kulup.ad + ' · ' + mac.saatMetni() + '</p></div></div>' +
       '<div class="menu-izgara"><button class="menu-kart ana" data-is="panelKapat"><b>▶ Devam Et</b><small>Esc ile de dönebilirsin</small></button>' +
       '<button class="menu-kart" data-sekme="taktik"><b>📋 Taktik</b><small>Diziliş ve oyun stili</small></button>' +
-      '<button class="menu-kart" data-sekme="degisiklik"><b>🔁 Değişiklik</b><small>Kalan hak: ' + (3 - mac.takimlar[0].degisiklik - mac.takimlar[0].bekleyenDegisiklik.length) + '</small></button>' +
+      '<button class="menu-kart" data-sekme="degisiklik"><b>🔁 Değişiklik</b><small>Kalan hak: ' + (3 - mac.takimlar[B()].degisiklik - mac.takimlar[B()].bekleyenDegisiklik.length) + '</small></button>' +
       '<button class="menu-kart" data-is="yeniden"><b>↻ Yeniden Başlat</b><small>Aynı ayarlarla</small></button>' +
       '<button class="menu-kart" data-is="menuDon"><b>🏠 Ana Menü</b><small>Maçı bırak</small></button></div>';
   } else if (panelSekme === 'taktik') taktikCiz(g);
@@ -3355,10 +3862,10 @@ function panelCiz() {
 /* Taktik: diziliş, stil ve SÜRÜKLENEBİLİR taktik tahtası (özel diziliş). */
 let taslak = null;
 function taktikCiz(g) {
-  const T = mac.takimlar[0];
-  const dz = T.ozelDizilis || M.DIZILISLER[T.dizilis];
+  const T = mac.takimlar[B()];
+  const dz = T.ozelDizilis || M.DIZILISLER[T.dizilis] || M.DIZILISLER[T.kulup.dizilis];
   taslak = dz.map(s => s.slice());
-  const sahadakiler = mac.sahadakiler(0);
+  const sahadakiler = mac.sahadakiler(B());
   g.innerHTML = '<div class="etiket" style="margin-top:0">Diziliş</div><div class="seg" id="tDiz">' +
     M.DIZILIS_ADLARI.map(d => '<button data-diz="' + d + '" class="' + (T.dizilis === d ? 'on' : '') + '">' + d + '</button>').join('') +
     (T.dizilis === 'ozel' ? '<button class="on">Özel</button>' : '') + '</div>' +
@@ -3393,17 +3900,17 @@ function taktikCiz(g) {
 
 let secCikan = null, secGiren = null;
 function degisiklikCiz(g) {
-  const T = mac.takimlar[0];
+  const bt = B(), T = mac.takimlar[bt];
   const kalan = 3 - T.degisiklik - T.bekleyenDegisiklik.length;
-  const sahada = mac.sahadakiler(0);
-  const yedekler = T.yedek.map(id => T.kadro.find(v => v.id === id));
+  const sahada = mac.sahadakiler(bt);
+  const yedekler = T.yedek.map(id => T.kadro.find(v => v.id === id)).filter(Boolean);
   const bekleyen = new Set(T.bekleyenDegisiklik.flatMap(x => [x.cikanId, x.girenId]));
   const kon = p => '<div class="bar" style="margin:0"><i style="width:' + Math.round(p.kondisyon) + '%;background:' + (p.kondisyon < 45 ? '#ff6b6b' : 'linear-gradient(90deg,#00cec9,#55efc4)') + '"></i></div>';
   g.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Kalan değişiklik hakkı: ' + kalan + ' / 3</b>' +
     (T.bekleyenDegisiklik.length ? '<small style="color:var(--warning)">⏳ ' + T.bekleyenDegisiklik.length + ' değişiklik ilk duran topta yapılacak</small>' : '') + '</div>' +
     '<div class="iki-sutun" style="margin-top:10px"><div><div class="etiket" style="margin-top:0">Sahada — çıkacak oyuncu</div><div class="liste">' +
     sahada.map(p => '<button class="satir' + (secCikan === p.id ? ' on' : '') + (bekleyen.has(p.id) ? ' kapali' : '') + '" data-cikan="' + p.id + '"><span class="n">' + p.veri.no + '</span><span>' + p.veri.ad +
-      (p.sari ? ' 🟨' : '') + '</span><span class="m">' + mac.dizilisYeri(0, p.slot).mevki + '</span>' + kon(p) + '</button>').join('') +
+      (p.sari ? ' 🟨' : '') + '</span><span class="m">' + mac.dizilisYeri(bt, p.slot).mevki + '</span>' + kon(p) + '</button>').join('') +
     '</div></div><div><div class="etiket" style="margin-top:0">Yedekler — girecek oyuncu</div><div class="liste">' +
     yedekler.map(v => '<button class="satir' + (secGiren === v.id ? ' on' : '') + (bekleyen.has(v.id) ? ' kapali' : '') + '" data-giren="' + v.id + '"><span class="n">' + v.no + '</span><span>' + v.ad + '</span><span class="m">' + v.mevki + '</span><span style="font-size:.72rem;color:var(--text2)">Güç ' + Math.round((v.hiz + v.pas + v.sut + v.top + v.sav) / 5) + '</span></button>').join('') +
     (yedekler.length ? '' : '<small style="color:var(--text2)">Yedek kalmadı.</small>') +
@@ -3461,7 +3968,7 @@ function kontrollerCiz(g) {
 /* ------------------------------------------------------------- ÖZET */
 function ozetGoster(son) {
   if (!mac) return;
-  duraklatildi = true;
+  if (!ONLINE) duraklatildi = true;
   const T = mac.takimlar, I = mac.istat;
   $('ozBaslik').textContent = son ? 'MAÇ SONU' : 'DEVRE ARASI';
   $('ozEv').textContent = T[0].kulup.ad; $('ozDep').textContent = T[1].kulup.ad;
@@ -3473,6 +3980,11 @@ function ozetGoster(son) {
     sat(I.ofsayt[0], 'Ofsayt', I.ofsayt[1]) + sat(I.korner[0], 'Korner', I.korner[1]);
   $('ozGol').innerHTML = olaylarKaydi.length ? '⚽ ' + olaylarKaydi.map(g => g.dk + "' " + g.oyuncu + (g.kk ? ' (k.k.)' : '') + ' — ' + T[g.takim].kulup.kisa).join(' · ') : 'Gol yok.';
   $('ozDevam').textContent = son ? '↻ Rövanş' : '▶ 2. Yarı';
+  /* Çevrimiçi: 2. yarıyı sunucu başlatır (8 sn); maç sonu ve rövanş sitenin ekranında. */
+  ['ozDevam', 'ozMenu'].forEach(id => $(id).classList.toggle('gizli', ONLINE));
+  $('ozTaktikTus').classList.toggle('gizli', ONLINE && (son || Ag.izleyici));
+  $('ozNot').classList.toggle('gizli', !ONLINE);
+  if (ONLINE) $('ozNot').textContent = son ? '🏁 Maç bitti — sonuç ve rövanş seçeneği masada.' : '⏱️ İkinci yarı birkaç saniye içinde başlıyor…';
   sonOzet = son ? 'bitti' : 'devre';
   ekranGoster('ekOzet');
 }
@@ -3487,15 +3999,19 @@ const EYLEM = {
   duraklat, taktik: () => panelAc('taktik'), degisiklik: () => panelAc('degisiklik'), panelKapat,
   kamera: () => { const s = ['yayin', 'yakin', 'taktik']; ayar.kamera = sahne.kamera.mod = s[(s.indexOf(sahne.kamera.mod) + 1) % 3]; kaydet(); kameraYazi(); },
   spiker: () => { ayar.spikerSes = !ayar.spikerSes; if (ayar.spikerSes && ayar.dil === 'kapali') ayar.dil = 'tr'; kaydet(); if (spiker) { spiker.sesAcik = ayar.spikerSes; spiker.dilAyarla(ayar.dil); if (!ayar.spikerSes && spiker.konusucu) spiker.konusucu.iptal(); } spikerTus(); olayGoster(ayar.spikerSes ? '🎙️ Spiker sesi açık' : '🔇 Spiker sesi kapalı'); },
-  yeniden: () => { panelKapat(); macBaslat(); },
-  menuDon: () => { $('panel').classList.add('gizli'); mac = null; duraklatildi = true; if (spiker && spiker.konusucu) spiker.konusucu.iptal(); ekranGoster('ekMenu'); ug.clearRect(0, 0, innerWidth, innerHeight); },
-  ozDevam: () => { if (sonOzet === 'devre') { ekranGoster(null); mac.ikinciYari(); duraklatildi = false; Ses.duduk(0.45); } else macBaslat(); },
+  yeniden: () => { if (ONLINE) return; panelKapat(); macBaslat(); },
+  spikerKilit: () => { if (konusucu) konusucu.kilitAc(); $('spkKilit').classList.add('gizli'); if (spiker) spiker.olay({ tur: 'baslama', takim: 0 }); },
+  secimHazir: () => secimGonder(true),
+  menuDon: () => {
+    if (ONLINE) return; $('panel').classList.add('gizli'); mac = null; duraklatildi = true; if (spiker && spiker.konusucu) spiker.konusucu.iptal(); ekranGoster('ekMenu'); ug.clearRect(0, 0, innerWidth, innerHeight); },
+  ozDevam: () => { if (ONLINE) return; if (sonOzet === 'devre') { ekranGoster(null); mac.ikinciYari(); duraklatildi = false; Ses.duduk(0.45); } else macBaslat(); },
   ozTaktik: () => panelAc('taktik'),
-  tahtaSifirla: () => { const T = mac.takimlar[0]; const d = T.dizilis === 'ozel' ? mac.takimlar[0].kulup.dizilis : T.dizilis; mac.dizilisAyarla(0, d); panelCiz(); },
-  tahtaUygula: () => { if (mac.dizilisAyarla(0, null, taslak)) { olayGoster('📋 Özel diziliş uygulandı'); panelCiz(); } },
+  tahtaSifirla: () => { const b = B(), T = mac.takimlar[b]; const d = T.dizilis === 'ozel' ? T.kulup.dizilis : T.dizilis; if (ONLINE) return agKomut({ tip: 'dizilis', dizilis: d }); mac.dizilisAyarla(b, d); panelCiz(); },
+  tahtaUygula: () => { if (ONLINE) return agKomut({ tip: 'dizilis', ozel: taslak }); if (mac.dizilisAyarla(0, null, taslak)) { olayGoster('📋 Özel diziliş uygulandı'); panelCiz(); } },
   degistir: () => {
     const m = $('dgMesaj');
     if (!secCikan || !secGiren) { m.textContent = 'Önce çıkacak ve girecek oyuncuyu seç.'; return; }
+    if (ONLINE) { m.textContent = '⏳ Gönderiliyor…'; return agKomut({ tip: 'degisiklik', cikanId: secCikan, girenId: secGiren }); }
     const r = mac.degisiklikIste(0, secCikan, secGiren);
     const NEDEN = { hak_bitti: 'Değişiklik hakkın bitti (maç başına 3).', kirmizi: 'Kırmızı kart gören oyuncu değiştirilemez.', zaten_bekliyor: 'Bu oyuncu zaten değişiklik sırasında.', cikan_sahada_degil: 'Bu oyuncu sahada değil.', giren_yedekte_degil: 'Bu oyuncu yedeklerde değil.' };
     if (!r.ok) { m.textContent = '⚠️ ' + (NEDEN[r.neden] || r.neden); return; }
@@ -3507,8 +4023,11 @@ const EYLEM = {
 };
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-sekme]'); if (s) { panelAc(s.dataset.sekme); Ses.tik(); return; }
-  const d = e.target.closest('[data-diz]'); if (d) { mac.dizilisAyarla(0, d.dataset.diz); olaylariIsle(mac.olaylariAl()); panelCiz(); return; }
-  const st = e.target.closest('[data-stil]'); if (st) { mac.stilAyarla(0, st.dataset.stil); olaylariIsle(mac.olaylariAl()); panelCiz(); return; }
+  const d = e.target.closest('[data-diz]'); if (d) { if (ONLINE) return agKomut({ tip: 'dizilis', dizilis: d.dataset.diz }); mac.dizilisAyarla(0, d.dataset.diz); olaylariIsle(mac.olaylariAl()); panelCiz(); return; }
+  const st = e.target.closest('[data-stil]'); if (st) { if (ONLINE) return agKomut({ tip: 'stil', stil: st.dataset.stil }); mac.stilAyarla(0, st.dataset.stil); olaylariIsle(mac.olaylariAl()); panelCiz(); return; }
+  const sk = e.target.closest('[data-sc-kulup]'); if (sk) { secimDegis('kulup', +sk.dataset.scKulup); return; }
+  const sd = e.target.closest('[data-sc-diz]'); if (sd) { secimDegis('dizilis', sd.dataset.scDiz || null); return; }
+  const ss = e.target.closest('[data-sc-stil]'); if (ss) { secimDegis('stil', ss.dataset.scStil || null); return; }
   const c = e.target.closest('[data-cikan]'); if (c) { secCikan = c.dataset.cikan; panelCiz(); return; }
   const gr = e.target.closest('[data-giren]'); if (gr) { secGiren = gr.dataset.giren; panelCiz(); return; }
   const b = e.target.closest('[data-is]'); if (b && EYLEM[b.dataset.is]) { Ses.baslat(); Ses.tik(); EYLEM[b.dataset.is](); }
@@ -3569,6 +4088,154 @@ addEventListener('blur', () => { Girdi.tus.clear(); Object.keys(Girdi.dokun).for
   });
 })();
 
+/* ------------------------------------------------------ ÇEVRİMİÇİ
+   Üst sayfa (js/futbol-online.js) ile iletiler:
+     sayfa → oyun : {dst:'futbol', t:'init'|'state'|'frame'|'komutSonuc'|'key'}
+     oyun → sayfa : {src:'futbol', t:'ready'|'girdi'|'tercih'|'komut'}
+   Maçı sunucu oynatır; burada AYNI kadroyla kurulmuş, adım atmayan bir
+   "istemci maçı" kareleri uygular (motor.js → AG). */
+function agDurum(st) {
+  if (!st) return;
+  Ag.faz = st.faz;
+  if (st.faz === 'secim') {
+    Ag.tercih = st.tercih; Ag.hazir = st.hazir; Ag.yukleniyor = !!st.yukleniyor;
+    /* Kendi seçimimiz yerelde esastır: sunucunun yankısı (henüz son
+       tıklamayı işlememiş olabilir) onu geri almasın. */
+    if (Ag.yerel && Ag.tercih && Ag.seat != null) Ag.tercih[Ag.seat] = Object.assign({}, Ag.yerel);
+    Ag.secimBitis = performance.now() + (Number(st.secimKalanMs) || 0);
+    /* Bu ekran yüklendi: sunucu iki taraf da yükleyince seçim sayacını başlatır. */
+    if (!Ag.yuklendiDendi && !Ag.izleyici && Ag.seat != null && Ag.tercih && Ag.tercih[Ag.seat]) {
+      Ag.yuklendiDendi = true;
+      const tr = Ag.tercih[Ag.seat];
+      Ag.gonder({ t: 'tercih', tercih: { kulup: tr.kulup, dizilis: tr.dizilis || null, stil: tr.stil || null, hazir: false, yuklendi: true } });
+    }
+    if (mac) { mac = null; Ag.yerel = null; Ag.yuklendiDendi = false; ug.clearRect(0, 0, innerWidth, innerHeight); }
+    secimCiz(); ekranGoster('ekSecim');
+    return;
+  }
+  if ((st.faz === 'mac' || st.faz === 'bitti') && st.kurulum) {
+    const k = st.kurulum;
+    const anahtar = [k.ev, k.dep, k.tohum, k.sureSn].join(':');
+    if (!mac || Ag.anahtar !== anahtar) { Ag.anahtar = anahtar; agMacKur(k, st.kare); }
+  }
+}
+function agMacKur(kurulum, kare) {
+  Ses.baslat();
+  const m = M.AG.istemciMaci(kurulum, Ag.izleyici ? null : Ag.seat);
+  if (kare) M.AG.uygula(m, kare);
+  if (Ag.bekleyenKare) { M.AG.uygula(m, Ag.bekleyenKare); Ag.bekleyenKare = null; }
+  m.olaylariAl();
+  const basliyor = !kare || (kare.d === 'baslama' && kare.dv === 1 && (kare.s || 0) < 2);
+  macHazirla(m, basliyor);
+  $('panel').classList.add('gizli');
+  const T = mac.takimlar, b = B();
+  const rozet = Ag.izleyici ? '👁️ İzliyorsun · ' + Ag.adlar[0] + ' (' + T[0].kulup.kisa + ') – ' + Ag.adlar[1] + ' (' + T[1].kulup.kisa + ')'
+    : '🌐 Sen: ' + T[b].kulup.ad + ' · Rakip: ' + Ag.adlar[1 - b] + ' (' + T[1 - b].kulup.kisa + ')';
+  $('agRozet').textContent = rozet; $('agRozet').classList.remove('gizli');
+  if (!Ag.izleyici) setTimeout(() => olayGoster('🌐 Takımın: ' + T[b].kulup.ad + (b === 0 ? ' (ev sahibi)' : ' (deplasman)'), '', 3800), 900);
+}
+function agKare(k) {
+  if (!k) return;
+  if (!mac) { Ag.bekleyenKare = k; return; }
+  M.AG.uygula(mac, k);
+}
+/* Girdi: ~30 Hz, değişince hemen. Çok kısa dokunuş iki gönderim arasında
+   kaybolmasın diye basılan düğmeler bir sonraki pakete kadar "kilitli" tutulur. */
+function agGirdiGonder(g) {
+  const p = M.AG.girdiPaketle(g);
+  Ag.latch |= p.b;
+  const simdi = performance.now(), gecen = simdi - Ag.sonGirdi;
+  const degisti = p.b !== Ag.sonB || Math.abs(p.x - Ag.sonX) > 0.08 || Math.abs(p.z - Ag.sonZ) > 0.08;
+  const bos = !p.b && !p.x && !p.z;
+  if (!((degisti && gecen >= 12) || gecen >= (bos ? 300 : 33))) return;
+  Ag.gonder({ t: 'girdi', g: { x: p.x, z: p.z, b: Ag.latch | p.b } });
+  Ag.latch = 0; Ag.sonGirdi = simdi; Ag.sonB = p.b; Ag.sonX = p.x; Ag.sonZ = p.z;
+}
+function agKomut(k) { if (Ag.izleyici) return; Ag.gonder({ t: 'komut', k }); Ses.tik(); }
+function agKomutSonuc(r) {
+  if (!r) return;
+  const NEDEN = { hak_bitti: 'Değişiklik hakkın bitti (maç başına 3).', kirmizi: 'Kırmızı kart gören oyuncu değiştirilemez.', zaten_bekliyor: 'Bu oyuncu zaten değişiklik sırasında.',
+    cikan_sahada_degil: 'Bu oyuncu sahada değil.', giren_yedekte_degil: 'Bu oyuncu yedeklerde değil.', gecersiz: 'Bu işlem şu an yapılamıyor.' };
+  if (r.tip === 'degisiklik') {
+    if (r.ok) secCikan = secGiren = null;
+    setTimeout(() => { if (panelSekme === 'degisiklik' && !$('panel').classList.contains('gizli')) panelCiz();
+      const m = $('dgMesaj'); if (m) m.textContent = r.ok ? (r.bekliyor ? '⏳ Değişiklik ilk duran topta yapılacak.' : '✓ Değişiklik yapıldı.') : '⚠️ ' + (NEDEN[r.neden] || r.neden || 'Olmadı'); }, 160);
+    return;
+  }
+  if (r.ok) olayGoster(r.tip === 'stil' ? '📋 Oyun stili değişti' : '📋 Diziliş uygulandı');
+  else olayGoster('⚠️ ' + (NEDEN[r.neden] || 'Taktik uygulanamadı'));
+  setTimeout(() => { if (!$('panel').classList.contains('gizli')) panelCiz(); }, 160);
+}
+/* -------- takım seçimi (maç öncesi, 15 sn) */
+function secimTaraf(t) {
+  const tr = Ag.tercih && Ag.tercih[t]; if (!tr) return '';
+  const k = M.KULUPLER[tr.kulup] || M.KULUPLER[0];
+  const hz = Ag.hazir && Ag.hazir[t];
+  const ben = !Ag.izleyici && t === Ag.seat;
+  return formaHTML(k.ic) + '<span><b>' + k.ad + '</b><small>' + (ben ? 'Sen' : Ag.adlar[t]) + ' · ' + (tr.dizilis || k.dizilis) + ' · ' +
+    (tr.stil && M.STILLER[tr.stil] ? M.STILLER[tr.stil].tr : 'kulübün stili') + '</small></span><span class="hz' + (hz ? ' ok' : '') + '">' + (hz ? '✓ Hazır' : 'Seçiyor…') + '</span>';
+}
+function secimCiz() {
+  const ben = Ag.izleyici ? null : Ag.seat;
+  const sol = ben === 1 ? 1 : 0, sag = 1 - sol;
+  $('scSol').innerHTML = secimTaraf(sol); $('scSag').innerHTML = secimTaraf(sag);
+  $('scSol').classList.toggle('ben', ben === sol);
+  const tr = ben != null && Ag.tercih ? Ag.tercih[ben] : null;
+  const hazir = ben == null || !!(Ag.hazir && Ag.hazir[ben]);
+  $('scAlan').classList.toggle('gizli', hazir);
+  $('scHazir').classList.toggle('gizli', hazir);
+  $('scBekle').classList.toggle('gizli', !hazir);
+  $('scBekle').textContent = ben == null ? '👁️ Oyuncular takımlarını seçiyor…' : '⏳ Rakibin hazırlanıyor — süre dolunca maç kendiliğinden başlar.';
+  $('scAlt').textContent = ben == null ? 'Maç birazdan başlıyor' : (Ag.yukleniyor ? 'Rakibinin ekranı yükleniyor — sen seçmeye başlayabilirsin' : 'Takımını, dizilişini ve oyun stilini seç — süre dolunca maç başlar');
+  if (!tr || hazir) { Ag.secimImza = null; return; }
+  /* Liste yalnız seçim değişince yeniden çizilir (her saniye gelen durum
+     paketi tıklanan düğmeyi DOM'dan koparmasın). */
+  const imza = [tr.kulup, tr.dizilis, tr.stil].join('|');
+  if (Ag.secimImza === imza) return;
+  Ag.secimImza = imza;
+  $('scTakimlar').innerHTML = M.KULUPLER.map((k, i) => '<button class="takim' + (tr.kulup === i ? ' on' : '') + '" data-sc-kulup="' + i + '">' + formaHTML(k.ic) +
+    '<span><b>' + k.ad + '</b><small>Güç ' + k.guc + ' · ' + k.dizilis + '</small></span></button>').join('');
+  $('scDiz').innerHTML = '<button data-sc-diz="" class="' + (!tr.dizilis ? 'on' : '') + '">Kulübün</button>' + DIZ_SIRA.map(d => '<button data-sc-diz="' + d + '" class="' + (tr.dizilis === d ? 'on' : '') + '">' + d + '</button>').join('');
+  $('scStil').innerHTML = '<button data-sc-stil="" class="' + (!tr.stil ? 'on' : '') + '">Kulübün</button>' + M.STIL_ADLARI.map(x => '<button data-sc-stil="' + x + '" class="' + (tr.stil === x ? 'on' : '') + '">' + M.STILLER[x].tr + '</button>').join('');
+}
+function secimDegis(alan, v) {
+  if (Ag.izleyici || !Ag.tercih || Ag.seat == null) return;
+  Ag.tercih[Ag.seat] = Object.assign({}, Ag.tercih[Ag.seat], { [alan]: v });
+  Ag.yerel = Object.assign({}, Ag.tercih[Ag.seat]);
+  Ses.baslat(); Ses.tik(); secimCiz(); secimGonder(false);
+}
+function secimGonder(hazir) {
+  if (Ag.izleyici || !Ag.tercih || Ag.seat == null) return;
+  const tr = Ag.tercih[Ag.seat];
+  if (hazir && Ag.hazir) Ag.hazir[Ag.seat] = true;
+  Ag.gonder({ t: 'tercih', tercih: { kulup: tr.kulup, dizilis: tr.dizilis || null, stil: tr.stil || null, hazir: !!hazir } });
+  if (hazir) { Ses.baslat(); Ses.tik(); secimCiz(); }
+}
+function secimSayac() {
+  const kalan = Math.max(0, Math.ceil((Ag.secimBitis - performance.now()) / 1000));
+  const el = $('scSayac'), y = Ag.yukleniyor ? '⏳' : String(kalan);
+  if (el.textContent !== y) el.textContent = y;
+}
+if (ONLINE) addEventListener('message', e => {
+  if (e.source !== parent) return;
+  const d = e.data;
+  if (!d || d.dst !== 'futbol') return;
+  if (d.t === 'init') {
+    Ag.seat = (d.seat === 0 || d.seat === 1) ? d.seat : null;
+    Ag.izleyici = Ag.seat === null;
+    if (Array.isArray(d.names)) Ag.adlar = d.names.map(String);
+    document.body.classList.toggle('izleyici', Ag.izleyici);
+    if (d.state) agDurum(d.state);
+    if (d.frame) agKare(d.frame);
+  } else if (d.t === 'state') agDurum(d.state);
+  else if (d.t === 'frame') agKare(d.k);
+  else if (d.t === 'komutSonuc') agKomutSonuc(d.r);
+  else if (d.t === 'key' && (d.type === 'keydown' || d.type === 'keyup')) {
+    /* Odak üst sayfadayken tuşlar oradan iletilir. */
+    dispatchEvent(new KeyboardEvent(d.type, { code: d.code, key: d.key, shiftKey: !!d.shiftKey, repeat: !!d.repeat }));
+  }
+});
+
 /* ---------------------------------------------------------- DÖNGÜ */
 let onceki = performance.now(), birikim = 0, hudSay = 0;
 function dongu(simdi) {
@@ -3576,7 +4243,19 @@ function dongu(simdi) {
   let dt = Math.min(0.1, (simdi - onceki) / 1000); onceki = simdi;
   if (!sahne) return;
   let yonVektoru = null;
-  if (mac && !duraklatildi) {
+  if (mac && ONLINE) {
+    /* ÇEVRİMİÇİ: konumlar sunucudan; burada yalnız yumuşatma + girdi. */
+    M.AG.yumusat(mac, dt);
+    const g = Ag.izleyici ? null : Girdi.oku(sahne);
+    if (g) agGirdiGonder(g);
+    const ol = mac.olaylariAl(); if (ol.length) olaylariIsle(ol);
+    const b = B(), kp = Ag.izleyici ? null : mac.kontrol[b];
+    if (kp && g && (g.ekranVar || (mac.sutGucu[b] || 0) > 0) && mac.top.sahip === kp) yonVektoru = g.ekranVar ? { x: g.mx, z: g.mz } : { x: Math.cos(kp.yon), z: Math.sin(kp.yon) };
+    Ses.cosku(Math.min(1, Math.max(0, (Math.abs(mac.top.x) - 22) / 30))); Ses.ritim(dt);
+    if (spiker) spiker.canli(mac, dt);
+    /* Devre arası özeti, sunucu 2. yarıyı başlatınca kendiliğinden kapanır. */
+    if (sonOzet === 'devre' && mac.durum !== 'devreArasi' && !$('ekOzet').classList.contains('gizli')) { ekranGoster(null); sonOzet = null; }
+  } else if (mac && !duraklatildi) {
     const g = Girdi.oku(sahne);
     /* Sabit adım (1/60): fizik kare hızından bağımsız. */
     birikim += dt;
@@ -3584,12 +4263,14 @@ function dongu(simdi) {
     while (birikim >= 1 / 60 && n < 10) { mac.adim(1 / 60, g); birikim -= 1 / 60; n++; }
     if (n === 10) birikim = 0;
     const ol = mac.olaylariAl(); if (ol.length) olaylariIsle(ol);
+    if (spiker) spiker.canli(mac, dt);
     const kp = mac.kontrol[0];
     if (kp && (g.ekranVar || mac.sutGucu[0] > 0) && mac.top.sahip === kp) yonVektoru = g.ekranVar ? { x: g.mx, z: g.mz } : { x: Math.cos(kp.yon), z: Math.sin(kp.yon) };
     const tehlike = Math.max(0, (Math.abs(mac.top.x) - 22) / 30);
     Ses.cosku(Math.min(1, tehlike)); Ses.ritim(dt);
   }
-  sahne.guncelle(mac && !duraklatildi ? dt : (mac ? 0 : dt), mac, { menu: !mac, yonVektoru });
+  if (ONLINE && !$('ekSecim').classList.contains('gizli')) secimSayac();
+  sahne.guncelle(mac && (ONLINE || !duraklatildi) ? dt : (mac ? 0 : dt), mac, { menu: !mac, yonVektoru });
   sahne.ciz();
   isimleriCiz();
   if (mac && ++hudSay % 3 === 0) { hudGuncelle(); radarCiz(); ipucuGuncelle(); }
@@ -3601,12 +4282,14 @@ addEventListener('resize', () => { if (sahne) sahne.boyut(); ustBoyut(); });
 /* ------------------------------------------- SİTE KÖPRÜSÜ İÇİN ÖZET */
 window.__fbOzet = function () {
   if (!mac) return { durum: 'menu', skor: 0 };
-  const d = mac.durum === 'bitti' ? 'bitti' : (duraklatildi ? 'duraklat' : 'oynuyor');
-  return { durum: d, skor: mac.skor[0], seviye: mac.takimlar[0].kulup.kisa + ' ' + mac.skor[0] + '-' + mac.skor[1] + ' ' + mac.takimlar[1].kulup.kisa,
-    metin: mac.saatMetni() + (mac.devre === 2 ? ' · 2. yarı' : ' · 1. yarı'), ayrinti: M.STILLER[mac.takimlar[0].stil] ? M.STILLER[mac.takimlar[0].stil].tr : '' };
+  const d = mac.durum === 'bitti' ? 'bitti' : (duraklatildi && !ONLINE ? 'duraklat' : 'oynuyor');
+  const b = B();
+  return { durum: d, skor: mac.skor[b], seviye: mac.takimlar[0].kulup.kisa + ' ' + mac.skor[0] + '-' + mac.skor[1] + ' ' + mac.takimlar[1].kulup.kisa,
+    metin: mac.saatMetni() + (mac.devre === 2 ? ' · 2. yarı' : ' · 1. yarı'), ayrinti: M.STILLER[mac.takimlar[b].stil] ? M.STILLER[mac.takimlar[b].stil].tr : '' };
 };
 /* Test kancası (Playwright e2e). */
-window.__fb = { get mac() { return mac; }, set mac(v) {}, get sahne() { return sahne; }, ayar, Girdi, EYLEM, macBaslat, get duraklatildi() { return duraklatildi; } };
+window.__fb = { get mac() { return mac; }, set mac(v) {}, get sahne() { return sahne; }, ayar, Girdi, EYLEM, macBaslat, get duraklatildi() { return duraklatildi; },
+  get spiker() { return spiker; }, konusucu, Ag, ONLINE };
 
 /* ------------------------------------------------------------ AÇILIŞ */
 async function ac() {
@@ -3619,7 +4302,7 @@ async function ac() {
     setTimeout(() => $('yukleniyor').classList.add('gizli'), 200);
     $('hizliYazi').textContent = M.KULUPLER[ayar.takim].ad + ' – ' + M.KULUPLER[ayar.rakip].ad + ' · ' + { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' }[ayar.zorluk] + ' · ' + Math.round(ayar.sure / 60) + ' dk';
     kameraYazi(); spikerTus();
-    ekranGoster('ekMenu');
+    if (ONLINE) { ekranGoster('ekBag'); Ag.gonder({ t: 'ready' }); } else ekranGoster('ekMenu');
     requestAnimationFrame(dongu);
   } catch (e) {
     clearInterval(t);

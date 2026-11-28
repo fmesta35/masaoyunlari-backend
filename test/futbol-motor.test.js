@@ -303,4 +303,45 @@ function kaydet(m) {
   console.log('  ✓ 10) tam maç YZ vs YZ (3 tohum)');
 }
 
+// ---------- 11) çevrimiçi: iki insan takım + ağ karesi gidiş-dönüş ----------
+{
+  const sv = new M.Mac({ ev: 2, dep: 5, tohum: 77, sureSn: 120, insanTakimlar: [0, 1], kullaniciTakim: null, hakemHata: 0 });
+  oyunaBasla(sv);
+  /* Her iki taraf da kendi girdisiyle oynar: iki tarafın kontrol ettiği oyuncu sağa/sola koşar. */
+  const a0 = sv.kontrol[0], a1 = sv.kontrol[1];
+  const x0 = a0.x, x1 = a1.x;
+  for (let i = 0; i < 30; i++) sv.adim(1 / 60, [{ mx: 1, mz: 0 }, { mx: -1, mz: 0 }]);
+  assert.ok(a0.x > x0 + 1 && a1.x < x1 - 1, 'iki insan oyuncu da kendi girdisine göre koşmalı');
+  /* Girdi paketi sıkıştırma */
+  const pk = M.AG.girdiPaketle({ mx: 0.5, mz: -1, pas: true, kos: true });
+  assert.deepStrictEqual(M.AG.girdiAc(pk), { mx: 0.5, mz: -1, pas: true, sut: false, ara: false, orta: false, kos: true, degistir: false, mudahale: false, falso: false });
+  /* İstemci maçı: aynı kurulumdan aynı kadro; kare uygulanınca durum eşleşir. */
+  const ist = M.AG.istemciMaci(M.AG.kurulum(sv), 1);
+  assert.deepStrictEqual(ist.oyuncular.map(p => p.veri.ad), sv.oyuncular.map(p => p.veri.ad), 'istemci kadrosu sunucuyla aynı');
+  for (let i = 0; i < 200; i++) sv.adim(1 / 60, [{ mx: 0.3, mz: 0.2, kos: true }, null]);
+  const k = M.AG.kare(sv, [{ tur: 'gol', takim: 0, oyuncu: 'X' }]);
+  const json = JSON.stringify(k);
+  assert.ok(json.length < 4000, 'kare küçük olmalı (' + json.length + ' bayt)');
+  M.AG.uygula(ist, JSON.parse(json));
+  for (let i = 0; i < 30; i++) M.AG.yumusat(ist, 1 / 60);
+  assert.strictEqual(ist.durum, sv.durum); assert.deepStrictEqual(ist.skor, sv.skor);
+  for (const p of sv.oyuncular.filter(o => o.sahada)) {
+    const q = ist.oyuncular.find(o => o.id === p.id);
+    assert.ok(q && q.sahada && Math.hypot(q.x - p.x, q.z - p.z) < 2.0, 'oyuncu konumu eşleşmeli (öngörü payı): ' + p.veri.ad);
+  }
+  assert.ok(Math.hypot(ist.top.x - sv.top.x, ist.top.z - sv.top.z) < 1.5, 'top konumu eşleşmeli');
+  assert.strictEqual(ist.kontrol[0].id, sv.kontrol[0].id);
+  assert.deepStrictEqual(ist.olaylariAl().map(o => o.tur), ['gol'], 'kare olayları istemciye geçer');
+  /* Değişiklik ve kırmızı kart karede görünür. */
+  sv.durum = 'duranTop';
+  const cik = sv.sahadakiler(0).find(p => p.slot === 7);
+  assert.ok(sv.degisiklikIste(0, cik.id, sv.takimlar[0].yedek[3]).ok);
+  sv.kartGoster(sv.sahadakiler(1).find(p => p.slot === 4), 'kirmizi');
+  M.AG.uygula(ist, JSON.parse(JSON.stringify(M.AG.kare(sv, []))));
+  assert.strictEqual(ist.sahadakiler(0).length, 11); assert.strictEqual(ist.sahadakiler(1).length, 10);
+  assert.ok(ist.oyuncular.some(p => p.id === sv.takimlar[0].kadro.find(v => !sv.takimlar[0].yedek.includes(v.id) && v.id.endsWith('-14')).id && p.sahada) || ist.takimlar[0].degisiklik === 1);
+  assert.strictEqual(ist.takimlar[0].degisiklik, 1);
+  console.log('  ✓ 11) çevrimiçi: iki insan takım, ağ karesi gidiş-dönüş');
+}
+
 console.log('futbol-motor.test.js: TÜM TESTLER GEÇTİ');

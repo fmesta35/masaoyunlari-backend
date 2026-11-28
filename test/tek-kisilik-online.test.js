@@ -61,13 +61,21 @@ async function onlineTesti() {
   const server = await serverModule.start(0);
   const BASE = `http://localhost:${server.address().port}`;
   const acik = [];
-  for (const oyun of ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol']) {
+  for (const oyun of ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet']) {
     const r = await (await fetch(BASE + '/api/rooms?gameId=' + oyun)).json();
     const masalar = r.rooms || r;
     assert.strictEqual(masalar.length, 6, oyun + ': 6 hazır masa');
     assert.ok(masalar.every(m => m.maxPlayers === 1), oyun + ': masalar tek kişilik');
   }
-  console.log('  ✓ 2) dört oyun için 6 şer tek kişilik hazır masa lobide');
+  /* Futbol 3D artık KARMA: 5 CPU'ya karşı (1 kişilik) + 5 çevrimiçi (2 kişilik)
+     masa (ayrıntı: test/futbol-online.test.js). */
+  {
+    const r = await (await fetch(BASE + '/api/rooms?gameId=futbol')).json();
+    const masalar = r.rooms || r;
+    assert.strictEqual(masalar.filter(m => m.maxPlayers === 1).length, 5, 'futbol: 5 CPU masası');
+    assert.strictEqual(masalar.filter(m => m.maxPlayers === 2).length, 5, 'futbol: 5 çevrimiçi masa');
+  }
+  console.log('  ✓ 2) dört oyun için 6 şer tek kişilik hazır masa; futbol 5 CPU + 5 çevrimiçi');
 
   const oyun = 'golgelabirenti';
   const oda = ((await (await fetch(BASE + '/api/rooms?gameId=' + oyun)).json()).rooms || [])[0];
@@ -114,6 +122,10 @@ function arayuzTesti() {
   assert.ok(/apexgarage:\{name:/.test(sayfa) && /golgelabirenti:\{name:/.test(sayfa) && /ayla:\{name:/.test(sayfa) && /cevikkuvvet:\{name:/.test(sayfa) && /futbol:\{name:/.test(sayfa), 'GAMES kayıtları');
   assert.ok(/js\/tek-kisilik-online\.js/.test(sayfa), 'adaptör bağlı');
   assert.ok(/homeSolo/.test(sayfa) && /Tek Kişilik Oyunlar/.test(sayfa), 'ana sayfa bölümü');
+  /* Futbol tek kişilik listesinde değil, Popüler Oyunlar'da (karma oyun). */
+  assert.ok(/const TEK_KISILIK = \['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet'\];/.test(sayfa), 'futbol tek kişilik listesinden çıktı');
+  assert.ok(/futbol:\{name:'Futbol 3D',icon:'⚽',cat:'strategy'/.test(sayfa), 'futbol Popüler Oyunlar kategorisinde');
+  assert.ok(/js\/futbol-online\.js/.test(sayfa), 'futbol çevrimiçi adaptörü bağlı');
   assert.ok(/\.tk-wrap\{/.test(sayfa) && /\.tk-frame\{/.test(sayfa), 'iframe stilleri');
   const ist = oku('js/tek-kisilik-online.js');
   assert.ok(/kinds: IDLER/.test(ist) && /e\.source !== frame\.contentWindow/.test(ist) && /damga: function/.test(ist));

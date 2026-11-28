@@ -36,8 +36,14 @@
   let FIXED = [];
   /* TEK KİŞİLİK oyunlar (sunucu sema.tekKisilik ile bildirir): masa satırında
      yalnız AD vardır — tip/süre/hamle yok; masa 1 koltukludur. */
-  let TEK_KISILIK = ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol'];
+  let TEK_KISILIK = ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet'];
   function tekMi(gid) { return TEK_KISILIK.includes(gid); }
+  /* KARMA oyunlar (sunucu sema.karma ile bildirir — Futbol 3D): her masa
+     satırında KİŞİ seçimi vardır: 1 = CPU'ya karşı (oyun tarayıcıda),
+     2 = çevrimiçi eşleşme (maçı sunucu oynatır). Süre = maç süresi (dk).
+     Varsayılan düzen 5 CPU + 5 çevrimiçi masa. */
+  let KARMA = ['futbol'];
+  function karmaMi(gid) { return KARMA.includes(gid); }
   /* Masası eklenip çıkarılabilen oyunlar. Eskiden bunun yerine doğrudan
      STANDARD'a bakılıyordu; okey ve 101 okey orada olmadığı için satırlarında
      yalnız "Görünür" düğmesi çıkıyordu (kullanıcı raporu: "okey ve 101
@@ -99,6 +105,7 @@
     if (sema.kartSinir && typeof sema.kartSinir === 'object') Object.assign(KART_SINIR, sema.kartSinir);
     if (Array.isArray(sema.hamleYok)) HAMLE_YOK = sema.hamleYok.slice();
     if (Array.isArray(sema.tekKisilik)) TEK_KISILIK = sema.tekKisilik.slice();
+    if (Array.isArray(sema.karma)) KARMA = sema.karma.slice();
     if (sema.hamleSinir && typeof sema.hamleSinir === 'object') Object.assign(HAMLE_SINIR, sema.hamleSinir);
     if (sema.hamleVarsayilan && typeof sema.hamleVarsayilan === 'object') HAMLE_VARSAYILAN = Object.assign({}, sema.hamleVarsayilan);
     if (sema.tabanlar && typeof sema.tabanlar === 'object') Object.assign(BASE, sema.tabanlar);
@@ -244,6 +251,11 @@
   function tabanOf(gid) { return Number(BASE[gid]) > 0 ? Number(BASE[gid]) : 1; }
   function defaultTables(gid) {
     const out = [];
+    if (karmaMi(gid)) {
+      for (let k = 0; k < 5; k++) out.push({ name: `CPU'ya Karşı Masa #${tabanOf(gid) + k}`, type: 'normal', durationMinutes: 6, duration: 6, maxPlayers: 1 });
+      for (let k = 5; k < 10; k++) out.push({ name: `Online Maç Masa #${tabanOf(gid) + k}`, type: 'normal', durationMinutes: 6, duration: 6, maxPlayers: 2 });
+      return out;
+    }
     if (tekMi(gid)) {
       for (let k = 0; k < 6; k++) out.push({ name: `Tek Kişilik Masa #${tabanOf(gid) + k}`, type: 'normal', durationMinutes: 10, duration: 10 });
       return out;
@@ -1453,6 +1465,25 @@
 
     wrap.innerHTML = genelKutu + (cfg.tables || []).map((t, i) => {
       const hamleDeger = Number(t.moveSeconds) > 0 ? Number(t.moveSeconds) : '';
+      if (karmaMi(gid)) {
+        /* Futbol 3D: ad + KİŞİ (1 CPU / 2 online) + MAÇ (DK) + sil. */
+        const iki = Number(t.maxPlayers) === 2;
+        return `
+      <div style="border:1px solid ${iki ? 'rgba(0,206,201,.45)' : 'var(--border)'};border-radius:10px;padding:9px 10px;background:var(--bg)">
+        <div style="margin-bottom:7px">${etiketli('MASA ADI',
+          `<input data-edit="name" data-gid="${gid}" data-i="${i}" value="${esc(t.name)}" style="${kutu}">`)}</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:2;min-width:170px">${etiketli('KİŞİ / MOD',
+            `<select data-edit="kisi" data-gid="${gid}" data-i="${i}" style="${kutu}">
+               <option value="1" ${iki ? '' : 'selected'}>1 kişi — 🤖 CPU'ya karşı</option>
+               <option value="2" ${iki ? 'selected' : ''}>2 kişi — 🌐 Online eşleşme</option>
+             </select>`)}</div>
+          <div style="flex:1;min-width:84px">${etiketli('MAÇ (DK)',
+            `<input data-edit="dur" data-gid="${gid}" data-i="${i}" type="number" min="2" max="20" value="${Number(t.durationMinutes) || 6}" style="${kutu}" title="Çevrimiçi maçın gerçek süresi (2–20 dk). CPU masasında süreyi oyuncu oyun içinden seçer.">`)}</div>
+          <button type="button" data-act="delRow" data-gid="${gid}" data-i="${i}" style="flex:0 0 auto;border:none;background:rgba(255,118,117,.12);color:#ff7675;border-radius:8px;padding:9px 11px;cursor:pointer;align-self:flex-end" title="Bu masayı sil">🗑️</button>
+        </div>
+      </div>`;
+      }
       if (tekMi(gid)) {
         /* Tek kişilik masa: yalnız ad + sil. 1 koltuk, hazır deyince başlar,
            izleyiciye açık — başka ayar yok. */
@@ -1520,10 +1551,15 @@
         if (!t) return;
         const alan = inp.getAttribute('data-edit');
         if (alan === 'name') t.name = inp.value.slice(0, 60);
-        if (alan === 'kisi') t.maxPlayers = Math.min(4, Math.max(2, Number(inp.value) || 2));
+        if (alan === 'kisi') {
+          t.maxPlayers = karmaMi(g) ? (Number(inp.value) === 2 ? 2 : 1) : Math.min(4, Math.max(2, Number(inp.value) || 2));
+          if (karmaMi(g)) paintTableRows(g);
+        }
         if (alan === 'el') t.rounds = Math.max(1, Number(inp.value) || 1);
         if (alan === 'dur') {
-          t.durationMinutes = Math.min(240, Math.max(1, Math.floor(Number(inp.value) || 15)));
+          t.durationMinutes = karmaMi(g) ? Math.min(20, Math.max(2, Math.floor(Number(inp.value) || 6)))
+            : Math.min(240, Math.max(1, Math.floor(Number(inp.value) || 15)));
+          if (karmaMi(g)) inp.value = String(t.durationMinutes);
         }
         if (alan === 'hamle') {
           /* BOŞ bırakmak "oyunun varsayılanını kullan" demektir (0 yollanır);
@@ -1621,6 +1657,12 @@
           maxPlayers: kisi,
           rounds: el
         });
+      } else if (karmaMi(gid)) {
+        /* Yeni masa SON satırın modunu (CPU / online) ve süresini örnek alır. */
+        const son = cfg.tables[n - 1] || {};
+        const iki = Number(son.maxPlayers) === 2;
+        cfg.tables.push({ name: `${iki ? 'Online Maç' : "CPU'ya Karşı"} Masa — Yeni`, type: 'normal',
+          durationMinutes: Number(son.durationMinutes) || 6, maxPlayers: iki ? 2 : 1 });
       } else {
         const d = defaultTables(gid)[n] || { name: `Masa #${tabanOf(gid) + n}`, type: 'normal', duration: 15 };
         const sonT = cfg.tables[n - 1] || {};

@@ -44,6 +44,14 @@ const farkEngine = require('./fark-engine.js');
    izleyici görüntü akışını yönetir. */
 const soloEngine = require('./solo-engine.js');
 const SOLO_GAMES = soloEngine.OYUN_IDLERI;
+/* KARMA oyunlar (kullanıcı isteği 28.11 — Futbol 3D): aynı oyunun 1 KİŞİLİK
+   masası tek kişilik akıştan (CPU'ya karşı, oyun tarayıcıda) geçer,
+   2 KİŞİLİK masası ise sunucu yetkili ÇEVRİMİÇİ maçtır (aşağıda "FUTBOL").
+   Kurucu Paneli her masanın kişi sayısını ayrı ayarlar. */
+const KARMA_OYUNLAR = ['futbol'];
+function karmaCevrimiciMi(room) { return !!room && KARMA_OYUNLAR.includes(room.gameId) && Number(room.maxPlayers) >= 2; }
+/* Maç motoru oyunun kendi kaynağıdır (site dosyasına da aynen gömülür). */
+const futbolMotor = require('./tools/oyun-kaynaklari/futbol/motor.js');
 /* KIZMA BİRADER (Ludo) — saf motor (kizmabirader-engine.js). ZAR SUNUCUDA
    atılır; istemci yalnız "at" ve "şu piyonu oyna" der. */
 const kizmaEngine = require('./kizmabirader-engine.js');
@@ -191,6 +199,8 @@ const MAX_PLAYERS_BY_GAME = { okey: 4, okey101: 4, pisti: 4, batak: 4, tombala: 
 const MIN_PLAYERS_BY_GAME = { okey: 2, okey101: 2, pisti: 2, batak: 3, tombala: 2, kizmabirader: 2, metropol: 2 };
 /* Tek kişilik oyunlarda masa 1 koltukludur ve tek kişiyle oynanır. */
 SOLO_GAMES.forEach(g => { MAX_PLAYERS_BY_GAME[g] = 1; MIN_PLAYERS_BY_GAME[g] = 1; });
+/* Karma oyunda masa 2 kişilik de olabilir. */
+KARMA_OYUNLAR.forEach(g => { MAX_PLAYERS_BY_GAME[g] = 2; MIN_PLAYERS_BY_GAME[g] = 1; });
 function minOyuncu(gameId) { return MIN_PLAYERS_BY_GAME[gameId] || 2; }
 const ONLINE_CARD_GAMES = new Set(['pisti', 'batak']);
 const ONLINE_BOARD_GAMES = new Set(['dama','turkdamasi','reversi']);
@@ -575,6 +585,13 @@ function defaultTablesFor(gameId) {
   const base = PRESET_GAME_BASES[gameId];
   const out = [];
   /* Tek kişilik oyunlarda hız/süre tipi yoktur: 6 sade masa. */
+  /* Karma (Futbol 3D): 5 masa CPU'ya karşı (1 kişi), 5 masa çevrimiçi
+     eşleşme (2 kişi). Çevrimiçi masada süre = gerçek maç süresi (dk). */
+  if (KARMA_OYUNLAR.includes(gameId)) {
+    for (let i = 0; i < 5; i++) out.push({ name: `CPU'ya Karşı Masa #${base + i}`, type: 'normal', durationMinutes: 6, moveSeconds: 0, maxPlayers: 1 });
+    for (let i = 5; i < 10; i++) out.push({ name: `Online Maç Masa #${base + i}`, type: 'normal', durationMinutes: 6, moveSeconds: 0, maxPlayers: 2 });
+    return out;
+  }
   if (SOLO_GAMES.includes(gameId)) {
     for (let i = 0; i < 6; i++) out.push({ name: `Tek Kişilik Masa #${base + i}`, type: 'normal', durationMinutes: 10, moveSeconds: 0 });
     return out;
@@ -650,6 +667,13 @@ function normPresetConfig(raw) {
     if (STANDARD_PRESET_GAMES.includes(g) && !isManagedCardGame && Array.isArray(src.tables)) {
       const base = PRESET_GAME_BASES[g];
       const dflt = defaultTablesFor(g);
+      /* FUTBOL GEÇİŞİ: kayıtlı düzen eski "6 tek kişilik masa" ise (hiçbir
+         satırda kişi sayısı yok — kurucu karma düzeni hiç görmedi) yeni
+         5 CPU + 5 çevrimiçi düzene geçilir. */
+      if (KARMA_OYUNLAR.includes(g) && src.tables.length === 6 && src.tables.every(x => !x || x.maxPlayers === undefined)) {
+        cfg[g].tables = dflt;
+        continue;
+      }
       const t = src.tables.slice(0, 30).map((x, i) => {
         const d = dflt[i] || { name: SOLO_GAMES.includes(g) ? `Tek Kişilik Masa #${base + i}` : `Masa #${base + i}`, type: 'normal', durationMinutes: 15 };
         x = x && typeof x === 'object' ? x : {};
@@ -658,7 +682,9 @@ function normPresetConfig(raw) {
           type: (x.type === 'fast' || x.type === 'thinker') ? x.type : 'normal',
           durationMinutes: clampDuration(x.durationMinutes, d.durationMinutes),
           /* 0 ya da geçersiz → oyunun varsayılanı kullanılır (bkz. createRoom). */
-          moveSeconds: hamleSaniyeTemizle(x.moveSeconds !== undefined ? x.moveSeconds : d.moveSeconds)
+          moveSeconds: hamleSaniyeTemizle(x.moveSeconds !== undefined ? x.moveSeconds : d.moveSeconds),
+          /* Karma oyun: masa başına kişi sayısı (1 = CPU'ya karşı, 2 = çevrimiçi). */
+          maxPlayers: KARMA_OYUNLAR.includes(g) ? (Number(x.maxPlayers !== undefined ? x.maxPlayers : d.maxPlayers) === 2 ? 2 : 1) : undefined
         };
       });
       if (t.length) cfg[g].tables = t;
@@ -741,7 +767,7 @@ function presetTablesFromConfig(cfg) {
       out.push({
         id: String(base + i),
         gameId: g,
-        maxPlayers: SOLO_GAMES.includes(g) ? 1 : (g === 'batak' ? 4 : (g === 'pisti' ? 2 : 2)),
+        maxPlayers: KARMA_OYUNLAR.includes(g) ? (Number(t.maxPlayers) === 2 ? 2 : 1) : (SOLO_GAMES.includes(g) ? 1 : (g === 'batak' ? 4 : (g === 'pisti' ? 2 : 2))),
         rounds: (g === 'pisti' ? [1,3,5][i % 3] : undefined),
         durationMinutes: clampDuration(t.durationMinutes, 10),
         moveSeconds: hamleSaniyeTemizle(t.moveSeconds),
@@ -1137,6 +1163,8 @@ function resetRoomToWaiting(room) {
   room.kizma = null;
   room.metropol = null;
   room.solo = null;
+  if (room.futbol) futbolDurdur(room);
+  room.futbol = null;
   room.connect4 = null;
   room.bilardo = null;
   /* AMİRAL BATTI: bu satır eksikti. Rövanş kabul edilince oda "waiting"e
@@ -1283,7 +1311,7 @@ function publicRoom(room) {
     players: room.players.map(publicPlayer),
     spectators: spectators.map(publicSpectator),
     spectatorCount: spectators.length,
-    solo: !!room.solo || SOLO_GAMES.includes(room.gameId),
+    solo: !!room.solo || (SOLO_GAMES.includes(room.gameId) && !karmaCevrimiciMi(room)),
     spectatorsAllowed: !soloIzleyiciKapali(room),
     /* Oyun duraklatıldı mı (kopan/çıkan oyuncu 45 sn bekleniyor)? */
     duraklatildi: !!room.duraklama,
@@ -2301,6 +2329,175 @@ function langirtBitir(room, reason) {
 }
 
 /* ========================================================================
+ * FUTBOL 3D — ÇEVRİMİÇİ MAÇ (2 kişilik masa; 1 kişilik masa tek kişilik
+ * akıştadır — bkz. KARMA_OYUNLAR)
+ * ========================================================================
+ * Kullanıcı isteği (28.11): "1 kişilik masada CPU ile, 2 kişilik masada
+ * online eşleşmeyle oynansın." Maç motoru (motor.js) SUNUCUDA koşar: iki
+ * takım da insan (insanTakimlar [0,1]); koltuk 0 ev sahibi, koltuk 1 konuk.
+ * İstemci yalnız GİRDİSİNİ (yön + düğmeler) ve yönetim komutlarını
+ * (değişiklik, diziliş, stil) yollar; top ve oyuncuların yeri hep sunucudan.
+ *
+ *   faz 'secim' : 15 sn takım/diziliş/stil seçimi (ikisi de "hazır" derse erken biter)
+ *   faz 'mac'   : 60 Hz motor adımı, ~20 Hz 'futbolFrame' (motor AG.kare)
+ *   faz 'bitti' : skora göre kazanan; berabere olabilir
+ * Devre arasında 8 sn sonra ikinci yarı kendiliğinden başlar.
+ * ===================================================================== */
+const FUTBOL_ADIM_MS = 1000 / 60;
+const FUTBOL_YAYIN_MS = 50;
+/* Takım seçimi: iki oyuncunun da oyun ekranı (3B sahne) yüklenince 20 sn.
+   Yavaş cihazda yükleme uzarsa seçim en geç 45 sn sonra kendiliğinden biter. */
+const FUTBOL_SECIM_MS = Number(process.env.GV_FUTBOL_SECIM_MS) || 20000;   // testler yavaş tarayıcıda uzatabilir
+const FUTBOL_YUKLEME_MS = Math.max(45000, FUTBOL_SECIM_MS);
+const FUTBOL_DEVRE_MS = 8000;
+const futbolOdalari = new Set();
+let futbolTimer = null;
+
+function futbolSureSn(room) {
+  /* Masa süresi (dk) = gerçek maç süresi; 2–20 dk arası. */
+  return Math.max(120, Math.min(1200, Number(room && room.durationMinutes || 6) * 60));
+}
+function futbolState(room, seat) {
+  const f = room.futbol;
+  if (!f) return null;
+  const s = (seat === 0 || seat === 1) ? seat : null;
+  return {
+    kind: 'futbolOnline', faz: f.faz, seat: s, seats: [0, 1], status: room.status,
+    secimKalanMs: f.faz === 'secim' ? Math.max(0, f.secimBitis - now()) : 0,
+    yukleniyor: f.faz === 'secim' && !!f.yuklendi && !(f.yuklendi[0] && f.yuklendi[1]),
+    tercih: f.tercih, hazir: f.hazir,
+    kurulum: f.mac ? futbolMotor.AG.kurulum(f.mac) : null,
+    kare: f.mac ? futbolMotor.AG.kare(f.mac, []) : null,
+    sureSn: futbolSureSn(room),
+    sonuc: room.result || null, serverNow: now()
+  };
+}
+function emitFutbolState(room, event = 'gameStateUpdated') {
+  room.players.forEach(p => emitToPlayer(p, event, {
+    roomId: room.id, seat: p.seat, isSpectator: false, gameState: futbolState(room, p.seat)
+  }));
+  (room.spectators || []).forEach(p => emitToPlayer(p, event, {
+    roomId: room.id, seat: null, isSpectator: true, gameState: futbolState(room, null)
+  }));
+}
+function futbolDurdur(room) {
+  if (room) futbolOdalari.delete(String(room.id));
+  if (!futbolOdalari.size && futbolTimer) { clearInterval(futbolTimer); futbolTimer = null; }
+}
+function futbolBasla(room) {
+  futbolOdalari.add(String(room.id));
+  if (futbolTimer) return;
+  futbolTimer = setInterval(futbolDonguAdimi, 10);
+  if (typeof futbolTimer.unref === 'function') futbolTimer.unref();
+}
+function futbolTercihTemizle(t, varsayilan) {
+  const kul = Number(t && t.kulup);
+  const k = Number.isInteger(kul) && kul >= 0 && kul < futbolMotor.KULUPLER.length ? kul : varsayilan.kulup;
+  const d = t && futbolMotor.DIZILISLER[t.dizilis] ? t.dizilis : null;
+  const st = t && futbolMotor.STILLER[t.stil] ? t.stil : null;
+  return { kulup: k, dizilis: d, stil: st };
+}
+function futbolMacKur(room) {
+  const f = room.futbol;
+  const a = f.tercih[0], b = f.tercih[1];
+  f.mac = new futbolMotor.Mac({
+    ev: a.kulup, dep: b.kulup, sureSn: futbolSureSn(room), zorluk: 'orta',
+    tohum: (Date.now() ^ (Number(room.id) || 7)) & 0x7fffffff,
+    evDizilis: a.dizilis, depDizilis: b.dizilis, evStil: a.stil, depStil: b.stil,
+    evForma: 'ic', depForma: a.kulup === b.kulup ? 'dis' : 'ic',
+    kullaniciTakim: null, insanTakimlar: [0, 1]
+  });
+  f.faz = 'mac'; f.olaylar = []; f.sonAdim = now(); f.sonYayin = 0; f.devreZaman = 0;
+  f.mac.olaylariAl();      // kuruluş olaylarını at
+  emitFutbolState(room);
+  /* Sayfa yeniden başlarsa kurulum da gerekir: kare paketinde değil. */
+}
+function futbolKare(room) {
+  const f = room.futbol;
+  const k = futbolMotor.AG.kare(f.mac, f.olaylar);
+  f.olaylar = [];
+  io.to(room.id).emit('futbolFrame', { roomId: room.id, t: now(), k });
+}
+function futbolDonguAdimi() {
+  for (const id of Array.from(futbolOdalari)) {
+    const room = rooms.get(id);
+    if (!room || !room.futbol || room.status !== 'playing') { futbolOdalari.delete(id); continue; }
+    const f = room.futbol;
+    const simdi = now();
+    if (f.faz === 'secim') {
+      if (simdi >= f.secimBitis || (f.hazir[0] && f.hazir[1])) futbolMacKur(room);
+      else if (simdi - (f.sonYayin || 0) > 500) { f.sonYayin = simdi; emitFutbolState(room); }
+      continue;
+    }
+    if (f.faz !== 'mac' || !f.mac) continue;
+    if (room.duraklama) { f.sonAdim = simdi; continue; }
+    let kalan = Math.min(250, simdi - (f.sonAdim || simdi));
+    f.sonAdim = simdi;
+    let n = 0;
+    /* Uzun süre girdi gelmeyen (bağlantısı kopan) oyuncunun girdisi boşalır. */
+    const girdi = [0, 1].map(t => (f.girdiZaman[t] && simdi - f.girdiZaman[t] < 1500) ? f.girdi[t] : null);
+    while (kalan >= FUTBOL_ADIM_MS && n < 15) {
+      f.mac.adim(FUTBOL_ADIM_MS / 1000, girdi);
+      kalan -= FUTBOL_ADIM_MS; n++;
+      for (const o of f.mac.olaylariAl()) f.olaylar.push(o);
+      if (f.mac.durum === 'bitti' || f.mac.durum === 'devreArasi') break;
+    }
+    f.sonAdim = simdi - kalan;
+    if (f.olaylar.length > 120) f.olaylar.splice(0, f.olaylar.length - 120);
+    if (f.mac.durum === 'devreArasi') {
+      if (!f.devreZaman) f.devreZaman = simdi;
+      else if (simdi - f.devreZaman >= FUTBOL_DEVRE_MS) { f.mac.ikinciYari(); f.devreZaman = 0; for (const o of f.mac.olaylariAl()) f.olaylar.push(o); }
+    }
+    if (simdi - (f.sonYayin || 0) >= FUTBOL_YAYIN_MS || f.mac.durum === 'bitti') { f.sonYayin = simdi; futbolKare(room); }
+    if (f.mac.durum === 'bitti') futbolBitir(room);
+  }
+  if (!futbolOdalari.size && futbolTimer) { clearInterval(futbolTimer); futbolTimer = null; }
+}
+function startFutbol(room) {
+  if (room.status === 'playing' || room.players.length !== 2 || !room.players.every(p => p.isReady)) return;
+  room.status = 'playing'; room.result = null;
+  /* Varsayılan kulüpler: iki farklı rastgele kulüp (oyuncu seçebilir). */
+  const n = futbolMotor.KULUPLER.length;
+  const k0 = Math.floor(Math.random() * n);
+  const k1 = (k0 + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  room.futbol = {
+    faz: 'secim', secimBitis: now() + FUTBOL_YUKLEME_MS, yuklendi: { 0: false, 1: false },
+    tercih: { 0: { kulup: k0, dizilis: null, stil: null }, 1: { kulup: k1, dizilis: null, stil: null } },
+    hazir: { 0: false, 1: false }, girdi: [null, null], girdiZaman: [0, 0],
+    mac: null, olaylar: [], sonAdim: now(), sonYayin: 0
+  };
+  try { playCounts.bump(room.gameId); } catch (_) {}
+  emitRoom(room);
+  room.players.forEach(p => emitToPlayer(p, 'gameStarted', {
+    roomId: room.id, seat: p.seat, isSpectator: false,
+    players: publicRoom(room).players, gameState: futbolState(room, p.seat)
+  }));
+  (room.spectators || []).forEach(p => emitToPlayer(p, 'gameStarted', {
+    roomId: room.id, seat: null, isSpectator: true, gameState: futbolState(room, null)
+  }));
+  futbolBasla(room);
+}
+function futbolBitir(room) {
+  const f = room.futbol;
+  if (!f || room.status === 'finished') return;
+  futbolDurdur(room);
+  f.faz = 'bitti';
+  room.status = 'finished';
+  const sk = f.mac ? f.mac.skor.slice() : [0, 0];
+  const w = sk[0] > sk[1] ? 0 : (sk[1] > sk[0] ? 1 : null);
+  const neden = w === null ? 'draw' : 'finished';
+  room.result = { reason: neden, winnerSeat: w, skor: sk };
+  room.players.forEach(p => emitToPlayer(p, 'gameEnded', {
+    roomId: room.id, reason: neden, winnerSeat: w,
+    youWon: w !== null && p.seat === w, gameState: futbolState(room, p.seat)
+  }));
+  (room.spectators || []).forEach(p => emitToPlayer(p, 'gameEnded', {
+    roomId: room.id, reason: neden, winnerSeat: w, youWon: false, isSpectator: true, gameState: futbolState(room, null)
+  }));
+  emitFutbolState(room); emitRoom(room); scheduleRoomReset(room);
+}
+
+/* ========================================================================
  * CENGA — oda akışı
  * ========================================================================
  * Oyun referans koddaki gibi 3B ve istemcide çalışır (assets/oyunlar/
@@ -2711,6 +2908,7 @@ function buildBoardState(room, opts) {
   if (room.passaparola) return passaparolaState(room, opts && opts.seat);
   if (room.cenga) return cengaState(room, opts && opts.seat);
   if (room.solo) return soloState(room, opts && opts.seat);
+  if (room.futbol) return futbolState(room, opts && opts.seat);
   if (room.langirt) return langirtState(room, opts && opts.seat);
   if (room.havahokeyi) return havahokeyiState(room, opts && opts.seat);
   if (room.fark) return farkState(room, opts && opts.seat);
@@ -2791,6 +2989,7 @@ function emitPlayingSnapshot(room, socketId, player) {
   if (room && room.status === 'playing' && room.metropol) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:metropolState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:metropolState(room,p)}); return; }
   if (room && room.status === 'playing' && room.fark) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:farkState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:farkState(room,p)}); return; }
   if (room && room.status === 'playing' && room.havahokeyi) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:havahokeyiState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:havahokeyiState(room,p)}); return; }
+  if (room && room.status === 'playing' && room.futbol) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:futbolState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:futbolState(room,p)}); return; }
   if (room && room.status === 'playing' && room.langirt) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:langirtState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:langirtState(room,p)}); return; }
   if (room && room.status === 'playing' && room.solo) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:soloState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:soloState(room,p)}); return; }
   if (room && room.status === 'playing' && room.cenga) { const p=bakis; io.to(socketId).emit('gameStarted',{roomId:room.id,seat:p,isSpectator:!player,players:publicRoom(room).players,gameState:cengaState(room,p)}); io.to(socketId).emit('gameStateUpdated',{roomId:room.id,seat:p,isSpectator:!player,gameState:cengaState(room,p)}); return; }
@@ -2923,6 +3122,7 @@ function startRoomGame(room) {
   if (room.gameId === 'adamasmaca') return startAdamasmaca(room);
   if (room.gameId === 'passaparola') return startPassaparola(room);
   if (room.gameId === 'cenga') return startCenga(room);
+  if (karmaCevrimiciMi(room)) return startFutbol(room);
   if (SOLO_GAMES.includes(room.gameId)) return startSolo(room);
   if (room.gameId === 'langirt') return startLangirt(room);
   if (room.gameId === 'havahokeyi') return startHavahokeyi(room);
@@ -4044,6 +4244,12 @@ function resignMatch(room, player) {
     langirtEngine.pesEt(room.langirt.st, loserSeat);
     langirtDurdur(room);
   }
+  /* FUTBOL (çevrimiçi): pes eden kaybeder, motor döngüsü durur. */
+  if (room.futbol && room.futbol.faz !== 'bitti') {
+    room.futbol.pesEden = loserSeat;
+    room.futbol.faz = 'bitti';
+    futbolDurdur(room);
+  }
   /* HAVA HOKEYİ: pes edince fizik döngüsü de durmalı. */
   if (room.havahokeyi && room.havahokeyi.st.status === 'playing') {
     havahokeyiEngine.pesEt(room.havahokeyi.st, loserSeat);
@@ -4105,6 +4311,7 @@ function resignMatch(room, player) {
       room.adamasmaca ? adamasmacaState(room, seat) :
       room.passaparola ? passaparolaState(room, seat) :
       room.cenga ? cengaState(room, seat) :
+      room.futbol ? futbolState(room, seat) :
       room.langirt ? langirtState(room, seat) :
       room.havahokeyi ? havahokeyiState(room, seat) :
       room.fark ? farkState(room, seat) :
@@ -4334,7 +4541,7 @@ function destroyRoom(room) {
  * ========================================================================== */
 /* Duraklamada reddedilen OYUN HAMLESİ olayları (oyun önekleriyle; yeni bir
    oyunun olayları da aynı önekle adlandırıldığı için kendiliğinden kapsanır). */
-const OYUN_HAMLE_OLAYI = /^(okey|okey101|chess|tavla|dama|reversi|gomoku|connect4|bilardo|battleship|pisti|batak|kelimelik|adamasmaca|passaparola|cenga|langirt|hokey|fark|kizma|metropol|tombala)[A-Z0-9]/;
+const OYUN_HAMLE_OLAYI = /^(okey|okey101|chess|tavla|dama|reversi|gomoku|connect4|bilardo|battleship|pisti|batak|kelimelik|adamasmaca|passaparola|cenga|futbol|langirt|hokey|fark|kizma|metropol|tombala)[A-Z0-9]/;
 const DAMGA_MIN = 1.5e12, DAMGA_MAX = 2.6e12;   // "epoch ms" gibi görünen sayılar
 const DURAK_MOTORLAR = ['okey', 'cardGame', 'dama', 'reversi', 'gomoku', 'kelimelik', 'adamasmaca',
   'passaparola', 'cenga', 'langirt', 'havahokeyi', 'fark', 'kizma', 'metropol', 'connect4', 'bilardo',
@@ -4379,6 +4586,7 @@ function durumYenile(room) {
     else if (room.adamasmaca) emitAdamasmacaState(room);
     else if (room.passaparola) emitPassaparolaState(room);
     else if (room.cenga) emitCengaState(room);
+    else if (room.futbol) emitFutbolState(room);
     else if (room.langirt) emitLangirtState(room);
     else if (room.havahokeyi) emitHavahokeyiState(room);
     else if (room.fark) emitFarkState(room);
@@ -4663,7 +4871,7 @@ function removePlayerFromRoom(room, player, message) {
   // aşağıdaki resetRoomToWaiting()'e düşer, status 'waiting' olur ve o andan
   // sonra hamle süresi denetimi de çalışmaz (saat 0'da donar). Amiral Battı
   // tam olarak bu yüzden rakip ayrılınca bitmiyordu.
-  if (wasPlaying && (room.dama || room.reversi || room.gomoku || room.kelimelik || room.adamasmaca || room.passaparola || room.cenga || room.langirt || room.havahokeyi || room.fark || room.kizma || room.metropol || room.connect4 || room.bilardo || room.battleship || room.cardGame || room.tombala)) {
+  if (wasPlaying && (room.dama || room.reversi || room.gomoku || room.kelimelik || room.adamasmaca || room.passaparola || room.cenga || room.futbol || room.langirt || room.havahokeyi || room.fark || room.kizma || room.metropol || room.connect4 || room.bilardo || room.battleship || room.cardGame || room.tombala)) {
     const kalanKoltuklar = room.players.map(p => p.seat);
     let winnerSeat = kalanKoltuklar[0];
     if (kalanKoltuklar.length > 1) {
@@ -4683,6 +4891,7 @@ function removePlayerFromRoom(room, player, message) {
       room.adamasmaca ? adamasmacaState(room, seat) :
       room.passaparola ? passaparolaState(room, seat) :
       room.cenga ? cengaState(room, seat) :
+      room.futbol ? futbolState(room, seat) :
       room.langirt ? langirtState(room, seat) :
       room.havahokeyi ? havahokeyiState(room, seat) :
       room.fark ? farkState(room, seat) :
@@ -6105,6 +6314,50 @@ io.on('connection', socket => {
     havahokeyiEngine.renkYaz(room.havahokeyi.st, p.seat, data && data.renk);
   });
 
+  /* FUTBOL (çevrimiçi): girdi ~30 Hz gelir; yalnız saklanır, motor
+     döngüsü kullanır (bkz. futbolDonguAdimi). */
+  function fbOda(data) {
+    const room = rooms.get(socket.roomId || String(data && data.roomId || ''));
+    return (room && room.futbol && room.status === 'playing') ? room : null;
+  }
+  function fbKoltuk(room) {
+    const p = room && room.players.find(x => x.id === socket.id);
+    return (p && (p.seat === 0 || p.seat === 1)) ? p.seat : null;
+  }
+  socket.on('futbolGirdi', data => {
+    const room = fbOda(data);
+    if (!room || room.futbol.faz !== 'mac') return;
+    const s = fbKoltuk(room); if (s === null) return;
+    room.futbol.girdi[s] = futbolMotor.AG.girdiAc(data);
+    room.futbol.girdiZaman[s] = now();
+  });
+  socket.on('futbolTercih', data => {
+    const room = fbOda(data);
+    if (!room || room.futbol.faz !== 'secim') return;
+    const s = fbKoltuk(room); if (s === null) return;
+    const f = room.futbol;
+    f.tercih[s] = futbolTercihTemizle(data, f.tercih[s]);
+    if (data && data.hazir) f.hazir[s] = true;
+    /* Oyun ekranı yüklendi: iki taraf da yükleyince seçim sayacı başlar. */
+    if (data && data.yuklendi && f.yuklendi && !f.yuklendi[s]) {
+      f.yuklendi[s] = true;
+      if (f.yuklendi[0] && f.yuklendi[1]) f.secimBitis = Math.min(f.secimBitis, now() + FUTBOL_SECIM_MS);
+    }
+    emitFutbolState(room);
+  });
+  socket.on('futbolKomut', data => {
+    const room = fbOda(data);
+    if (!room || room.futbol.faz !== 'mac' || !room.futbol.mac) return;
+    const s = fbKoltuk(room); if (s === null) return;
+    const mac = room.futbol.mac;
+    let r = { ok: false, neden: 'gecersiz' };
+    const tip = data && data.tip;
+    if (tip === 'degisiklik') r = mac.degisiklikIste(s, String(data.cikanId || ''), String(data.girenId || ''));
+    else if (tip === 'dizilis') r = { ok: mac.dizilisAyarla(s, Array.isArray(data.ozel) ? null : String(data.dizilis || ''), Array.isArray(data.ozel) ? data.ozel.slice(0, 11) : null) };
+    else if (tip === 'stil') r = { ok: mac.stilAyarla(s, String(data.stil || '')) };
+    for (const o of mac.olaylariAl()) room.futbol.olaylar.push(o);
+    socket.emit('futbolKomutSonuc', Object.assign({ roomId: room.id, tip }, r));
+  });
   socket.on('langirtRods', data => {
     const room = lgOda(data);
     const p = room && room.players.find(x => x.id === socket.id);
@@ -7145,7 +7398,9 @@ app.get('/api/admin/tables', async (req, res) => {
       hamleVarsayilan: Object.fromEntries(ALL_GAMES.map(g => [g, varsayilanHamleSn(g, 15)])),
       tumOyunlar: ALL_GAMES,
       /* Tek kişilik oyunlar: masa satırında yalnız ad (tip/süre yok). */
-      tekKisilik: SOLO_GAMES
+      tekKisilik: SOLO_GAMES.filter(g => !KARMA_OYUNLAR.includes(g)),
+      /* Karma oyunlar: masa satırında kişi (1 = CPU'ya karşı, 2 = çevrimiçi) ve maç süresi. */
+      karma: KARMA_OYUNLAR
     }
   });
 });

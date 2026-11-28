@@ -4,8 +4,8 @@
     "sha": "f6801b619821"
   },
   "js/admin-panel.js": {
-    "v": "20261128f",
-    "sha": "19ac9c84c4f5"
+    "v": "20261128g",
+    "sha": "21f3cd556514"
   },
   "js/app.js": {
     "v": "20261027a",
@@ -79,6 +79,10 @@
     "v": "20261028a",
     "sha": "9be4fa31b004"
   },
+  "js/futbol-online.js": {
+    "v": "20261128d",
+    "sha": "d1408cf13726"
+  },
   "js/games.js": {
     "v": "20261017a",
     "sha": "e14ee522775e"
@@ -120,8 +124,8 @@
     "sha": "b5be35050483"
   },
   "js/lobby-sync.js": {
-    "v": "20261026a",
-    "sha": "51a0414f8401"
+    "v": "20261128a",
+    "sha": "16c5d03c4f3f"
   },
   "js/masa-oylama.js": {
     "v": "20261005a",
@@ -184,8 +188,8 @@
     "sha": "02cc675da6a7"
   },
   "js/room-waiting-fix.js": {
-    "v": "20261017a",
-    "sha": "550031998d4d"
+    "v": "20261128a",
+    "sha": "7ce20fe28780"
   },
   "js/scores.js": {
     "v": "20261026a",
@@ -208,8 +212,8 @@
     "sha": "976e66d4fdce"
   },
   "js/tek-kisilik-online.js": {
-    "v": "20261128c",
-    "sha": "fdd09cd14869"
+    "v": "20261128d",
+    "sha": "c2253f558e20"
   },
   "js/tombala-online.js": {
     "v": "20261011a",
