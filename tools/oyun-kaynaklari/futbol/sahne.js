@@ -740,17 +740,33 @@ export async function sahneOlustur(ayar) {
     if (menu) {
       const t = performance.now() * 0.00008;
       px = Math.sin(t) * 70; py = 38; pz = Math.cos(t) * 95; lx = 0; lz = 0;
+    } else if (kam.mod === 'oyuncu') {
+      /* OYUNCU: kontrol ettiğin futbolcunun arkasından, hücum yönüne bakar
+         (izleyicide topu tutanın / topun arkasından). */
+      const tk = mac.kullanici == null ? (b.sahip ? b.sahip.takim : 0) : mac.kullanici;
+      const d = mac.yon(tk);
+      const o = (mac.kullanici != null && mac.kontrol && mac.kontrol[mac.kullanici]) || b.sahip || null;
+      const ox = o ? o.x : b.x, oz = o ? o.z : b.z;
+      const geri = kam.dikey ? 15 : 13;
+      px = kis(ox - d * geri, -YB - 6, YB + 6); py = (kam.dikey ? 9 : 7.5) / kam.zoom; pz = kis(oz, -YE - 6, YE + 6);
+      lx = ox + d * 9; lz = kis(oz + (b.z - oz) * 0.15, -YE, YE);   // futbolcu ekranın ~%60 yüksekliğinde (düğmelerin üstünde)
     } else if (kam.dikey) {
       /* Dikey ekran (telefon): kamera kullanıcının kendi kalesi tarafından,
-         hücum yönü ekranın yukarısı. */
+         hücum yönü ekranın yukarısı. Her açı AYRI konumdan çeker (eskiden
+         dikeyde "Yayın" ile "Yakın" aynıydı — kullanıcı raporu 29.11). */
       const d = mac.yon(mac.kullanici == null ? 0 : mac.kullanici);
       /* Dikeyde yatay görüş dar: kamera topu yanlamasına tam izler. */
       const z0 = kis(b.z * 0.9, -30, 30);
-      px = kis(b.x - d * 34, -YB - 22, YB + 22); py = 33 / kam.zoom; pz = z0;
-      lx = b.x + d * 14; lz = kis(b.z, -33, 33);
-      if (kam.mod === 'taktik') { py = 70; px = b.x - d * 18; }
+      lz = kis(b.z, -33, 33);
+      if (kam.mod === 'taktik') { px = kis(b.x - d * 14, -YB - 10, YB + 10); py = 78 / kam.zoom; pz = z0 * 0.6; lx = b.x + d * 4; lz = lz * 0.6; }
+      else if (kam.mod === 'uzak') { px = kis(b.x - d * 50, -YB - 34, YB + 34); py = 52 / kam.zoom; pz = z0 * 0.7; lx = b.x + d * 20; }
+      else if (kam.mod === 'yakin') { px = kis(b.x - d * 17, -YB - 12, YB + 12); py = 15 / kam.zoom; pz = z0; lx = b.x + d * 9; }
+      else { px = kis(b.x - d * 34, -YB - 22, YB + 22); py = 33 / kam.zoom; pz = z0; lx = b.x + d * 14; }
     } else if (kam.mod === 'taktik') {
       px = kis(b.x * 0.7, -30, 30); py = 88; pz = 38; lx = kis(b.x * 0.75, -32, 32); lz = 0;
+    } else if (kam.mod === 'uzak') {
+      /* UZAK: sahanın tamamına yakınını gören geniş açı (yüksek, geride). */
+      px = kis(b.x * 0.45, -24, 24); py = 60 / kam.zoom; pz = 92 / kam.zoom; lx = kis(b.x * 0.6, -30, 30); lz = kis(b.z * 0.4, -10, 12) - 4;
     } else if (kam.mod === 'yakin') {
       px = kis(b.x, -YB, YB); py = 17 / kam.zoom; pz = kis(b.z + 30 / kam.zoom, -10, YE + 14); lx = b.x; lz = b.z;
     } else {
@@ -759,8 +775,7 @@ export async function sahneOlustur(ayar) {
       px = kis(b.x * 0.78, -40, 40);
       py = 34 / kam.zoom;
       /* Top yakın yan çizgiye inince kamera hafif geri çekilir ve bakış
-         noktası topla birlikte iner: top ekranın altından KAÇMAZ (eski
-         oyundaki "aşağıda kayma ve kapanma"). */
+         noktası topla birlikte iner: top ekranın altından KAÇMAZ. */
       pz = 56 / kam.zoom + 4 + Math.max(0, b.z) * 0.25;
       lx = kis(b.x * 0.9, -45, 45);
       lz = kis(b.z * 0.7, -16, 21) - 3;
@@ -770,7 +785,7 @@ export async function sahneOlustur(ayar) {
     kam.hedef.x = ara(kam.hedef.x, lx, Math.min(1, dt * 4)); kam.hedef.y = ara(kam.hedef.y, ly, Math.min(1, dt * 4)); kam.hedef.z = ara(kam.hedef.z, lz, Math.min(1, dt * 4));
     camera.position.copy(kam.poz);
     if (kam.sars > 0) { kam.sars -= dt; camera.position.x += (Math.random() - 0.5) * kam.sars * 0.6; camera.position.y += (Math.random() - 0.5) * kam.sars * 0.4; }
-    camera.fov = kam.dikey ? 50 : (kam.mod === 'yakin' ? 36 : 32);
+    camera.fov = menu ? (kam.dikey ? 50 : 32) : ({ oyuncu: kam.dikey ? 62 : 55, yakin: kam.dikey ? 56 : 36, uzak: kam.dikey ? 52 : 36 }[kam.mod] || (kam.dikey ? 50 : 32));
     camera.lookAt(kam.hedef);
   }
 

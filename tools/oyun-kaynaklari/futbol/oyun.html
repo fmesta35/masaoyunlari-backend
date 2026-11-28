@@ -829,7 +829,7 @@ function ayarlarCiz(g) {
     '<div class="etiket">Efekt / seyirci sesi</div><input type="range" min="0" max="1" step="0.05" value="' + ayar.efekt + '" id="efektSes" style="width:100%">' +
     '<div class="etiket">İsimler</div>' + seg('isimler', [['hepsi', 'Herkes'], ['benim', 'Takımım'], ['kapali', 'Kapalı']]) +
     '</div><div>' +
-    '<div class="etiket" style="margin-top:0">Kamera</div>' + seg('kamera', [['yayin', '📺 Yayın'], ['yakin', '🔎 Yakın'], ['taktik', '🗺️ Taktik']]) +
+    '<div class="etiket" style="margin-top:0">Kamera</div>' + seg('kamera', KAMERALAR.map(k => [k, KAMERA_AD[k]])) +
     '<div class="etiket">Grafik</div>' + seg('kalite', [['yuksek', 'Yüksek'], ['orta', 'Orta'], ['dusuk', 'Düşük']]) +
     '<div class="etiket">Saat</div>' + seg('saat', [['gunduz', '☀️ Gündüz'], ['aksam', '🌇 Akşam'], ['gece', '🌙 Gece']]) +
     '<div class="etiket">Mini harita</div>' + seg('radar', [['true', 'Açık'], ['false', 'Kapalı']]) +
@@ -894,13 +894,17 @@ function ozetGoster(son) {
 
 /* ------------------------------------------------------------- EYLEMLER */
 function duraklat() { if (!mac || mac.durum === 'bitti') return; if (!$('panel').classList.contains('gizli')) return panelKapat(); panelAc('duraklat'); }
-function kameraYazi() { const ad = { yayin: ' Yayın', yakin: ' Yakın', taktik: ' Taktik' }; $('kamYazi').textContent = ad[sahne.kamera.mod] || ''; }
+/* Kamera açıları (C tuşu / 🎥 düğmesi sırayla dolaşır). Küçük ekranda düğme
+   yazısı gizli olduğundan değişince açının adı ekranda da görünür. */
+const KAMERALAR = ['yayin', 'uzak', 'yakin', 'oyuncu', 'taktik'];
+const KAMERA_AD = { yayin: '📺 Yayın', uzak: '🔭 Uzak', yakin: '🔎 Yakın', oyuncu: '🏃 Oyuncu', taktik: '🗺️ Taktik' };
+function kameraYazi() { const m = sahne.kamera.mod; $('kamYazi').textContent = KAMERA_AD[m] ? ' ' + KAMERA_AD[m].split(' ').slice(1).join(' ') : ''; }
 function spikerTus() { $('spkTus').textContent = ayar.dil === 'kapali' || !ayar.spikerSes ? '🔇' : '🎙️'; }
 const EYLEM = {
   hizli: () => macBaslat(), kurulum: () => { kurulumCiz(); ekranGoster('ekKurulum'); }, menu: () => ekranGoster('ekMenu'),
   basla: () => macBaslat(), kontroller: () => panelAc('kontroller'), ayarlar: () => panelAc('ayarlar'),
   duraklat, taktik: () => panelAc('taktik'), degisiklik: () => panelAc('degisiklik'), panelKapat,
-  kamera: () => { const s = ['yayin', 'yakin', 'taktik']; ayar.kamera = sahne.kamera.mod = s[(s.indexOf(sahne.kamera.mod) + 1) % 3]; kaydet(); kameraYazi(); },
+  kamera: () => { ayar.kamera = sahne.kamera.mod = KAMERALAR[(KAMERALAR.indexOf(sahne.kamera.mod) + 1) % KAMERALAR.length]; kaydet(); kameraYazi(); if (mac) olayGoster('🎥 Kamera: ' + KAMERA_AD[ayar.kamera].split(' ').slice(1).join(' '), '', 1400); },
   spiker: () => { ayar.spikerSes = !ayar.spikerSes; if (ayar.spikerSes && ayar.dil === 'kapali') ayar.dil = 'tr'; kaydet(); if (spiker) { spiker.sesAcik = ayar.spikerSes; spiker.dilAyarla(ayar.dil); if (!ayar.spikerSes && spiker.konusucu) spiker.konusucu.iptal(); } spikerTus(); olayGoster(ayar.spikerSes ? '🎙️ Spiker sesi açık' : '🔇 Spiker sesi kapalı'); },
   yeniden: () => { if (ONLINE) return; panelKapat(); macBaslat(); },
   spikerKilit: () => { if (konusucu) konusucu.kilitAc(); $('spkKilit').classList.add('gizli'); if (spiker) spiker.olay({ tur: 'baslama', takim: 0 }); },

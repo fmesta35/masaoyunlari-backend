@@ -88,6 +88,37 @@ async function senaryo(b, base, W, H, ad) {
   assert.ok(gorus.e.gorunur && gorus.e.y < gorus.H * 0.97 && gorus.e.y > 0, ad + ': yan çizgideki top ekranda ' + JSON.stringify(gorus));
   assert.ok(gorus.kamY > 15, ad + ': kamera tribünün üstünde');
 
+  /* KAMERA AÇILARI (kullanıcı raporu 29.11: "mobil uygulamada kamera açısı
+     değişmiyor — yayın, uzak bakış, yakın…"). Dikey telefonda Yayın ile
+     Yakın aynı konumdan çekiyordu. 🎥 düğmesine DOKUNARAK beş açı dolaşılır;
+     her biri ayrı konumdan çekmeli, adı ekranda görünmeli, "Oyuncu"
+     açısında kontrol edilen futbolcu ekranın orta bölümünde olmalı. */
+  const kameralar = [];
+  await p.evaluate(() => { window.__toast = []; new MutationObserver(() => { for (const e of document.querySelectorAll('#olay .olay')) if (!window.__toast.includes(e)) window.__toast.push(e); }).observe(document.getElementById('olay'), { childList: true }); });
+  for (let i = 0; i < 5; i++) {
+    const tus = await p.$('[data-is="kamera"]');
+    if (mobil) { const bb = await tus.boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); } else await tus.click();
+    const k = await p.evaluate(async () => {
+      const toast = window.__toast.map(e => e.textContent).filter(t => /Kamera:/.test(t)).pop() || '';
+      const s = __fb.sahne, m = __fb.mac, c = s.camera.position;
+      m.durum = 'oyun'; m.duranTop = null; m.top.x = 5; m.top.z = 4; m.top.vx = m.top.vz = 0;
+      let once = null;
+      for (let j = 0; j < 60; j++) { await new Promise(r => setTimeout(r, 120)); const n = [c.x, c.y, c.z]; if (once && Math.hypot(n[0] - once[0], n[1] - once[1], n[2] - once[2]) < 0.04) break; once = n; }
+      const kp = m.kontrol[0];
+      return { mod: s.kamera.mod, poz: [c.x, c.y, c.z], toast, oyuncu: s.ekranKonumu(kp.x, 1, kp.z), H: innerHeight };
+    });
+    kameralar.push(k);
+  }
+  assert.deepStrictEqual(kameralar.map(k => k.mod), ['uzak', 'yakin', 'oyuncu', 'taktik', 'yayin'], ad + ': 🎥 dokunuşu açıları sırayla değiştirir');
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+    const a = kameralar[i].poz, c = kameralar[j].poz;
+    assert.ok(Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) > 4, ad + ': ' + kameralar[i].mod + ' ile ' + kameralar[j].mod + ' farklı konumdan çekmeli ' + JSON.stringify([a, c]));
+  }
+  assert.ok(kameralar.every(k => /Kamera:/.test(k.toast)), ad + ': açı değişince adı ekranda görünür');
+  assert.deepStrictEqual(kameralar.map(k => k.toast.replace(/^.*Kamera:\s*/, '')), ['Uzak', 'Yakın', 'Oyuncu', 'Taktik', 'Yayın'], ad + ': ekranda doğru açı adı');
+  const oy = kameralar[2].oyuncu;
+  assert.ok(oy.gorunur && oy.y > kameralar[2].H * 0.3 && oy.y < kameralar[2].H * 0.8, ad + ': "Oyuncu" açısında futbolcu ekranın orta bölümünde ' + JSON.stringify(oy));
+
   /* Olay şeridi sahanın üstünde (ekranın üst bölümünde). */
   await p.evaluate(() => { __fb.mac.olay('kurtaris', { oyuncu: 'Deneme Kaleci', takim: 1, tutti: false }); });
   await p.waitForTimeout(400);

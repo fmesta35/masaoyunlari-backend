@@ -26,7 +26,7 @@
   if (window.__gvFutbolLoaded) return;
   window.__gvFutbolLoaded = true;
 
-  var SRC = 'assets/oyunlar/tek-futbol.html?online=1&v=20261128d';
+  var SRC = 'assets/oyunlar/tek-futbol.html?online=1&v=20261129a';
 
   /* OYUN DOSYASI KAYNAĞI: önce site ile aynı yerden (Yöncü) denenir; dosya
      orada yoksa (yüklenmemiş, ya da host 404/ana sayfa döndürüyor) Render'daki
