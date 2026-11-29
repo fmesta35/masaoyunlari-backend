@@ -99,6 +99,21 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
 .bmeta{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 10px}
 .bmeta span{background:#1b2130;border-radius:6px;padding:3px 8px;font-size:12px;color:#c9d1dc}
 .card.md{width:min(560px,100%);text-align:center}
+/* SERİ FİNALİ: 15. bölüm kazanılınca o zorluğa özel tebrik + "yeni bölümler yolda" */
+.card.fin{width:min(600px,100%)}
+.final{margin:4px 0 12px;padding:16px 16px 14px;border-radius:14px;text-align:left;background:linear-gradient(160deg,rgba(255,209,102,.14),rgba(232,105,91,.10) 60%,rgba(17,20,29,.2));border:1px solid rgba(255,209,102,.45);box-shadow:0 0 0 1px rgba(255,209,102,.08) inset,0 10px 30px rgba(255,209,102,.08)}
+.final .mdl{font-size:44px;line-height:1;text-align:center;margin-bottom:6px;animation:mdl 1.4s ease-out}
+@keyframes mdl{0%{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}100%{transform:none}}
+.final h3{margin:0 0 8px;text-align:center;font-size:18px;letter-spacing:.06em;color:#ffd166}
+.final p{margin:0 0 10px;font-size:14px;line-height:1.55;color:#e6e9ef}
+.final .fst{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:2px 0 10px}
+.final .fst span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.final .fst span.ok{background:rgba(123,216,143,.16);border-color:rgba(123,216,143,.45);color:#9be7ad}
+.final .hep{font-weight:700;color:#ffd166;text-align:center}
+.yakinda{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(92,200,255,.10);border:1px dashed rgba(92,200,255,.45);font-size:13px;line-height:1.5;color:#cfeeff}
+.yakinda b{color:#8fd8ff}
+.seriBitti{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 12px;padding:9px 12px;border-radius:10px;background:linear-gradient(90deg,rgba(255,209,102,.16),rgba(255,209,102,.04));border:1px solid rgba(255,209,102,.4);font-size:13px}
+.seriBitti b{color:#ffd166}.seriBitti .dim{flex:1;min-width:200px;color:#cfeeff}
 .sopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .sopt{min-height:88px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:#1b2130;color:#fff;font:inherit;cursor:pointer;padding:10px 8px}
 .sopt:hover{border-color:#2a9d8f;background:#1f2b33}
@@ -177,6 +192,7 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
     <p class="sub">Birlik komutanısın. Görevin kalabalığı <b>en az güçle</b> dağıtmak. Kalkan hattını kur, gözdağı ver, elebaşlarını gözaltına al. Orantısız güç kullanırsan kamuoyu desteğini kaybeder, görevden alınırsın.</p>
     <div class="dtabs" id="dtabs"></div>
     <div class="rank" id="rank"></div>
+    <div class="seriBitti" id="seriBitti" hidden></div>
     <div class="lgrid" id="levels"></div>
     <div class="help">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — <b>Komutanı hareket ettir</b> (birlik seni izler)</div>
@@ -233,8 +249,10 @@ table.res td:last-child{text-align:right;font-weight:700;font-variant-numeric:ta
     <h2 id="eTitle"></h2>
     <div class="stars" id="eStars"></div>
     <p class="sub" id="eReason"></p>
+    <div class="final" id="eFinal" hidden></div>
     <table class="res" id="eTable"></table>
     <button class="btn" id="eNext" hidden>Sonraki Bölüm ▶</button>
+    <button class="btn" id="eDiff" hidden></button>
     <button class="btn" id="eRetry">Tekrar Dene</button>
     <button class="btn alt" id="eMenu">Bölümler</button>
   </div>
@@ -484,6 +502,7 @@ const SFX={ac:null,on:true,nb:null,amb:null,master:null,last:{},
    case 'whistle':this.tone(2300,2100,0.28,0.18,'square');break;
    case 'fire':this.noise(0.6,900,0.3,0.35);break;
    case 'ui':this.tone(660,880,0.06,0.1,'triangle');break;
+   case 'fanfar':[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.tone(f,f,i===3?0.6:0.16,0.16,'triangle'),i*150));break;
    case 'throw':this.noise(0.15,2500,1,0.1);break;
    case 'shot2':this.noise(0.12,2600,0.9,0.55);this.tone(420,90,0.08,0.3,'square');break;
    case 'water':this.noise(1.6,1100,0.3,0.3,'lowpass');break;
@@ -1204,6 +1223,32 @@ function extraChips(chip){let h='';
  if(has('takviye'))h+=chip('Takviye [0]',G.tkLeft,!G.tkLeft);
  if(has('zirhli')){const v=vehOf('zirhli');h+=chip('Zırhlı [Z]',v&&v.tx!=null?'görevde':'hazır',false);}
  return h?'<br>'+h:'';}
+/* ---------- SERİ FİNALİ ----------
+   Kullanıcı isteği (29.11): "kolay, orta ve zor modları için ayrı ayrı final
+   tebrik mesajları; insanlar serileri tamamladığını oyun sonunda anlasın;
+   ilerleyen dönemde yeni bölümlerin geleceğini, takipte kalmalarını bildir."
+   15. bölüm kazanılınca sonuç ekranı o zorluğa özel final ekranına dönüşür;
+   bölüm menüsünde de tamamlanan seri işaretlenir. */
+const SERI_FINAL={
+ kolay:{mdl:'🥉',baslik:'KOLAY SERİ TAMAMLANDI',sonraki:'orta',
+  metin:'Tebrikler komutan! Barışçıl Gösteri\'den Son Direniş\'e kadar 15 bölümün hepsini bitirdin. Kalkan hattını kurmayı, gözdağı vermeyi ve elebaşlarını gözaltına almayı öğrendin; sokaklar senin sayende sakin. Şimdi sıra gerçekçi zorlukta: ORTA seride kalabalıklar daha büyük, provokatörler daha cesur.'},
+ orta:{mdl:'🥈',baslik:'ORTA SERİ TAMAMLANDI',sonraki:'zor',
+  metin:'Büyük başarı! Gerçekçi zorlukta 15 operasyonun tamamını yönettin. Molotoflar, barikatlar, yanan lastikler ve silahlı provokatörler karşısında soğukkanlılığını korudun, kamuoyunu kaybetmedin. Artık uzmanlar için hazırlanan ZOR seriye hazırsın; orada hata payı yok.'},
+ zor:{mdl:'🥇',baslik:'ZOR SERİ TAMAMLANDI',sonraki:null,
+  metin:'Efsane bir komuta! Uzmanlar için hazırlanan en zorlu seriyi baştan sona bitirdin. Daha kalabalık meydanlar, daha sert saldırılar ve daha az destekle 15 operasyonu başarıyla tamamlayan komutanlar parmakla sayılır. Çevik Kuvvet\'in en zor görevlerini bitiren az sayıdaki komutandan birisin.'}
+};
+const YAKINDA='📢 <b>Hikâye burada bitmiyor!</b> Çevik Kuvvet\'e ilerleyen dönemlerde <b>yeni bölümler</b>, yeni haritalar ve yeni görevler eklenecek. <b>Takipte kal</b>: yeni bölümler geldiğinde ilerlemen korunur, kaldığın yerden devam edersin.';
+function seriBitti(d){return !!(SAVE&&SAVE.p[d]&&(SAVE.p[d].s[LV-1]||0)>0);}
+function seriYildiz(d){return SAVE?SAVE.p[d].s.reduce((a,b)=>a+(b||0),0):0;}
+function finalHTML(d){
+ const F=SERI_FINAL[d],y=seriYildiz(d),hepsi=Object.keys(DIFF).every(seriBitti);
+ const durum=Object.keys(DIFF).map(k=>'<span class="'+(seriBitti(k)?'ok':'')+'">'+(seriBitti(k)?'✓ ':'')+DIFF[k].ad+'</span>').join('');
+ return '<div class="mdl">'+F.mdl+'</div><h3>🏆 '+F.baslik+'</h3><p>'+F.metin+'</p>'+
+  '<p>'+(y>=LV*3?'★ <b>'+y+' / '+LV*3+'</b> — kusursuz seri! Bütün bölümleri 3 yıldızla bitirdin.':'Bu seride ★ <b>'+y+' / '+LV*3+'</b> yıldız topladın. Eksik yıldızlar için bölümleri tekrar oynayabilirsin.')+'</p>'+
+  '<div class="fst">'+durum+'</div>'+
+  (hepsi?'<p class="hep">🎖️ Üç seriyi de tamamladın: Kolay, Orta ve Zor. Kampanyanın tamamı bitti!</p>':'')+
+  '<div class="yakinda">'+YAKINDA+'</div>';
+}
 function endGame(win,reason){
  if(G.state!=='play')return;G.state='end';menu.open=false;G.aim=null;SFX.setAmb(0);
  const s=G.stats,t=Math.floor(G.time);
@@ -1212,9 +1257,20 @@ function endGame(win,reason){
  const D=DIFF[G.diff],pts=Math.round(score*D.mult);G.lastScore=pts;
  if(win&&SAVE){const pr=SAVE.p[G.diff],r0=rankOf(totalStars());pr.s[G.level]=Math.max(pr.s[G.level]||0,stars);pr.b[G.level]=Math.max(pr.b[G.level]||0,pts);
   if(G.level+1<LV&&pr.a<G.level+1)pr.a=G.level+1;saveGame();const r1=rankOf(totalStars());if(r1.i>r0.i)setTimeout(()=>toast('🎖️ Terfi! Yeni rütben: '+r1.ad,'good'),700);}
- $('eTitle').textContent=win?'GÖREV BAŞARILI':'GÖREV BAŞARISIZ';$('eTitle').style.color=win?'#7bd88f':'#ff6b6b';
+ /* Son bölüm kazanıldı: o zorluğun SERİ FİNALİ. */
+ const fin=!!(win&&G.level===LV-1&&SERI_FINAL[G.diff]);
+ $('eTitle').textContent=fin?'SERİ TAMAMLANDI':win?'GÖREV BAŞARILI':'GÖREV BAŞARISIZ';$('eTitle').style.color=fin?'#ffd166':win?'#7bd88f':'#ff6b6b';
+ const ecard=$('end').querySelector('.card');ecard.classList.toggle('fin',fin);
+ /* Finalde düğmeler (sonraki seri) uzun tablonun altında kaybolmasın: tablo en alta. */
+ if(fin)ecard.appendChild($('eTable'));else ecard.insertBefore($('eTable'),$('eNext'));
+ ecard.scrollTop=0;
+ $('eFinal').hidden=!fin;$('eFinal').innerHTML=fin?finalHTML(G.diff):'';
+ const sn=fin&&SERI_FINAL[G.diff].sonraki;
+ $('eDiff').hidden=!sn;if(sn){$('eDiff').textContent=DIFF[sn].ad+' SERİYE GEÇ ▶';$('eDiff').dataset.d=sn;}
+ $('eRetry').textContent=fin?'Finali Tekrar Oyna':'Tekrar Dene';
+ if(fin)setTimeout(()=>SFX.play('fanfar'),250);
  $('eStars').innerHTML='★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i>';
- $('eReason').textContent={win:'Kalabalık dağıtıldı, sokaklar sakin.',cmd:'Komutan yaralandı — operasyon durduruldu.',squad:'Birlik savaş dışı kaldı — hat çöktü.',opinion:'Orantısız güç kullanımı: kamuoyu desteği sıfırlandı, görevden alındın.'}[reason]+(win&&G.level===LV-1?' Kampanyanın tamamını bitirdin — tebrikler!':'');
+ $('eReason').textContent={win:'Kalabalık dağıtıldı, sokaklar sakin.',cmd:'Komutan yaralandı — operasyon durduruldu.',squad:'Birlik savaş dışı kaldı — hat çöktü.',opinion:'Orantısız güç kullanımı: kamuoyu desteği sıfırlandı, görevden alındın.'}[reason];
  const row=(a,b)=>'<tr><td>'+a+'</td><td>'+b+'</td></tr>';
  $('eTable').innerHTML=row('Bölüm',(G.level+1)+'. '+G.L.name+' · '+D.ad)+row('Harita',MAPC.ad)+row('Süre',((t/60)|0)+' dk '+(t%60)+' sn')+row('Kamuoyu desteği',Math.round(G.opinion)+' / 100')+row('Gözaltı (elebaşı)',s.arrests+' ('+s.leaders+')')+row('Dağılan gösterici',s.dispersed)+row('Yaralı sivil',s.civDown)+row('Yaralı polis',s.copsDown)+row('Gaz / atış',s.gas+' / '+s.shots)+(s.prov||s.armed?row('Provokatör / silahlı',s.prov+' / '+s.armed):'')+row('PUAN',pts+(D.mult!==1?' (×'+D.mult+')':''));
  $('eNext').hidden=!(win&&G.level<LV-1);
@@ -1627,7 +1683,10 @@ function setPause(v){if(v&&G.state==='play'){G.state='pause';$('pause').hidden=f
 function toMenu(){G.state='menu';['pause','end','hud','brief','supp'].forEach(k=>$(k).hidden=true);$('menu').hidden=false;SFX.setAmb(0);renderMenu();startLevel(SAVE.p[G.diff].a,true);}
 function renderMenu(){
  const d=G.diff,pr=SAVE.p[d];
- $('dtabs').innerHTML=Object.keys(DIFF).map(k=>{const p=SAVE.p[k],st=p.s.reduce((a,b)=>a+(b||0),0);return '<button class="dtab'+(k===d?' on':'')+'" data-d="'+k+'">'+DIFF[k].ad+'<small>★ '+st+'/'+LV*3+' · '+DIFF[k].alt+'</small></button>';}).join('');
+ $('dtabs').innerHTML=Object.keys(DIFF).map(k=>{const p=SAVE.p[k],st=p.s.reduce((a,b)=>a+(b||0),0);return '<button class="dtab'+(k===d?' on':'')+'" data-d="'+k+'">'+(seriBitti(k)?'🏆 ':'')+DIFF[k].ad+'<small>★ '+st+'/'+LV*3+' · '+(seriBitti(k)?'Seri tamamlandı':DIFF[k].alt)+'</small></button>';}).join('');
+ /* Bu zorluğun serisi bitmişse menüde de görünsün + yeni bölümler duyurusu. */
+ const sb=$('seriBitti');sb.hidden=!seriBitti(d);
+ if(seriBitti(d))sb.innerHTML='<span>'+SERI_FINAL[d].mdl+' <b>'+DIFF[d].ad+' serisi tamamlandı</b> · ★ '+seriYildiz(d)+'/'+LV*3+'</span><span class="dim">📢 Yeni bölümler yolda, takipte kal!'+(SERI_FINAL[d].sonraki&&!seriBitti(SERI_FINAL[d].sonraki)?' Bu arada '+DIFF[SERI_FINAL[d].sonraki].ad+' seriyi dene.':'')+'</span>';
  const ts=totalStars(),rk=rankOf(ts),nx=rk.next,base=RANKS[rk.i][0];
  $('rank').innerHTML='<span>🎖️ Rütbe: <b>'+rk.ad+'</b></span><div class="rbar"><div style="width:'+(nx?Math.round(100*(ts-base)/(nx[0]-base)):100)+'%"></div></div><span class="dim">'+(nx?'★ '+ts+' / '+nx[0]+' → '+nx[1]:'En yüksek rütbe! ★ '+ts)+'</span>';
  $('levels').innerHTML=CAMPAIGN.map((C,i)=>{const open=i<=pr.a,s=pr.s[i]||0;
@@ -1656,6 +1715,7 @@ $('pMenu').onclick=toMenu;
 $('eRetry').onclick=()=>startLevel(G.level);
 $('eMenu').onclick=toMenu;
 $('eNext').onclick=()=>openBrief(G.level+1);
+$('eDiff').onclick=()=>{const d=$('eDiff').dataset.d;if(!DIFF[d])return;SFX.init();SFX.play('ui');G.diff=d;SAVE.d=d;saveGame();openBrief(SAVE.p[d].a);};
 $('bBack').onclick=toMenu;
 $('sClose').onclick=closeSupp;
 document.querySelectorAll('.sopt').forEach(b=>b.onclick=()=>useSupport(b.dataset.s));
@@ -1678,7 +1738,7 @@ window.__ckOzet=function(){const st={menu:'menu',play:'oynuyor',pause:'duraklat'
   seviye:'Bölüm '+(G.level+1)+' · '+DIFF[G.diff].ad,metin:(MAPC?MAPC.ad:'')+((st==='oynuyor'||st==='duraklat')?' · '+G.onStreet+' kişi sokakta':''),
   ayrinti:'Kamuoyu '+Math.round(G.opinion)+' · '+rankOf(totalStars()).ad};};
 /* Test/teşhis kancası */
-window.__ck={G,DIFF,MAPS,CAMPAIGN,FEAT,LV,levelParams,buildMap,menuItems,applyOrder,fire,extFire,openSupp,useSupport,applySupport,spawnWave,spawnCrate,openBrief,toMenu,endGame,render,hud,avail,
+window.__ck={G,DIFF,SERI_FINAL,MAPS,CAMPAIGN,FEAT,LV,levelParams,buildMap,menuItems,applyOrder,fire,extFire,openSupp,useSupport,applySupport,spawnWave,spawnCrate,openBrief,toMenu,endGame,render,hud,avail,
  start(d,i){G.diff=d;startLevel(i);},step(sec){const n=Math.round(sec*30);for(let k=0;k<n&&G.state==='play';k++)update(1/30);},save:()=>SAVE,exits:()=>EXITS,col:()=>COL,bld:()=>BLD,props:()=>PROPS,map:()=>MAPC,addBarricade,tryArrest,
  menuState:()=>({open:menu.open,sticky:menu.sticky}),
  menuProbe(cx,cy,mx,my,so){menu.open=true;menu.sticky=true;menu.s=1;menu.x=cx;menu.y=cy;menu.subOpen=so;mouse.x=mx;mouse.y=my;menuHover();const r=[menu.hover,menu.sub];menu.open=false;return r;}};

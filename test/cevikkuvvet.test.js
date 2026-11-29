@@ -291,6 +291,58 @@ function siteKoprusu() {
   console.log('  ✓ 9) site köprüsü özeti, derleme güncel, dokunmatik düğmeler');
 }
 
+/* SERİ FİNALİ (kullanıcı isteği 29.11): Kolay / Orta / Zor için ayrı tebrik;
+   oyuncu serinin bittiğini oyun sonunda anlar; "yeni bölümler yolda, takipte
+   kal" duyurusu; menüde tamamlanan seri işaretlenir; sonraki seriye geçiş. */
+function seriFinali() {
+  const tamKayit = d => { const p = {}; for (const k of ['kolay', 'orta', 'zor']) p[k] = { a: 0, s: [], b: [] }; p[d] = { a: 14, s: new Array(14).fill(2), b: new Array(14).fill(1000) }; return JSON.stringify({ d, p, seen: {} }); };
+  const metinler = {};
+  for (const [d, sonraki] of [['kolay', 'orta'], ['orta', 'zor'], ['zor', null]]) {
+    const w = yukle({ kayit: tamKayit(d) }), ck = w.__ck, $ = id => w.document.getElementById(id);
+    /* final öncesi bölüm: final ekranı YOK */
+    ck.start(d, 13); ck.endGame(true, 'win');
+    assert.strictEqual($('eFinal').hidden, true, d + ': 14. bölümde final ekranı çıkmaz');
+    assert.strictEqual($('eTitle').textContent, 'GÖREV BAŞARILI');
+    assert.ok(!/SERİ/.test($('eTitle').textContent));
+    /* 15. bölüm kazanıldı → o zorluğun finali */
+    ck.start(d, 14); ck.endGame(true, 'win');
+    assert.strictEqual($('eTitle').textContent, 'SERİ TAMAMLANDI', d + ': başlık');
+    assert.strictEqual($('eFinal').hidden, false, d + ': final ekranı görünür');
+    const f = $('eFinal').textContent;
+    assert.ok(f.includes(ck.DIFF[d].ad + ' SERİ TAMAMLANDI'), d + ': zorluğa özel başlık');
+    assert.ok(f.includes(ck.SERI_FINAL[d].metin), d + ': zorluğa özel tebrik metni');
+    assert.ok(/yeni bölümler/i.test(f) && /Takipte kal/i.test(f), d + ': yeni bölümler duyurusu');
+    assert.ok(/★ \d+ \/ 45/.test(f), d + ': seri yıldız özeti');
+    assert.strictEqual($('eNext').hidden, true, d + ': sonraki bölüm yok');
+    assert.strictEqual($('eDiff').hidden, !sonraki, d + ': sonraki seri düğmesi');
+    metinler[d] = ck.SERI_FINAL[d].metin;
+    /* menüde seri işaretli */
+    ck.toMenu();
+    assert.strictEqual($('seriBitti').hidden, false, d + ': menüde seri tamamlandı şeridi');
+    assert.ok(/serisi tamamlandı/.test($('seriBitti').textContent) && /takipte kal/i.test($('seriBitti').textContent));
+    assert.ok(/🏆/.test(w.document.querySelector('.dtab[data-d="' + d + '"]').textContent), d + ': sekmede kupa');
+    if (sonraki) {
+      ck.start(d, 14); ck.endGame(true, 'win');
+      $('eDiff').click();
+      assert.strictEqual(ck.G.diff, sonraki, d + ': sonraki seriye geçti');
+      assert.strictEqual($('brief').hidden, false, 'sonraki serinin brifingi açıldı');
+      assert.strictEqual(ck.save().d, sonraki, 'seçim kaydedildi');
+    }
+    /* başarısız final: final ekranı yok */
+    ck.start(d, 14); ck.endGame(false, 'cmd');
+    assert.strictEqual($('eFinal').hidden, true, d + ': kaybedilen finalde tebrik yok');
+  }
+  assert.strictEqual(new Set(Object.values(metinler)).size, 3, 'üç zorluğun metni birbirinden farklı');
+  /* Üç seri de bitti: ek kutlama satırı */
+  const p = {}; for (const k of ['kolay', 'orta', 'zor']) p[k] = { a: 14, s: new Array(15).fill(3), b: [] };
+  const w = yukle({ kayit: JSON.stringify({ d: 'zor', p, seen: {} }) });
+  w.__ck.start('zor', 14); w.__ck.endGame(true, 'win');
+  const f = w.document.getElementById('eFinal').textContent;
+  assert.ok(/Üç seriyi de tamamladın/.test(f), 'üç seri bitti kutlaması');
+  assert.ok(/kusursuz seri/.test(f), '45/45 kusursuz seri');
+  console.log('  ✓ 12) seri finali: Kolay/Orta/Zor ayrı tebrik, yeni bölümler duyurusu, menüde kupa, sonraki seriye geçiş');
+}
+
 function tuslarVeMenu() {
   const w = yukle(), ck = w.__ck, G = ck.G, cv = w.document.getElementById('game');
   const tus = (code, key) => w.dispatchEvent(new w.KeyboardEvent('keydown', { code, key, bubbles: true }));
@@ -355,6 +407,7 @@ try {
   ilerleme();
   siteKoprusu();
   tuslarVeMenu();
+  seriFinali();
   console.log('OK çevik kuvvet: 3 zorluk × 15 bölüm, 7 harita, özellikler, destek, ilerleme, site köprüsü');
   process.exit(0);
 } catch (e) { console.error('ÇEVİK KUVVET HATASI:', e); process.exit(1); }
