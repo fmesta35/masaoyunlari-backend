@@ -37,8 +37,11 @@ const baglam = { takimAdi: t => (t === 0 ? 'Haliç Spor' : 'Kadıköy Rüzgârı
       }
     }
   }
-  assert.ok(Y.metin({ tur: 'gol', oyuncu: 'A. Yılmaz', takim: 0, skor: [1, 0] }, 'tr', Object.assign({ r: 0 }, baglam)).includes('A. Yılmaz'));
-  assert.ok(Y.metin({ tur: 'gol', oyuncu: 'A. Yılmaz', takim: 0, skor: [1, 0] }, 'en', Object.assign({ r: 0 }, baglam)).includes('A. Yılmaz'));
+  /* Spiker soyadıyla anar ("A. Yılmaz" → "Yılmaz", "V. van Dijk" → "van Dijk"). */
+  const golTr = Y.metin({ tur: 'gol', oyuncu: 'A. Yılmaz', takim: 0, skor: [1, 0] }, 'tr', Object.assign({ r: 0 }, baglam));
+  assert.ok(golTr.includes('Yılmaz') && !golTr.includes('A. Yılmaz'), golTr);
+  assert.ok(Y.metin({ tur: 'gol', oyuncu: 'A. Yılmaz', takim: 0, skor: [1, 0] }, 'en', Object.assign({ r: 0 }, baglam)).includes('Yılmaz'));
+  assert.ok(Y.metin({ tur: 'gol', oyuncu: 'V. van Dijk', takim: 0, skor: [1, 0] }, 'tr', Object.assign({ r: 0 }, baglam)).includes('van Dijk'));
   assert.ok(/Haliç Spor kazandı/.test(Y.metin({ tur: 'bitis', skor: [2, 1], kazanan: 0 }, 'tr', baglam)));
   assert.ok(/Haliç Spor win/.test(Y.metin({ tur: 'bitis', skor: [2, 1], kazanan: 0 }, 'en', baglam)));
   assert.ok(/Kontra Atak/.test(Y.metin({ tur: 'stil', takim: 0, stil: 'kontra' }, 'tr', baglam)));
@@ -71,7 +74,7 @@ const baglam = { takimAdi: t => (t === 0 ? 'Haliç Spor' : 'Kadıköy Rüzgârı
   saat += 5;
   sp.olay({ tur: 'gol', oyuncu: 'A. Yılmaz', takim: 0, skor: [2, 0] });
   assert.strictEqual(konusma.filter(x => !x.iptal).length, once, 'kapalıyken konuşma yok');
-  assert.ok(yazilan[yazilan.length - 1].includes('A. Yılmaz') && /Skor|GOO|gol|filelere/i.test(yazilan[yazilan.length - 1]), 'kapalıyken yazı (TR) görünür');
+  assert.ok(yazilan[yazilan.length - 1].includes('Yılmaz') && /Skor|GOO|gol|filelere/i.test(yazilan[yazilan.length - 1]), 'kapalıyken yazı (TR) görünür');
   sp.dilAyarla('tr');
   saat += 5;
   sp.olay({ tur: 'kirmizi', oyuncu: 'D. Şahin', takim: 1 });
@@ -81,7 +84,8 @@ const baglam = { takimAdi: t => (t === 0 ? 'Haliç Spor' : 'Kadıköy Rüzgârı
 
 // 3) gerçek maçtan gelen olaylar cümleye dönüşüyor (bilinmeyen tür sessizce atlanır)
 {
-  const m = new M.Mac({ tohum: 5, sureSn: 60, kullaniciTakim: null });
+  /* 120 sn: kısa maçta olay sayısı rastgeleliğe fazla bağlıydı. */
+  const m = new M.Mac({ tohum: 5, sureSn: 120, kullaniciTakim: null });
   const sp = new Y.Spiker({ dil: 'tr', konusucu: null, baglam: { takimAdi: t => m.takimlar[t].kulup.ad }, rnd: () => 0 });
   let n = 0;
   while (m.durum !== 'bitti') {

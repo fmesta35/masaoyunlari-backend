@@ -83,6 +83,9 @@ const cerceve = async p => {
     /* Yazılım GL'li test tarayıcısı ~3 kare/sn çizer; Playwright'ın "kararlı
        öğe" beklemesi seçim süresini yemesin diye tıklamalar doğrudan DOM'dan. */
     const tikla = (f, sec) => f.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error('yok: ' + q); e.click(); }, sec);
+    /* Takım listesi lig sekmeli (kurgusal + gerçek ligler + kendi takımların):
+       varsayılan kulüp gerçek bir ligden olabilir; önce "Kurgusal" sekmesi. */
+    await tikla(f1, '[data-lig-liste="scTakimlar"][data-lig=""]');
     await tikla(f1, '[data-sc-kulup="5"]');
     await tikla(f1, '[data-sc-stil="tamHucum"]');
     await tikla(f1, '#scHazir');

@@ -96,6 +96,45 @@
       ['SLKB', -32, -25], ['STP', -38, -13], ['STP', -40, 0], ['STP', -38, 13], ['SĞKB', -32, 25],
       ['MO', -20, -12], ['MO', -23, 0], ['MO', -20, 12],
       ['FV', -4, -8], ['FV', -4, 8]
+    ],
+    '4-5-1': [
+      ['KL', -48, 0],
+      ['SLB', -35, -22], ['STP', -38, -8], ['STP', -38, 8], ['SĞB', -35, 22],
+      ['SLO', -17, -23], ['MO', -21, -10], ['DOS', -24, 0], ['MO', -21, 10], ['SĞO', -17, 23],
+      ['FV', -4, 0]
+    ],
+    '4-4-1-1': [
+      ['KL', -48, 0],
+      ['SLB', -35, -22], ['STP', -38, -8], ['STP', -38, 8], ['SĞB', -35, 22],
+      ['SLO', -19, -22], ['MO', -22, -7], ['MO', -22, 7], ['SĞO', -19, 22],
+      ['OOS', -10, 0], ['FV', -3, 0]
+    ],
+    '4-3-2-1': [
+      ['KL', -48, 0],
+      ['SLB', -35, -22], ['STP', -38, -8], ['STP', -38, 8], ['SĞB', -35, 22],
+      ['MO', -22, -13], ['DOS', -25, 0], ['MO', -22, 13],
+      ['OOS', -11, -9], ['OOS', -11, 9],
+      ['FV', -3, 0]
+    ],
+    '4-2-2-2': [
+      ['KL', -48, 0],
+      ['SLB', -35, -22], ['STP', -38, -8], ['STP', -38, 8], ['SĞB', -35, 22],
+      ['DOS', -25, -8], ['DOS', -25, 8],
+      ['SLK', -13, -18], ['SĞK', -13, 18],
+      ['FV', -4, -7], ['FV', -4, 7]
+    ],
+    '5-4-1': [
+      ['KL', -48, 0],
+      ['SLKB', -33, -25], ['STP', -38, -13], ['STP', -40, 0], ['STP', -38, 13], ['SĞKB', -33, 25],
+      ['SLO', -20, -19], ['MO', -23, -6], ['MO', -23, 6], ['SĞO', -20, 19],
+      ['FV', -5, 0]
+    ],
+    '3-4-2-1': [
+      ['KL', -48, 0],
+      ['STP', -37, -15], ['STP', -39, 0], ['STP', -37, 15],
+      ['SLKB', -21, -25], ['MO', -23, -7], ['MO', -23, 7], ['SĞKB', -21, 25],
+      ['OOS', -10, -9], ['OOS', -10, 9],
+      ['FV', -3, 0]
     ]
   };
   const DIZILIS_ADLARI = Object.keys(DIZILISLER);
@@ -114,14 +153,25 @@
      baskıya çıkan oyuncu, tempo: karar başına pas olasılığı, direkt: ara pas
      eğilimi, uzakSut: şut mesafesi, kontra: top kazanınca hızlı ileri koşu,
      sertlik: faul riski çarpanı, hucumcu: ileri çıkan oyuncu payı. */
+  /* kompakt: hatlar arası mesafe çarpanı (dizilişin derinliği; < 1 sıkı
+     blok, > 1 açık takım). aciklama: oyuncuya gösterilen kısa tanım. */
   const STILLER = {
-    dengeli:     { tr: 'Dengeli',        en: 'Balanced',        ileri: 12, geri: -4,  genislik: 1.0,  pres: 13, presSayisi: 1, tempo: 0.30, direkt: 0.25, uzakSut: 22, kontra: 0,   sertlik: 1.0, hucumcu: 0.5 },
-    kontra:      { tr: 'Kontra Atak',    en: 'Counter-Attack',  ileri: 9,  geri: -11, genislik: 0.9,  pres: 10, presSayisi: 1, tempo: 0.42, direkt: 0.55, uzakSut: 24, kontra: 1,   sertlik: 1.0, hucumcu: 0.4 },
-    tamSavunma:  { tr: 'Tam Savunma',    en: 'Full Defence',    ileri: 4,  geri: -15, genislik: 0.75, pres: 9,  presSayisi: 1, tempo: 0.45, direkt: 0.35, uzakSut: 25, kontra: 0.3, sertlik: 1.1, hucumcu: 0.2 },
-    tamHucum:    { tr: 'Tam Hücum',      en: 'All-Out Attack',  ileri: 22, geri: 4,   genislik: 1.15, pres: 16, presSayisi: 2, tempo: 0.34, direkt: 0.35, uzakSut: 26, kontra: 0.5, sertlik: 1.1, hucumcu: 0.85 },
-    topKontrol:  { tr: 'Top Kontrolü',   en: 'Possession',      ileri: 13, geri: -3,  genislik: 1.12, pres: 12, presSayisi: 1, tempo: 0.48, direkt: 0.08, uzakSut: 18, kontra: 0,   sertlik: 0.85, hucumcu: 0.5 },
-    yuksekPres:  { tr: 'Yüksek Pres',    en: 'High Press',      ileri: 15, geri: 6,   genislik: 1.0,  pres: 20, presSayisi: 2, tempo: 0.34, direkt: 0.3,  uzakSut: 22, kontra: 0.3, sertlik: 1.35, hucumcu: 0.6 },
-    otobus:      { tr: 'Otobüsü Çek',    en: 'Park the Bus',    ileri: 0,  geri: -20, genislik: 0.6,  pres: 7,  presSayisi: 1, tempo: 0.5,  direkt: 0.45, uzakSut: 28, kontra: 0.2, sertlik: 1.2, hucumcu: 0.1 }
+    dengeli:     { tr: 'Dengeli',        en: 'Balanced',        ileri: 12, geri: -4,  genislik: 1.0,  kompakt: 1.0,  pres: 13, presSayisi: 1, tempo: 0.30, direkt: 0.25, uzakSut: 22, kontra: 0,   sertlik: 1.0, hucumcu: 0.5,
+      aciklama: 'Hücum ve savunma dengede; diziliş olduğu gibi korunur.' },
+    kontra:      { tr: 'Kontra Atak',    en: 'Counter-Attack',  ileri: 9,  geri: -11, genislik: 0.9,  kompakt: 0.9,  pres: 10, presSayisi: 1, tempo: 0.42, direkt: 0.55, uzakSut: 24, kontra: 1,   sertlik: 1.0, hucumcu: 0.4,
+      aciklama: 'Geride bekle, topu kazanınca hızla ve ara paslarla çık.' },
+    tamSavunma:  { tr: 'Tam Savunma',    en: 'Full Defence',    ileri: 4,  geri: -15, genislik: 0.75, kompakt: 0.8,  pres: 9,  presSayisi: 1, tempo: 0.45, direkt: 0.35, uzakSut: 25, kontra: 0.3, sertlik: 1.1, hucumcu: 0.2,
+      aciklama: 'Takım geri çekilir, hatlar sıkışır; az adamla hücum.' },
+    tamHucum:    { tr: 'Tam Hücum',      en: 'All-Out Attack',  ileri: 22, geri: 4,   genislik: 1.15, kompakt: 1.12, pres: 16, presSayisi: 2, tempo: 0.34, direkt: 0.35, uzakSut: 26, kontra: 0.5, sertlik: 1.1, hucumcu: 0.85,
+      aciklama: 'Bekler bile ileri çıkar; saha geniş ve derin kullanılır.' },
+    topKontrol:  { tr: 'Top Kontrolü',   en: 'Possession',      ileri: 13, geri: -3,  genislik: 1.12, kompakt: 1.05, pres: 12, presSayisi: 1, tempo: 0.48, direkt: 0.08, uzakSut: 18, kontra: 0,   sertlik: 0.85, hucumcu: 0.5,
+      aciklama: 'Kısa paslarla topu tut; saha genişletilir, sabırla oyun kurulur.' },
+    yuksekPres:  { tr: 'Yüksek Pres',    en: 'High Press',      ileri: 15, geri: 6,   genislik: 1.0,  kompakt: 0.85, pres: 20, presSayisi: 2, tempo: 0.34, direkt: 0.3,  uzakSut: 22, kontra: 0.3, sertlik: 1.35, hucumcu: 0.6,
+      aciklama: 'Savunma hattı önde, iki oyuncu topu rakip yarı sahada boğar.' },
+    /* "Otobüsü çekmek" (park the bus) halk ağzıydı; kullanıcı isteğiyle
+       (06.12) futbol terimi: Katenaçyo — bütün takım ceza sahası önüne kapanır. */
+    otobus:      { tr: 'Katenaçyo',      en: 'Catenaccio',      ileri: 0,  geri: -20, genislik: 0.6,  kompakt: 0.55, pres: 7,  presSayisi: 1, tempo: 0.5,  direkt: 0.45, uzakSut: 28, kontra: 0.2, sertlik: 1.2, hucumcu: 0.1,
+      aciklama: 'Bütün takım kalesinin önüne kapanır (halk arasında "otobüsü çekmek").' }
   };
   const STIL_ADLARI = Object.keys(STILLER);
 
@@ -159,20 +209,67 @@
     { id: 'kapadokya',ad: 'Kapadokya Atları',    kisa: 'KPD', guc: 76, dizilis: '3-4-3',   stil: 'dengeli',    ic: { forma: '#6d3fa8', ikinci: '#f5e6c8', sort: '#f5e6c8', corap: '#6d3fa8' }, dis: { forma: '#f5e6c8', ikinci: '#6d3fa8', sort: '#6d3fa8', corap: '#f5e6c8' } }
   ];
 
-  /* Kadro: 11 as + 5 yedek (KL, savunma, 2 orta, forvet). Adlar ve
-     güçler kulübe göre SABİT (her açılışta aynı kadro). */
+  /* ---------------------------------------------------- GERÇEK LİGLER
+     ligler.js (tools/futbol-ligler-derle.js üretir: Süper Lig, 1. Lig ve
+     Avrupa'nın 5 büyük ligi) yüklüyse kulüpleri kurgusal kulüplerin
+     ARKASINA eklenir; böylece kurgusal kulüplerin dizinleri (0…7) değişmez.
+     LIGLER[i].kulupler: o ligin KULUPLER dizinleri (puan sırasıyla). */
+  const LIG_VERI = kok.FutbolLigler ||
+    (typeof module !== 'undefined' && module.exports ? require('./ligler.js') : null);
+  const LIGLER = [];
+  if (LIG_VERI) {
+    for (const l of LIG_VERI.ligler) {
+      const lig = { id: l.id, ad: l.ad, ulke: l.ulke, kademe: l.kademe, tarih: l.tarih, kulupler: [] };
+      for (const k of l.kulupler) {
+        const [a, b] = k.renk;
+        lig.kulupler.push(KULUPLER.length);
+        KULUPLER.push({ id: l.id + '-' + k.sira, ad: k.ad, kisa: k.kisa, guc: k.guc, dizilis: k.dizilis, stil: k.stil,
+          lig: l.id, sira: k.sira, oyn: k.oyn, puan: k.puan,
+          ic: { forma: a, ikinci: b, sort: b, corap: a }, dis: { forma: b, ikinci: a, sort: a, corap: b },
+          gercekKadro: k.kadro });
+      }
+      LIGLER.push(lig);
+    }
+  }
+
+  /* İki forma rengi sahada karışır mı (RGB uzaklığı)? */
+  function renkYakin(a, b) {
+    const c = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+    const x = c(a), y = c(b);
+    return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 110;
+  }
+
+  /* Oyuncu özellikleri: takım gücü t ve mevki sınıfına göre (j: küçük oynama). */
+  function ozellikler(t, sinif, j) {
+    return {
+      hiz: kis(t + (sinif === 'forvet' ? 5 : sinif === 'kaleci' ? -16 : 0) + j(), 45, 97),
+      sut: kis(t + (sinif === 'forvet' ? 6 : sinif === 'savunma' ? -14 : sinif === 'kaleci' ? -30 : -2) + j(), 35, 97),
+      pas: kis(t + (sinif === 'kaleci' ? -10 : 2) + j(), 45, 97),
+      top: kis(t + (sinif === 'forvet' ? 5 : sinif === 'kaleci' ? -22 : -2) + j(), 40, 97),
+      sav: kis(t + (sinif === 'savunma' ? 6 : sinif === 'forvet' ? -25 : sinif === 'kaleci' ? 5 : -4) + j(), 35, 97),
+      fiz: kis(t + (sinif === 'savunma' ? 4 : 0) + j(), 50, 96),
+      kal: kis(t + (sinif === 'kaleci' ? 6 : -40) + j(), 20, 97)
+    };
+  }
+  function gorunum(rnd) { return { ten: Math.floor(rnd() * 6), sac: Math.floor(rnd() * 5), boy: 0.94 + rnd() * 0.12 }; }
+  /* Kadro mevkileri: dizilişin 11'i + 5 yedek (KL, savunma, 2 orta, forvet). */
+  function kadroMevkileri(dizilis) { return DIZILISLER[dizilis].map(s => s[0]).concat(['KL', 'STP', 'MO', 'OOS', 'FV']); }
+
+  /* Kadro: 11 as + 5 yedek. Adlar ve güçler kulübe göre SABİT (her
+     açılışta aynı kadro). */
   /* Soyadları bütün kulüpler arasında da çakışmasın (aynı maçta iki
      "K. Bulut" olmasın): kadrolar sırayla, ortak kümeyle üretilir. */
   const KADRO_ONBELLEK = [];
   const KULLANILAN_SOYAD = new Set();
   function kadroUret(kulupIdx) {
-    for (let i = KADRO_ONBELLEK.length; i <= kulupIdx; i++) KADRO_ONBELLEK.push(_kadroUret(i));
+    for (let i = KADRO_ONBELLEK.length; i <= kulupIdx; i++) {
+      KADRO_ONBELLEK.push(KULUPLER[i].gercekKadro ? gercekKadroUret(i) : _kadroUret(i));
+    }
     return KADRO_ONBELLEK[kulupIdx].map(v => Object.assign({}, v));
   }
   function _kadroUret(kulupIdx) {
     const k = KULUPLER[kulupIdx];
     const rnd = rastgeleUret(7919 * (kulupIdx + 1));
-    const dz = DIZILISLER[k.dizilis];
     const kullanilan = KULLANILAN_SOYAD.size + 16 <= SOYADLAR.length ? KULLANILAN_SOYAD : new Set();
     const isim = (i) => {
       let s;
@@ -184,25 +281,125 @@
       return ILKHARF[Math.floor(rnd() * ILKHARF.length)] + ' ' + s;
     };
     const numaralar = [1, 3, 4, 5, 2, 8, 6, 10, 11, 9, 7, 12, 15, 16, 18, 19];
-    const mevkiler = dz.map(s => s[0]).concat(['KL', 'STP', 'MO', 'OOS', 'FV']);
+    return kadroMevkileri(k.dizilis).map((m, i) => {
+      const sinif = mevkiSinifi(m);
+      const t = k.guc - (i >= 11 ? 4 : 0);
+      return Object.assign({ id: k.id + '-' + i, no: numaralar[i], ad: isim(i), mevki: m },
+        ozellikler(t, sinif, () => Math.floor((rnd() - 0.5) * 8)), gorunum(rnd));
+    });
+  }
+
+  /* Gerçek kadro: her mevkiye o sınıftaki en uygun oyuncu. Öncelik: '*'
+     ile işaretli kilit oyuncular, sonra forma no 1–11; listedeki ilk
+     kaleci as kalecidir. Sınıfta oyuncu kalmazsa en yakın sınıftan
+     alınır. Ad ekranda "B. Saka". */
+  const KAYNAK_SINIF = { GK: 'kaleci', DF: 'savunma', MF: 'orta', FW: 'forvet' };
+  const YEDEK_SINIF = {
+    kaleci: ['kaleci', 'savunma', 'orta', 'forvet'], savunma: ['savunma', 'orta', 'forvet', 'kaleci'],
+    orta: ['orta', 'forvet', 'savunma', 'kaleci'], forvet: ['forvet', 'orta', 'savunma', 'kaleci']
+  };
+  function kisaAd(tam) { const p = tam.split(' '); return p.length < 2 ? tam : p[0][0] + '. ' + p.slice(1).join(' '); }
+  function gercekKadroUret(kulupIdx) {
+    const k = KULUPLER[kulupIdx];
+    const rnd = rastgeleUret(7919 * (kulupIdx + 1));
+    const havuz = k.gercekKadro.split(';').map((s, sira) => {
+      const [no, isim, m] = s.split('|');
+      const n = Number(no) || 0;
+      const kilit = isim[0] === '*';
+      const as = m === 'GK' ? -sira * 4 : kilit ? 10 : (n >= 1 && n <= 11 ? 3 : n > 25 ? -3 : 0);
+      return { no: n, ad: kilit ? isim.slice(1) : isim, sinif: KAYNAK_SINIF[m], deger: as + (rnd() - 0.5) * 6, alindi: false };
+    });
+    const al = (sinif) => {
+      for (const s of YEDEK_SINIF[sinif]) {
+        let en = null;
+        for (const o of havuz) if (!o.alindi && o.sinif === s && (!en || o.deger > en.deger)) en = o;
+        if (en) { en.alindi = true; return en; }
+      }
+      return null;
+    };
+    /* Santrafor önce seçilir: en iyi forvet kanata değil ortaya geçer. */
+    const mevkiler = kadroMevkileri(k.dizilis);
+    const secilen = [];
+    const sira = mevkiler.map((m, i) => i).sort((a, b) => (b < 11 && mevkiler[b] === 'FV') - (a < 11 && mevkiler[a] === 'FV'));
+    for (const i of sira) secilen[i] = al(mevkiSinifi(mevkiler[i]));
+    /* Kısaltma çakışırsa (A. Öztürk / A. Öztürk) tam ad yazılır. */
+    const kisaSay = {};
+    secilen.forEach(o => { const a = kisaAd(o.ad); kisaSay[a] = (kisaSay[a] || 0) + 1; });
+    const numara = new Set();
     return mevkiler.map((m, i) => {
       const sinif = mevkiSinifi(m);
-      const j = () => Math.floor((rnd() - 0.5) * 8);
-      const t = k.guc - (i >= 11 ? 4 : 0);
-      return {
-        id: k.id + '-' + i,
-        no: numaralar[i],
-        ad: isim(i),
-        mevki: m,
-        hiz: kis(t + (sinif === 'forvet' ? 5 : sinif === 'kaleci' ? -16 : 0) + j(), 45, 97),
-        sut: kis(t + (sinif === 'forvet' ? 6 : sinif === 'savunma' ? -14 : sinif === 'kaleci' ? -30 : -2) + j(), 35, 97),
-        pas: kis(t + (sinif === 'kaleci' ? -10 : 2) + j(), 45, 97),
-        top: kis(t + (sinif === 'forvet' ? 5 : sinif === 'kaleci' ? -22 : -2) + j(), 40, 97),
-        sav: kis(t + (sinif === 'savunma' ? 6 : sinif === 'forvet' ? -25 : sinif === 'kaleci' ? 5 : -4) + j(), 35, 97),
-        fiz: kis(t + (sinif === 'savunma' ? 4 : 0) + j(), 50, 96),
-        kal: kis(t + (sinif === 'kaleci' ? 6 : -40) + j(), 20, 97),
-        ten: Math.floor(rnd() * 6), sac: Math.floor(rnd() * 5), boy: 0.94 + rnd() * 0.12
-      };
+      const o = secilen[i];
+      const ad = kisaSay[kisaAd(o.ad)] > 1 ? o.ad : kisaAd(o.ad);
+      let no = o.no;
+      if (!no || numara.has(no)) { no = 1; while (numara.has(no)) no++; }
+      numara.add(no);
+      const t = k.guc - (i >= 11 ? 4 : 0) + Math.round(kis(o.deger, -4, 4) / 2);
+      return Object.assign({ id: k.id + '-' + i, no, ad, tamAd: o.ad, mevki: m },
+        ozellikler(t, sinif, () => Math.floor((rnd() - 0.5) * 6)), gorunum(rnd));
+    });
+  }
+
+  /* --------------------------------------------------- KENDİ TAKIMIN
+     "Takımını Oluştur" ekranında kurulan takım (kullanıcı hesabında
+     saklanır, çevrimiçi maçta sunucuya da gider). Biçim:
+       { ad, kisa, renk: { forma, ikinci, sort, corap }, dizilis, stil,
+         oyuncular: [16 × { ad, no, kaynak?: { kulup, oyuncu } }] }
+     Oyuncu sırası kadroMevkileri(dizilis) sırasıdır (11 as + 5 yedek).
+     kaynak: başka bir kulüpten alınan oyuncu (KULUPLER dizini + kadro
+     sırası) — HER KULÜPTEN EN ÇOK BİR oyuncu; özellikleri o oyuncunun. */
+  const OZEL_GUC = 78, OZEL_OYUNCU = 16;
+  function ozelMetin(v, uz) {
+    return String(v == null ? '' : v).replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, uz);
+  }
+  function ozelRenk(v, yedek) { return /^#[0-9a-f]{6}$/i.test(String(v)) ? String(v).toLowerCase() : yedek; }
+  /* Gelen kaydı doğrula/temizle (tarayıcı ve sunucu aynı kuralı kullanır).
+     Geçersizse null. Eksik ad "Oyuncu N" olur, bozuk transfer atılır. */
+  function ozelTakimTemizle(h) {
+    if (!h || typeof h !== 'object') return null;
+    const ad = ozelMetin(h.ad, 32);
+    if (!ad) return null;
+    const r = h.renk || {};
+    const dizilis = DIZILISLER[h.dizilis] ? h.dizilis : '4-3-3';
+    const ham = Array.isArray(h.oyuncular) ? h.oyuncular : [];
+    const kulupAlindi = new Set(), no = new Set();
+    const oyuncular = [];
+    for (let i = 0; i < OZEL_OYUNCU; i++) {
+      const o = ham[i] && typeof ham[i] === 'object' ? ham[i] : {};
+      let kaynak = null;
+      const kk = o.kaynak && Number(o.kaynak.kulup), ko = o.kaynak && Number(o.kaynak.oyuncu);
+      if (Number.isInteger(kk) && kk >= 0 && kk < KULUPLER.length && Number.isInteger(ko) && ko >= 0 && ko < OZEL_OYUNCU && !kulupAlindi.has(kk)) {
+        kaynak = { kulup: kk, oyuncu: ko };
+        kulupAlindi.add(kk);
+      }
+      let n = Math.floor(Number(o.no));
+      if (!(n >= 1 && n <= 99) || no.has(n)) { n = 1; while (no.has(n)) n++; }
+      no.add(n);
+      oyuncular.push({ ad: ozelMetin(o.ad, 24) || (kaynak ? kadroUret(kaynak.kulup)[kaynak.oyuncu].ad : 'Oyuncu ' + (i + 1)), no: n, kaynak });
+    }
+    return {
+      ad, kisa: (ozelMetin(h.kisa, 3) || ad.slice(0, 3)).toUpperCase(), dizilis,
+      stil: STILLER[h.stil] ? h.stil : 'dengeli',
+      renk: { forma: ozelRenk(r.forma, '#00cec9'), ikinci: ozelRenk(r.ikinci, '#ffffff'), sort: ozelRenk(r.sort, '#1d2a44'), corap: ozelRenk(r.corap, '#00cec9') },
+      oyuncular
+    };
+  }
+  /* Temiz kayıttan motorun kulüp nesnesi ve kadrosu. */
+  function ozelKulup(t) {
+    const r = t.renk;
+    return { id: 'ozel', ad: t.ad, kisa: t.kisa, guc: OZEL_GUC, dizilis: t.dizilis, stil: t.stil, ozel: true,
+      ic: { forma: r.forma, ikinci: r.ikinci, sort: r.sort, corap: r.corap },
+      dis: { forma: r.ikinci, ikinci: r.forma, sort: r.forma, corap: r.ikinci } };
+  }
+  function ozelKadro(t) {
+    const rnd = rastgeleUret(4049 + t.ad.length * 31);
+    return kadroMevkileri(t.dizilis).map((m, i) => {
+      const o = t.oyuncular[i];
+      const temel = { id: 'ozel-' + i, no: o.no, ad: o.ad, mevki: m };
+      if (o.kaynak) {
+        const kaynak = kadroUret(o.kaynak.kulup)[o.kaynak.oyuncu];
+        return Object.assign({}, kaynak, temel, { tamAd: kaynak.tamAd || kaynak.ad });
+      }
+      return Object.assign(temel, ozellikler(OZEL_GUC - (i >= 11 ? 4 : 0), mevkiSinifi(m), () => Math.floor((rnd() - 0.5) * 8)), gorunum(rnd));
     });
   }
 
@@ -228,12 +425,24 @@
       this.sure = 0;                 // bu devrede geçen GERÇEK saniye
       this.durum = 'baslama';        // baslama | oyun | gol | duranTop | devreArasi | bitti
       this.durumZaman = 0;
+      /* UZATMA: her devrenin normal süresi dolunca dördüncü hakemin
+         gösterdiği ek dakika (devrede olan gol, kart, değişiklik, faule
+         göre). Ek süre de dolunca son düdük ATAĞIN BİTMESİNİ bekler. */
+      this.uzatma = [null, null];
+      this.devreSayac = { gol: 0, kart: 0, degisiklik: 0, faul: 0 };
+      this.sonDuduk = null;          // ek süre doldu, son düdük bekleniyor: { takim, bas }
       this.istat = { sut: [0, 0], isabet: [0, 0], pas: [0, 0], faul: [0, 0], sari: [0, 0], kirmizi: [0, 0], ofsayt: [0, 0], korner: [0, 0], sahip: [1, 1] };
+      /* evOzel / depOzel: "Takımını Oluştur" kaydı (ozelTakimTemizle'den geçer). */
+      const ozel = [ozelTakimTemizle(a.evOzel), ozelTakimTemizle(a.depOzel)];
+      a.evOzel = ozel[0]; a.depOzel = ozel[1];
       this.takimlar = [0, 1].map(t => {
         const ki = t === 0 ? a.ev : a.dep;
-        const k = KULUPLER[ki];
-        const forma = (t === 0 ? a.evForma : a.depForma) || (t === 1 && a.ev === a.dep ? 'dis' : 'ic');
-        const kadro = kadroUret(ki);
+        const k = ozel[t] ? ozelKulup(ozel[t]) : KULUPLER[ki];
+        let forma = (t === 0 ? a.evForma : a.depForma) || (t === 1 && a.ev === a.dep ? 'dis' : 'ic');
+        /* Deplasman forması ev sahibininkine çok benziyorsa ikinci forma. */
+        const evRenk = ozel[0] ? ozel[0].renk.forma : KULUPLER[a.ev].ic.forma;
+        if (t === 1 && forma === 'ic' && renkYakin(evRenk, k.ic.forma)) forma = 'dis';
+        const kadro = ozel[t] ? ozelKadro(ozel[t]) : kadroUret(ki);
         return {
           kulup: k, kulupIdx: ki, forma: k[forma] || k.ic,
           dizilis: (t === 0 ? a.evDizilis : a.depDizilis) || k.dizilis,
@@ -278,6 +487,10 @@
     /* --------------------------------------------------- OLAY & YARDIMCI */
     olay(tur, ek) {
       const o = Object.assign({ tur, dk: this.dakika(), devre: this.devre }, ek || {});
+      const dkEk = this.uzatmaDakikasi();
+      if (dkEk) o.dkEk = dkEk;
+      const say = { gol: 'gol', sari: 'kart', kirmizi: 'kart', degisiklik: 'degisiklik', faul: 'faul' }[tur];
+      if (say) this.devreSayac[say]++;
       this.olaylar.push(o);
       if (this.olaylar.length > 400) this.olaylar.splice(0, 100);
       return o;
@@ -288,11 +501,26 @@
       const yari = this.ayar.sureSn / 2;
       return Math.min(this.devre === 1 ? 45 : 90, (this.devre === 1 ? 0 : 45) + Math.floor((this.sure / yari) * 45));
     }
+    /* Bir oyun dakikası kaç gerçek saniye. */
+    dakikaSn() { return this.ayar.sureSn / 90; }
+    /* Uzatmadaysa kaçıncı ek dakika (90+2 → 2), değilse 0. */
+    uzatmaDakikasi() {
+      const yari = this.ayar.sureSn / 2;
+      return this.sure > yari ? Math.floor((this.sure - yari) / this.dakikaSn()) + 1 : 0;
+    }
+    /* Dakika yazısı: "67" ya da uzatmada "90+2". */
+    dakikaMetni() { const e = this.uzatmaDakikasi(); return this.dakika() + (e ? '+' + e : ''); }
     saatMetni() {
       const yari = this.ayar.sureSn / 2;
+      const iki = v => String(v).padStart(2, '0');
+      if (this.sure > yari) {
+        /* Uzatma: "90+01:23" (saat 45/90'da durur, ek süre ayrıca sayılır). */
+        const e = (this.sure - yari) / this.dakikaSn(), m = Math.floor(e), s = Math.floor((e - m) * 60);
+        return (this.devre === 1 ? 45 : 90) + '+' + iki(m) + ':' + iki(s);
+      }
       const d = (this.devre === 1 ? 0 : 45) + (this.sure / yari) * 45;
       const m = Math.floor(d), s = Math.floor((d - m) * 60);
-      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      return iki(m) + ':' + iki(s);
     }
     yon(takim) { const f = this.devre === 2 ? -1 : 1; return takim === 0 ? f : -f; }
     sahadakiler(takim) { return this.oyuncular.filter(p => p.takim === takim && p.sahada); }
@@ -312,6 +540,16 @@
       const dz = T.ozelDizilis || DIZILISLER[T.dizilis] || DIZILISLER['4-4-2'];
       const s = dz[slot] || dz[dz.length - 1];
       return { mevki: s[0], x: s[1], z: s[2] };
+    }
+
+    /* Dizilişin (kaleci hariç) x ortalaması: stil bloğu buna göre sıkışır. */
+    _dizilisMerkezi(takim) {
+      const T = this.takimlar[takim];
+      const dz = T.ozelDizilis || DIZILISLER[T.dizilis] || DIZILISLER['4-4-2'];
+      if (T._merkezDz === dz) return T._merkez;
+      let t = 0; for (let i = 1; i < dz.length; i++) t += dz[i][1];
+      T._merkezDz = dz; T._merkez = t / Math.max(1, dz.length - 1);
+      return T._merkez;
     }
 
     /* Ceza sahası içinde mi? (taraf: o kaleyi savunan takım) */
@@ -394,15 +632,11 @@
         return;
       }
 
-      /* Saat: başlama vuruşu ve duran toplarda da işler (gerçek maç gibi)
-         ama gol kutlamasında durur. */
-      /* Başlama vuruşu beklenirken saat işlemez. */
+      /* Saat: duran toplarda da işler (gerçek maç gibi); başlama vuruşu
+         beklenirken ve gol kutlamasında durur. */
       if (this.durum !== 'baslama') this.sure += dt;
-      if (this._sureDoldu() && (this.durum === 'oyun' || this.durum === 'duranTop')) {
-        /* Ceza sahasında atak varken düdük çalmaz (en çok 4 sn). */
-        const tehlike = this.durum === 'oyun' && Math.abs(this.top.x) > YB - 25 && this.sure < this.ayar.sureSn / 2 + 4;
-        if (!tehlike) return this._devreSonu();
-      }
+      if (this.uzatma[this.devre - 1] == null && this.sure >= this.ayar.sureSn / 2) this._uzatmaBelirle();
+      if (this._sureDoldu() && (this.durum === 'oyun' || this.durum === 'duranTop') && !this._sonDudukBekle()) return this._devreSonu();
 
       this._bekleyenDegisiklikler();
 
@@ -415,9 +649,61 @@
       if (this.top.sahip) this.istat.sahip[this.top.sahip.takim] += dt;
     }
 
-    _sureDoldu() { return this.sure >= this.ayar.sureSn / 2; }
+    /* Normal süre + gösterilen uzatma doldu mu? */
+    _sureDoldu() {
+      const uz = this.uzatma[this.devre - 1];
+      return this.sure >= this.ayar.sureSn / 2 + (uz || 0) * this.dakikaSn();
+    }
+
+    /* Dördüncü hakem tabelayı kaldırır: devrede ne kadar oyun durduysa o
+       kadar ek dakika (ilk yarı 1–4, ikinci yarı 1–6). */
+    _uzatmaBelirle() {
+      const c = this.devreSayac;
+      const ham = 1 + c.gol * 0.6 + c.kart * 0.45 + c.degisiklik * 0.4 + c.faul * 0.12 + this.r() * 0.8;
+      const dk = Math.round(kis(ham, 1, this.devre === 1 ? 4 : 6));
+      this.uzatma[this.devre - 1] = dk;
+      this.olay('uzatma', { dakika: dk });
+    }
+
+    /* EK SÜRE DOLDU — son düdük çalınsın mı? (kullanıcı isteği 06.12:
+       "penaltı atılırken maç bitti; ek süre bitse bile atağa kalkan takım
+       rakip ceza sahasına yakınsa hakem maçı devam ettirmeli. Top out
+       olduysa veya rakibin eline geçtiyse son düdük.")
+       Dönüş: true = oyun sürsün (atak/penaltı devam ediyor). */
+    _sonDudukBekle() {
+      const b = this.top, D = this.duranTop;
+      const sinir = this.ayar.sureSn / 2 + (this.uzatma[this.devre - 1] || 0) * this.dakikaSn();
+      const ilerleme = t => b.x * this.yon(t);           // > 0: o takımın hücum yarısı
+      if (!this.sonDuduk) this.sonDuduk = { takim: null, penalti: false };
+      const S = this.sonDuduk;
+      /* Sonsuza dek sürmesin: atakta en çok ~3 oyun dakikası, penaltıda 25 sn. */
+      const tavan = S.penalti ? 25 : Math.max(12, this.dakikaSn() * 3);
+      if (this.sure - sinir > tavan) return false;
+      if (this.durum === 'duranTop' && D) {
+        /* Verilmiş penaltı MUTLAKA kullanılır. */
+        if (D.tur === 'penalti') { S.takim = D.takim; S.penalti = true; return true; }
+        /* Ceza sahası önündeki frikik de kullanılır (atak sayılır). */
+        const kaleUzak = uzak(D.x, D.z, this.yon(D.takim) * YB, 0);
+        if (D.tur === 'frikik' && kaleUzak < 30 && (S.takim == null || S.takim === D.takim)) { S.takim = D.takim; return true; }
+        return false;                                    // top out oldu / oyun durdu → son düdük
+      }
+      if (b.sut) return true;                            // şut havada: sonucu beklenir
+      const s = b.sahip;
+      if (S.takim == null) {
+        /* Süre dolduğu an: kimde top, rakip kaleye ne kadar yakın? */
+        const t = s ? s.takim : b.sonTakim;
+        if (t == null || ilerleme(t) < 15) return false;  // atak yok → son düdük
+        S.takim = t;
+        return true;
+      }
+      if (s && s.takim !== S.takim) return false;        // top rakibe (ya da kaleciye) geçti
+      if (!s && b.sonTakim !== S.takim && ilerleme(S.takim) < 20) return false;  // savunma uzaklaştırdı
+      if (ilerleme(S.takim) < 0) return false;           // atak kendi yarısına döndü
+      return true;
+    }
 
     _devreSonu() {
+      this.sonDuduk = null;
       if (this.devre === 1) {
         this.durum = 'devreArasi';
         this.olay('devre', { skor: this.skor.slice() });
@@ -431,6 +717,7 @@
     ikinciYari() {
       if (this.durum !== 'devreArasi') return false;
       this.devre = 2; this.sure = 0;
+      this.devreSayac = { gol: 0, kart: 0, degisiklik: 0, faul: 0 };
       for (const p of this.oyuncular) p.kondisyon = Math.min(100, p.kondisyon + 25);
       this._bekleyenDegisiklikler(true);
       this.baslamaVurusu(1);
@@ -1265,10 +1552,19 @@
         return;
       }
 
-      /* 2) Diziliş yeri + stil + top konumu */
+      /* 2) Diziliş yeri + stil + top konumu (kullanıcı isteği 06.12:
+         "oyuncular dizilişlerini korusun, topun gelişine göre kaysın, sonra
+         bölgelerine dönsün; stil dizilişle birlikte uyarlansın").
+         Önce stilin BLOĞU uygulanır: diziliş merkezine göre hatlar arası
+         mesafe (kompakt) ölçeklenir; sonra bütün takım topa göre kayar. Her
+         karede yeniden hesaplandığı için baskıdan/koşudan sonra oyuncu
+         kendiliğinden bölgesine döner; stil/diziliş değişince anında uyar. */
       const yer = this.dizilisYeri(t, p.slot);
       const sinif = mevkiSinifi(yer.mevki);
       const topRelX = b.x * d, topRelZ = b.z * d;
+      const merkez = this._dizilisMerkezi(t);
+      const blokX = merkez + (yer.x - merkez) * (st.kompakt || 1);
+      yer.x = blokX;
       let rx = yer.x, rz = yer.z;
       if (takimdaTop) {
         const ileriCik = sinif === 'forvet' ? 1 : sinif === 'orta' ? 0.85 : (st.hucumcu > 0.7 ? 0.7 : 0.45);
@@ -1283,7 +1579,9 @@
       } else {
         rx = yer.x + topRelX * 0.45 + st.geri;
         rz = yer.z * Math.min(1, st.genislik + 0.05) * 0.85 + topRelZ * 0.42;
-        if (sinif === 'forvet' && st.hucumcu < 0.3) rx -= 8;
+        /* Savunma stillerinde forvet biraz geri gelir; blok zaten sıkıştığı
+           için az (orta sahanın arkasına düşüp dizilişi bozmasın). */
+        if (sinif === 'forvet' && st.hucumcu < 0.3) rx -= 3;
       }
       rx = kis(rx, -YB + 4, YB - 3); rz = kis(rz, -YE + 2.5, YE - 2.5);
       let tx = rx * d, tz = rz * d;
@@ -1498,7 +1796,7 @@
       const a = mac.ayar;
       return { ev: a.ev, dep: a.dep, sureSn: a.sureSn, zorluk: a.zorluk, tohum: a.tohum, evForma: a.evForma || null, depForma: a.depForma || null,
         evDizilis: mac.takimlar[0].dizilis === 'ozel' ? null : mac.takimlar[0].dizilis, depDizilis: mac.takimlar[1].dizilis === 'ozel' ? null : mac.takimlar[1].dizilis,
-        evStil: mac.takimlar[0].stil, depStil: mac.takimlar[1].stil };
+        evStil: mac.takimlar[0].stil, depStil: mac.takimlar[1].stil, evOzel: a.evOzel || null, depOzel: a.depOzel || null };
     },
     /* İstemci tarafı: sunucuyla AYNI kadroyu kuran, adım atmayan maç. */
     istemciMaci(kurulum, koltuk) {
@@ -1511,7 +1809,7 @@
       const ix = p => (p ? mac._idIdx.get(p.id) : -1);
       const b = mac.top, D = mac.duranTop, h = mac.hakem;
       return {
-        d: mac.durum, dv: mac.devre, s: r1(mac.sure), sk: mac.skor.slice(), dz: r1(mac.durumZaman),
+        d: mac.durum, dv: mac.devre, s: r1(mac.sure), sk: mac.skor.slice(), dz: r1(mac.durumZaman), uz: mac.uzatma.slice(),
         top: [r2(b.x), r2(b.y), r2(b.z), r1(b.vx), r1(b.vy), r1(b.vz), ix(b.sahip), b.sonTakim],
         p: mac.oyuncular.filter(p => p.sahada || p.kirmizi).map(p => [ix(p), r2(p.x), r2(p.z), r2(p.yon), r1(p.vx), r1(p.vz),
           r2(Math.max(0, p.vurus)), r2(Math.max(0, p.mudahale)), r2(Math.max(0, p.dalis)), p.dalisYon || 0, r1(Math.max(0, p.sersem)), r1(Math.max(0, p.kutla)),
@@ -1535,6 +1833,7 @@
       mac._kareSay = (mac._kareSay || 0) + 1;
       mac._kareZaman = 0;
       mac.durum = k.d; mac.devre = k.dv; mac.sure = k.s; mac.skor = k.sk; mac.durumZaman = k.dz;
+      if (Array.isArray(k.uz)) mac.uzatma = k.uz.slice();
       const gorulen = new Set();
       for (const a of k.p) {
         const veri = tum[a[0]]; if (!veri) continue;
@@ -1598,7 +1897,8 @@
   };
 
   const M = {
-    Mac, AG, KULUPLER, DIZILISLER, DIZILIS_ADLARI, STILLER, STIL_ADLARI, ZORLUK, kadroUret, mevkiSinifi,
+    Mac, AG, KULUPLER, LIGLER, DIZILISLER, DIZILIS_ADLARI, STILLER, STIL_ADLARI, ZORLUK, kadroUret, mevkiSinifi,
+    kadroMevkileri, ozelTakimTemizle, OZEL_OYUNCU,
     SABIT: { SAHA_BOY, SAHA_EN, YB, YE, KALE_EN, KALE_YUK, KALE_DER, CEZA_BOY, CEZA_EN, PENALTI_NOKTA, TOP_R, DEGISIKLIK_HAKKI },
     yardim: { kis, ara, uzak, aciFark, rastgeleUret }
   };

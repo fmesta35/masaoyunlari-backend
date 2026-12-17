@@ -2395,7 +2395,9 @@ function futbolTercihTemizle(t, varsayilan) {
   const k = Number.isInteger(kul) && kul >= 0 && kul < futbolMotor.KULUPLER.length ? kul : varsayilan.kulup;
   const d = t && futbolMotor.DIZILISLER[t.dizilis] ? t.dizilis : null;
   const st = t && futbolMotor.STILLER[t.stil] ? t.stil : null;
-  return { kulup: k, dizilis: d, stil: st };
+  /* "Takımını Oluştur" kaydı: motorun ortak kuralıyla temizlenir (yoksa null). */
+  const ozel = t && t.ozel ? futbolMotor.ozelTakimTemizle(t.ozel) : null;
+  return { kulup: k, dizilis: d, stil: st, ozel };
 }
 function futbolMacKur(room) {
   const f = room.futbol;
@@ -2403,7 +2405,7 @@ function futbolMacKur(room) {
   f.mac = new futbolMotor.Mac({
     ev: a.kulup, dep: b.kulup, sureSn: futbolSureSn(room), zorluk: 'orta',
     tohum: (Date.now() ^ (Number(room.id) || 7)) & 0x7fffffff,
-    evDizilis: a.dizilis, depDizilis: b.dizilis, evStil: a.stil, depStil: b.stil,
+    evDizilis: a.dizilis, depDizilis: b.dizilis, evStil: a.stil, depStil: b.stil, evOzel: a.ozel, depOzel: b.ozel,
     evForma: 'ic', depForma: a.kulup === b.kulup ? 'dis' : 'ic',
     kullaniciTakim: null, insanTakimlar: [0, 1]
   });
@@ -2462,7 +2464,7 @@ function startFutbol(room) {
   const k1 = (k0 + 1 + Math.floor(Math.random() * (n - 1))) % n;
   room.futbol = {
     faz: 'secim', secimBitis: now() + FUTBOL_YUKLEME_MS, yuklendi: { 0: false, 1: false },
-    tercih: { 0: { kulup: k0, dizilis: null, stil: null }, 1: { kulup: k1, dizilis: null, stil: null } },
+    tercih: { 0: { kulup: k0, dizilis: null, stil: null, ozel: null }, 1: { kulup: k1, dizilis: null, stil: null, ozel: null } },
     hazir: { 0: false, 1: false }, girdi: [null, null], girdiZaman: [0, 0],
     mac: null, olaylar: [], sonAdim: now(), sonYayin: 0
   };

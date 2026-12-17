@@ -1,0 +1,41 @@
+# Trendyol 1. Lig | Türkiye | kademe 2 | puan durumu: 7 Aralık 2026 (17. hafta) | kadrolar: Wikipedia (Kasım-Aralık 2026 kopyası)
+@1|Bursaspor|BUR|#00a651|#ffffff|17|39
+1|Anıl Atağ|GK;25|Efe Halaçlar|GK;4|Ertuğrul Ersoy|DF;5|Emirhan Başyiğit|DF;6|Juergen Elitim|MF;7|Halil Akbunar|MF;8|Soner Aydoğdu|MF;9|Emir Kaan Gültekin|FW;10|Lincoln|MF;14|Kelechi Iheanacho|FW;20|Baran Başyiğit|FW;24|Alperen Babacan|DF;27|Toral Bayramov|DF;34|Eyüp Akcan|MF;42|Lewis Baker|MF;52|Tayfun Aydoğan|MF;57|Batuhan Yayıkcı|DF
+@2|Kayserispor|KAY|#e30613|#ffd700|17|34
+27|Deniz Dönmezer|GK;0|Hasan Kaan Yalçı|GK;2|Jadel Katongo|DF;3|Abdulsamet Burak|DF;6|Semih Güler|DF;9|German Onugkha|FW;10|João Mendes|MF;11|Sam Mather|FW;15|Youssef Ait Bennasser|MF;21|Yiğit Emre Çeltik|MF;24|Dorukhan Toköz|MF;28|Ramazan Civelek|DF;30|Joshua Brenet|DF;38|Kayra Cihan|DF;61|Görkem Sağlam|MF;77|Nurettin Korkmaz|FW;0|Ethem Balcı|FW
+@3|Batman Petrolspor|BAT|#e30613|#000000|17|33
+13|Birkan Tetik|GK;25|Çağlar Akbaba|GK;4|Metehan Mert|DF;5|Emirhan Aydoğan|MF;10|Pedrinho|MF;11|Omar Imeri|DF;15|David Kaiki|MF;17|Gökhan Karadeniz|MF;18|Karan Topdemir|FW;21|Dória|DF;26|Rahman Buğra Çağıran|MF;27|Ömürcan Artan|DF;28|Murat Sipahioğlu|DF;34|Mamadou Cissokho|MF;46|Devran Bozardiç|DF;53|Mücahit Albayrak|DF;72|Polat Yaldır|FW
+@5|Bodrum FK|BOD|#00a3e0|#ffffff|17|30
+32|Bahri Can Tosun|GK;1|Diogo Sousa|GK;4|Ali Şahin Yılmaz|DF;5|Arlind Ajeti|DF;6|Tomás Moreira|MF;8|Mustafa Erdilman|MF;9|Kerem Kayaarası|FW;10|Fernando Andrade|FW;11|Ege Bilsel|FW;14|Florian Loshaj|MF;19|Berkay Aslan|FW;20|Yusuf Sertkaya|MF;21|Ahmet Aslan|MF;23|Furkan Apaydın|DF;26|Vincent Aboubakar|FW;34|Ali Aytemur|DF
+@9|Antalyaspor|ANT|#e30613|#ffffff|17|24
+1|Julián Cuesta|GK;13|Doğukan Özkan|GK;4|Ensar Buğra Tivsiz|DF;5|Ömer Faruk Beyaz|MF;6|Soner Dikmen|MF;7|Bünyamin Balcı|DF;8|Ramzi Safouri|MF;10|Yohan Boli|FW;11|Güray Vural|DF;14|Pedrinho|MF;15|Francis Nzaba|DF;17|Erdoğan Yeşilyurt|DF;19|Samet Karakoç|DF;20|Yakub İlçin|MF;22|Sander van de Streek|MF;23|Ahmet Sağat|FW;24|Bachir Gueye|FW
+@18|Sivasspor|SİV|#e30613|#ffffff|17|13
+1|Göktuğ Bakırbaş|GK;16|Arda Erdursun|GK;2|Aaron Appindangoyé|DF;4|Mert Çelik|DF;6|Kamil Fidan|MF;7|Murat Paluli|DF;8|Charis Charisis|MF;9|Rey Manaj|FW;11|Burak Kapacak|FW;17|Clinton Duodu|FW;19|Emre Gökay|MF;20|Musah Mohammed|MF;22|Okan Erdoğan|DF;23|Cihat Çelik|MF;25|Süleyman Özdamar|DF;27|Valon Ethemi|MF;58|Uğur Çiftçi|DF
+@10|Fatih Karagümrük|FKG|#e30613|#000000|17|23
+1|Marco Silvestri|GK;23|Batuhan Şen|GK;3|Atınç Nukan|DF;4|Davide Biraschi|DF;5|Emre Akbaba|MF;6|Robin Yalçın|DF;7|Barış Kalaycı|MF;9|Cenk Tosun|FW;10|Daniele Verde|FW;11|Tiago Çukur|FW;14|Marius Trésor Doh|MF;17|Tarık Buğra Kalpaklı|FW;19|Yaya Onogo|MF;20|Manolis Siopis|MF;21|Candan Başkale|MF;24|Burhan Ersoy|DF;25|Muhammed Sarıkaya|DF
+@13|Ümraniyespor|ÜMR|#e30613|#ffffff|16|19
+1|Übeyd Adıyaman|GK;34|Efe Anaç|GK;4|Mustafa Eser|DF;5|Kubilay Aktaş|MF;8|Serkan Göksu|MF;10|Jurgen Bardhi|MF;11|Barış Ekincier|FW;12|Adeola Kosoko|DF;17|Engjëll Hoti|MF;27|Cebio Soukou|FW;44|Tomislav Glumac|DF;53|Burak Öksüz|DF;59|Yunus Emre Yılmaz|DF;70|Oğuz Yıldırım|DF;77|Benny|FW;88|Andrej Đokanović|MF;92|Talha Bartu Özdemir|FW
+@14|Manisa FK|MAN|#1b1464|#ffffff|17|18
+1|Vedat Karakuş|GK;13|Egemen Yaylı|GK;2|Yunus Köse|DF;3|Osman Kaynak|DF;4|Fırat İnal|DF;5|Christophe Hérelle|DF;7|Yusuf Talum|DF;8|Kerem Arık|MF;9|Cheikne Sylla|FW;10|Jonathan Lindseth|MF;11|Noha Lemina|MF;17|Osman Kahraman|FW;20|Yassine Benrahou|MF;21|Emre Akboğa|MF;22|Kadir Yurdakul|MF;23|Julien Anziani|MF;96|Bican Tibukoğlu|DF
+@15|Bandırmaspor|BAN|#e30613|#0a2d6e|17|18
+16|Akın Alkan|GK;99|Furkan Bekleviç|GK;3|Huseyin Biler|DF;9|Gianni Bruno|FW;10|Muhammed Gümüşkaya|MF;11|Tosin Kehinde|FW;14|Yusuf Kocatürk|DF;17|Emirhan Ayhan|MF;18|Cem Türkmen|MF;19|Arda Midiliç|DF;20|Enes Çinemre|MF;22|Ali Ülgen|DF;23|Kerem Dönertaş|MF;27|Dame Seck|FW;29|Amidou Badji|FW;34|Enes Aydın|DF
+@17|Pendikspor|PEN|#ffffff|#e30613|17|17
+30|Emre Koyuncu|GK;33|Hüseyin İşlek|GK;2|Taha Emre İnce|DF;4|Ahmet Özkaya|DF;5|Berkay Sülüngöz|DF;6|Vinko Soldo|DF;7|Emrah Başsan|FW;9|Jonson Clarke-Harris|FW;14|Hakan Yeşil|MF;17|Samuel Abifade|DF;19|Baran Demiroğlu|MF;20|Yekta Sönmez|MF;21|Safa Yıldırım|MF;22|Kerem Kalafat|DF;78|Emir Dadük|GK;97|Utku Yuvakuran|GK
+@19|İstanbulspor|İST|#ffd700|#000000|17|11
+1|İsa Doğan|GK;26|Mücahit Serbest|GK;2|Demeaco Duhaney|DF;3|Yusuf Özer|DF;4|Duran Şahin|DF;5|Michael Ologo|DF;6|Isa Dayakli|MF;7|Phellipe|MF;8|Vefa Temel|MF;9|Mustafa Sol|FW;10|Ilian Iliev Jr.|MF;11|Berk Nizam|MF;13|Fatih Tultak|DF;15|Elvin Mendy|MF;16|Saviour Kagbetor|MF;17|Essap Njie|FW;20|Özcan Şahan|DF
+@20|Boluspor|BOL|#e30613|#ffffff|16|5
+22|Bartu Kulbilge|GK;76|Kaan Alp Dizbay|GK;2|Ömürcan Artan|DF;3|Lucas Lima|DF;4|Mert Çetin|DF;5|Devran Şenyurt|MF;7|Barış Alıcı|FW;8|Dean Liço|MF;10|Alexandru Băluță|FW;14|Abdulsamet Kırım|DF;15|Burak Topçu|MF;16|Temel Çakmak|FW;17|Doğan Can Davas|MF;20|Alptekin Çaylı|MF;24|Işık Kaan Arslan|DF;27|İsmail Kalburcu|FW;28|Loïc Kouagba|DF
+@4|Iğdır FK|IĞD|#0b8a3e|#e30613|17|32
+1|Muhammet Taha Tepe|GK;2|Baran Moğultay|DF;3|Emrecan Terzi|DF;4|Arda Öztürk|DF;5|Alim Öztürk|DF;6|Devran Şenyurt|DF;7|Moustapha Camara|FW;8|Efe Kaan Şıhlaroğlu|MF;9|Arda Çolak|FW;10|Leandro Bacuna|MF;11|Malik Yılmaz|MF;17|Serdar Gürler|FW;18|Loïc Kouagba|DF;19|Özder Özcan|FW;21|Doğan Erdoğan|MF;22|Alperen Selvi|DF
+@6|Keçiörengücü|KEÇ|#7b1fa2|#ffffff|17|27
+1|Mehmet Erdoğan|GK;18|Emre Satılmış|GK;2|Yunus Bahadır|DF;3|Wellington|DF;4|Abdullah Çelik|DF;5|Oğuzcan Çalışkan|DF;7|Odise Roshi|MF;8|İshak Karaoğul|MF;9|Ali Akman|FW;10|Jefferson|MF;11|Pape Marega|FW;12|Berkan Keskin|DF;14|İbrahim Akdağ|MF;17|Recep Taşbakır|MF;19|Enes Yılmaz|MF;21|Francis Ezeh|FW;33|Süleyman Luş|DF;45|Herculano Nabian|FW
+@7|Esenler Erokspor|ERO|#ff6f00|#000000|17|27
+22|Erdem Canpolat|GK;34|Ertuğrul Çetin|GK;2|Oğulcan Kestane|DF;4|Luccas Claro|DF;5|Mikail Okyar|MF;6|Tugay Kacar|MF;7|Nicolas Janvier|MF;8|Guélor Kanga|MF;9|Kubilay Kanatsızkuş|FW;10|Recep Niyaz|MF;11|Mame Mor Faye|FW;14|Onur Ulaş|DF;17|Burak Çoban|MF;18|Braian Samudio|FW;20|Muhamed Buljubašić|MF;21|Bahadır Öztürk|DF;33|Enes Alıç|DF;39|Erkan Kaş|DF
+@8|Mardin 1969 Spor|MAR|#e30613|#ffd700|16|25
+1|Erce Kardeşler|GK;29|Ömer Kahveci|GK;3|Nafican Yardimci|DF;4|Ömer Karslioğlu|DF;7|Şahverdi Çetin|MF;8|Đorđe Denić|MF;9|Olarenwaju Kayode|FW;10|Zdravko Dimitrov|FW;11|Bünyamin Balat|MF;15|Uğur Gezer|DF;19|Ahmet Ülük|MF;25|Mustafa Şengül|DF;27|Kerim Alıcı|DF;33|Emre Taşdemir|DF;42|Baba Alhassan|MF;45|Osman Yildirim|FW;47|Mallik Wilks|FW;70|Enes Erol|MF
+@11|Muğlaspor|MUĞ|#0072bc|#ffffff|17|22
+17|Ekrem Kılıçarslan|GK;31|Arel Ekinci|GK;3|Ali Barak|DF;5|Oğuzhan Matur|DF;7|Driton Camaj|FW;10|Daniel Avramovski|MF;11|Mamady Diarra|FW;15|Orhan Nahırcı|DF;21|Jurgen Çelhaka|MF;22|Bilal Ceylan|DF;25|Selim Dilli|MF;27|Ibrahim Sissoko|FW;28|Ahmet Engin|FW;30|Baran Ekiz|MF;33|Batuhan Yılmaz|DF;44|Luis Mago|DF;99|Yasin Uzunoğlu|FW
+@12|Sarıyer|SAR|#1b3f8b|#ffffff|16|20
+1|Furkan Onur Akyüz|GK;91|Ahmet Göcen|GK;4|Erdi Dikmen|DF;5|Eşref Korkmazoğlu|DF;8|Marcos Silva|MF;9|Batuhan Kör|FW;10|Efecan Karaca|FW;11|Eren Karadağ|FW;14|Tunahan Ergül|MF;19|Yağız Şen|MF;21|Berke Sanlitürk|FW;27|Mahmut Celal Yücel|MF;28|Hasan Emre Yeşilyurt|MF;35|Hasan Berat Kayalı|DF;24|Işık Kaan Arslan|DF;23|Üzeyir Ergün|DF
+@16|Vanspor FK|VAN|#e30613|#000000|17|17
+1|Alperen Uysal|GK;22|Abdulsamed Damlu|GK;3|Şahan Aslan|DF;6|Anıl Yıldırım|MF;8|Molik Khan|MF;10|Ozan Kökcü|MF;11|Mehmet Manış|FW;13|Naby Oularé|DF;17|Oğulcan Çağlayan|FW;35|Batuhan İşçiler|DF;41|Mehmet Özcan|MF;46|Mehmet Davarcıoğlu|FW;53|Güvenç Usta|DF;57|Abdulsamet Kayman|MF;61|Faruk Can Genç|DF;65|Medeni Bingöl|DF;80|Soran Tümen|MF

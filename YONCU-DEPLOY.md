@@ -110,7 +110,7 @@ otomatik çeker, Yöncü'ye ise ilgili dosyaları FTP/dosya yöneticisiyle siz a
 | `js/` klasörünün TAMAMI | `js/` | `config.js`, `okey-online.js`, `room-waiting-fix.js`, `board-fit.js`, `socket.io.min.js` ve diğerleri |
 | `assets/` | `assets/` | logo, favicon |
 | `manifest.json` | site kökü | PWA |
-| `yoncu-api/` içeriği | **`/api/` klasörü** | `bootstrap.php`, `auth.php`, `social.php`, `kurucu.php`, `admin.php`, `mailer.inc.php`, `.htaccess` |
+| `yoncu-api/` içeriği | **`/api/` klasörü** | `bootstrap.php`, `auth.php`, `social.php`, `futbol.php`, `kurucu.php`, `admin.php`, `mailer.inc.php`, `.htaccess` |
 
 > 🚫 `yoncu-api/config.php` **ASLA yüklenmez** — sunucudaki gerçek dosya tek kaynaktır.
 > 🚫 `node_modules/`, `test/`, `server.js`, `*-engine.js` Yöncü'ye **gitmez** (PHP hosting bunları çalıştıramaz).
@@ -178,7 +178,9 @@ Sonuçları:
   (zararsızdır, yedek kopya olarak durur).
 - Yöncü'ye yalnız `yoncu-api/` içindeki PHP dosyaları yüklenir
   (`/public_html/api/`): `auth.php`, `social.php`, `admin.php`, **`kurucu.php`**,
-  `bootstrap.php`, `mailer.inc.php`, `.htaccess`. `config.php`'ye dokunulmaz.
+  **`futbol.php`**, `bootstrap.php`, `mailer.inc.php`, `.htaccess`. `config.php`'ye dokunulmaz.
+- `futbol.php` (Futbol 3D "Takımını Oluştur" kayıtları ve tuş atamaları) de
+  dışarıdan çağrılamaz; `social.php` `futbol…` işlemlerini ona devreder.
 - `kurucu.php` dışarıdan çağrılamaz (yönlendirme geçirmez); `admin.php` onu
   içeriden alır. Yeni bir PHP ucu eklenirse yönlendirmeye de tanıtılmalıdır.
 - `public_html` kökündeki eski `api.php` / `db.php` dışarıdan erişilemez

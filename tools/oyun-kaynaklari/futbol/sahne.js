@@ -149,13 +149,29 @@ function topDokusu() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-function numaraDokusu(no, renk, zemin) {
-  const [c, g] = tuval(64, 64);
-  g.clearRect(0, 0, 64, 64);
-  g.font = '900 46px "Segoe UI", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 5; g.strokeStyle = zemin; g.strokeText(String(no), 32, 35);
-  g.fillStyle = renk; g.fillText(String(no), 32, 35);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+/* Formanın sırtı: üstte soyadı (kavisli değil, sığacak kadar küçülür),
+   altta numara. Kullanıcı isteği (06.12): "forma arkalarında isimler gözüksün". */
+function sirtAdi(ad) {
+  const s = String(ad || '').trim();
+  const kisa = s.match(/^\p{L}\.\s+(.+)$/u);
+  const soy = kisa ? kisa[1] : s.split(/\s+/).pop();
+  return soy.toLocaleUpperCase('tr-TR').slice(0, 16);
+}
+function sirtDokusu(no, ad, renk, zemin) {
+  const [c, g] = tuval(128, 112);
+  g.clearRect(0, 0, 128, 112);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const yazi = sirtAdi(ad);
+  if (yazi) {
+    let boy = 22;
+    do { g.font = '800 ' + boy + 'px "Segoe UI", system-ui, sans-serif'; } while (g.measureText(yazi).width > 122 && --boy > 9);
+    g.lineWidth = 4; g.strokeStyle = zemin; g.strokeText(yazi, 64, 16);
+    g.fillStyle = renk; g.fillText(yazi, 64, 16);
+  }
+  g.font = '900 70px "Segoe UI", system-ui, sans-serif';
+  g.lineWidth = 6; g.strokeStyle = zemin; g.strokeText(String(no), 64, 70);
+  g.fillStyle = renk; g.fillText(String(no), 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 /* Bir rengin parlaklığı (forma numarası siyah mı beyaz mı olsun). */
@@ -604,7 +620,7 @@ export async function sahneOlustur(ayar) {
   }
 
   const avatarlar = new Map();    // oyuncu.id → avatar
-  function avatarYap(renkler, numara, numaraRenk, olcek) {
+  function avatarYap(renkler, numara, numaraRenk, olcek, ad) {
     const kok = SkeletonUtils.clone(sablon.sahne);
     const mat = oyuncuMalzeme(renkler);
     const kemikler = {};
@@ -615,10 +631,11 @@ export async function sahneOlustur(ayar) {
     const grup = new THREE.Group();
     grup.add(kok);
     grup.scale.setScalar(olcek || 1);
-    /* Sırt numarası: Spine2 kemiğine bağlı küçük düzlem. */
+    /* Sırt: soyadı + numara, Spine2 kemiğine bağlı küçük düzlem. */
     if (numara != null && kemikler.Spine2) {
-      const n = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: numaraDokusu(numara, numaraRenk, numaraRenk === '#ffffff' ? '#00000066' : '#ffffff55'), transparent: true, depthWrite: false }));
-      n.position.set(0, 4, -15.5); n.rotation.y = Math.PI;
+      const zemin = numaraRenk === '#ffffff' ? '#00000066' : '#ffffff55';
+      const n = new THREE.Mesh(new THREE.PlaneGeometry(30, 26), new THREE.MeshBasicMaterial({ map: sirtDokusu(numara, ad, numaraRenk, zemin), transparent: true, depthWrite: false }));
+      n.position.set(0, 6, -15.5); n.rotation.y = Math.PI;
       kemikler.Spine2.add(n);
     }
     const mixer = new THREE.AnimationMixer(kok);
@@ -669,7 +686,7 @@ export async function sahneOlustur(ayar) {
     const T = mac.takimlar[p.takim];
     const renk = takimRenkleri(T, p.kaleci, T.kaleciForma, p.veri);
     const no = acikMi(p.kaleci ? T.kaleciForma : T.forma.forma) ? '#111111' : '#ffffff';
-    av = avatarYap(renk, p.veri.no, no, p.veri.boy || 1);
+    av = avatarYap(renk, p.veri.no, no, p.veri.boy || 1, p.veri.ad);
     av.kaleci = p.kaleci;
     avatarlar.set(p.id, av);
     return av;

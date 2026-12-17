@@ -49,9 +49,41 @@ function kaydet(m) {
     assert.strictEqual(kadro.filter(v => v.mevki === 'KL').length, 2, 'iki kaleci (biri yedek)');
   }
   assert.deepStrictEqual(M.kadroUret(3).map(v => v.ad), M.kadroUret(3).map(v => v.ad), 'kadro her açılışta aynı');
-  const hepsi = M.KULUPLER.flatMap((_, k) => M.kadroUret(k).map(v => v.ad.split(' ').slice(1).join(' ')));
+  const kurgusal = M.KULUPLER.map((k, i) => i).filter(i => !M.KULUPLER[i].lig);
+  assert.strictEqual(kurgusal.length, 8, 'kurgusal kulüpler başta ve dizinleri değişmedi');
+  const hepsi = kurgusal.flatMap(k => M.kadroUret(k).map(v => v.ad.split(' ').slice(1).join(' ')));
   assert.strictEqual(new Set(hepsi).size, hepsi.length, 'soyadları kulüpler arasında da benzersiz (aynı maçta iki "K. Bulut" olmasın)');
   console.log('  ✓ 1) başlangıç dizilimi ve kurgusal kadrolar');
+}
+
+// ---------- 1b) gerçek ligler: kulüpler, puan durumu, güç ve gerçek kadrolar ----------
+{
+  assert.deepStrictEqual(M.LIGLER.map(l => l.id), ['tur1', 'tur2', 'eng1', 'esp1', 'ita1', 'ger1', 'fra1']);
+  assert.deepStrictEqual(M.LIGLER.map(l => l.kulupler.length), [18, 20, 20, 20, 20, 18, 18]);
+  for (const l of M.LIGLER) {
+    const ks = l.kulupler.map(i => M.KULUPLER[i]);
+    ks.forEach((k, s) => {
+      assert.strictEqual(k.lig, l.id);
+      assert.strictEqual(k.sira, s + 1, l.id + ' puan sırası');
+      assert.ok(k.guc >= 55 && k.guc <= 92, k.ad + ' güç aralığı');
+      assert.ok(M.DIZILISLER[k.dizilis] && M.STILLER[k.stil], k.ad + ' diziliş/stil geçerli');
+    });
+    for (let s = 1; s < ks.length; s++) assert.ok(ks[s - 1].guc >= ks[s].guc, l.id + ': puanca öndeki takım daha güçlü (' + ks[s].ad + ')');
+  }
+  const kulup = ad => M.KULUPLER.findIndex(k => k.ad === ad);
+  const gs = M.kadroUret(kulup('Galatasaray'));
+  assert.ok(gs.slice(0, 11).some(v => v.tamAd === 'Victor Osimhen'), 'kilit oyuncu (*) as kadroda');
+  assert.strictEqual(gs[0].tamAd, 'Uğurcan Çakır', 'listedeki ilk kaleci as kaleci');
+  assert.ok(gs.every(v => !v.ad.includes('*')), 'işaret ada sızmaz');
+  const rm = M.kadroUret(kulup('Real Madrid'));
+  assert.strictEqual(rm.find(v => v.mevki === 'FV').tamAd, 'Kylian Mbappé', 'en iyi forvet santrafora');
+  assert.strictEqual(new Set(rm.map(v => v.no)).size, 16, 'forma numaraları benzersiz');
+  const osa = M.kadroUret(kulup('Osasuna')).map(v => v.ad);
+  assert.strictEqual(new Set(osa).size, osa.length, 'kısaltma çakışınca tam ad (R. García ×2)');
+  assert.ok(M.kadroUret(kulup('Arsenal'))[1].hiz > M.kadroUret(kulup('Boluspor'))[1].hiz - 30, 'özellikler üretildi');
+  const m = new M.Mac({ ev: kulup('Galatasaray'), dep: kulup('Kayserispor'), tohum: 3 });
+  assert.strictEqual(m.takimlar[1].forma, M.KULUPLER[kulup('Kayserispor')].dis, 'renkleri benzer rakip ikinci formayla çıkar');
+  console.log('  ✓ 1b) gerçek ligler: puan sırası, güç, kadrolar, forma çakışması');
 }
 
 // ---------- 2) şut BASILAN YÖNE gider (kaleye yönlendirme yok) ----------
@@ -342,6 +374,247 @@ function kaydet(m) {
   assert.ok(ist.oyuncular.some(p => p.id === sv.takimlar[0].kadro.find(v => !sv.takimlar[0].yedek.includes(v.id) && v.id.endsWith('-14')).id && p.sahada) || ist.takimlar[0].degisiklik === 1);
   assert.strictEqual(ist.takimlar[0].degisiklik, 1);
   console.log('  ✓ 11) çevrimiçi: iki insan takım, ağ karesi gidiş-dönüş');
+}
+
+// ---------- 12) UZATMA ve SON DÜDÜK (kullanıcı raporu 06.12: "penaltı atılırken
+//      maç bitti; ek süre bitse bile atak sürüyorsa hakem bitirmemeli; top out
+//      olunca ya da rakibe geçince son düdük") ----------
+{
+  /* İkinci yarının sonuna gelmiş bir maç: süre = sınır - eps. */
+  const sonaGel = (ek) => {
+    const m = yeniMac(Object.assign({ kullaniciTakim: null }, ek));
+    m.devre = 2; oyunaBasla(m);
+    m.uzatma = [2, 3];
+    m.sure = m.ayar.sureSn / 2 + 3 * m.dakikaSn() - 0.005;
+    return m;
+  };
+  const adimla = (m, n) => { for (let i = 0; i < n && m.durum !== 'bitti'; i++) m.adim(1 / 60, null); };
+
+  /* a) Normal süre dolunca dördüncü hakem uzatmayı gösterir; saat 90+ yazar. */
+  {
+    const m = yeniMac({ kullaniciTakim: null });
+    m.devre = 2; oyunaBasla(m);
+    m.sure = m.ayar.sureSn / 2 - 0.01;
+    m.olaylariAl();
+    m.adim(1 / 60, null);
+    const o = m.olaylariAl().find(x => x.tur === 'uzatma');
+    assert.ok(o && o.dakika >= 1 && o.dakika <= 6, 'uzatma olayı (1–6 dk)');
+    assert.strictEqual(m.uzatma[1], o.dakika);
+    m.sure = m.ayar.sureSn / 2 + 1.5 * m.dakikaSn();
+    assert.ok(/^90\+01:\d\d$/.test(m.saatMetni()), 'uzatmada saat "90+01:xx": ' + m.saatMetni());
+    assert.strictEqual(m.dakikaMetni(), '90+2');
+    assert.notStrictEqual(m.durum, 'bitti', 'uzatma bitmeden maç sürer');
+    /* Uzatmayı kart/gol/değişiklik uzatır. */
+    const a = yeniMac(); a.devre = 2; oyunaBasla(a); a.r = () => 0;
+    a.devreSayac = { gol: 4, kart: 4, degisiklik: 3, faul: 10 }; a._uzatmaBelirle();
+    const b2 = yeniMac(); b2.devre = 2; oyunaBasla(b2); b2.r = () => 0; b2._uzatmaBelirle();
+    assert.ok(a.uzatma[1] > b2.uzatma[1], 'olaylı devrede uzatma daha uzun');
+    const i1 = yeniMac(); i1.r = () => 0.99; i1.devreSayac = { gol: 9, kart: 9, degisiklik: 9, faul: 30 }; i1._uzatmaBelirle();
+    assert.ok(i1.uzatma[0] <= 4, 'ilk yarı uzatması en çok 4 dk');
+  }
+
+  /* b) Ek süre dolduğunda PENALTI verilmişse kullanılır, sonucu beklenir. */
+  {
+    const m = sonaGel();
+    m.duranTopBaslat('penalti', 0, m.yon(0) * (YB - 11), 0);
+    m.olaylariAl();
+    adimla(m, 120);                                   // 2 sn: süre çoktan doldu
+    assert.notStrictEqual(m.durum, 'bitti', 'penaltı kullanılmadan maç bitmez');
+    let s = 0;
+    while (m.durum !== 'bitti' && s++ < 60 * 30) m.adim(1 / 60, null);
+    const ol = m.olaylariAl().map(o => o.tur);
+    assert.strictEqual(m.durum, 'bitti', 'penaltıdan sonra maç biter');
+    assert.ok(ol.indexOf('sut') !== -1 && ol.indexOf('sut') < ol.indexOf('bitis'), 'önce penaltı vuruldu, sonra son düdük: ' + ol.join(','));
+  }
+
+  /* c) Süre dolduğunda rakip ceza sahasına yakın atak → oyun sürer;
+        top rakibe geçince son düdük. */
+  {
+    const m = sonaGel();
+    const forvet = m.sahadakiler(0).filter(p => !p.kaleci).sort((a, b) => b.veri.sut - a.veri.sut)[0];
+    forvet.x = m.yon(0) * 33; forvet.z = 3; forvet.yon = m.yon(0) > 0 ? 0 : Math.PI;
+    topuVer(m, forvet);
+    for (const p of m.sahadakiler(1)) if (!p.kaleci) { p.x = m.yon(0) * -20; p.z = 0; }   // savunma uzakta: kesemesin
+    m.adim(1 / 60, null); m.adim(1 / 60, null);
+    assert.notStrictEqual(m.durum, 'bitti', 'atak sürerken son düdük çalmaz');
+    assert.strictEqual(m.sonDuduk.takim, 0, 'atak eden takım izleniyor');
+    /* Top savunmacıya geçti → son düdük. */
+    const def = m.sahadakiler(1).find(p => !p.kaleci);
+    def.x = forvet.x; def.z = forvet.z + 1; def.yon = 0;
+    topuVer(m, def); m.top.sut = null;
+    m.adim(1 / 60, null);
+    assert.strictEqual(m.durum, 'bitti', 'top rakibe geçince maç biter');
+  }
+
+  /* d) Süre dolduğunda atak yok (top kendi yarısında) → hemen biter. */
+  {
+    const m = sonaGel();
+    const p = m.sahadakiler(0).find(x => !x.kaleci);
+    p.x = m.yon(0) * -20; p.z = 0; topuVer(m, p);
+    adimla(m, 3);
+    assert.strictEqual(m.durum, 'bitti', 'atak yokken son düdük');
+  }
+
+  /* e) Atak sürerken top OUT olur (taç / aut) → son düdük. */
+  {
+    const m = sonaGel();
+    const p = m.sahadakiler(0).filter(x => !x.kaleci)[3];
+    p.x = m.yon(0) * 34; p.z = 10; topuVer(m, p);
+    m.adim(1 / 60, null); m.adim(1 / 60, null);
+    assert.notStrictEqual(m.durum, 'bitti');
+    m.duranTopBaslat('aut', 1, 0, 0);
+    m.adim(1 / 60, null);
+    assert.strictEqual(m.durum, 'bitti', 'top out olunca maç biter');
+  }
+
+  /* f) Ceza sahası önünde frikik → kullanılır; uzak frikik → biter. */
+  {
+    const m = sonaGel();
+    m.duranTopBaslat('frikik', 0, m.yon(0) * 30, 4);
+    adimla(m, 30);
+    assert.notStrictEqual(m.durum, 'bitti', 'tehlikeli frikik kullanılır');
+    const m2 = sonaGel();
+    m2.duranTopBaslat('frikik', 0, m2.yon(0) * -10, 4);
+    adimla(m2, 3);
+    assert.strictEqual(m2.durum, 'bitti', 'kendi yarısındaki frikikte son düdük');
+  }
+
+  /* g) Sonsuz atak olmaz: tavan süre aşılınca biter. */
+  {
+    const m = sonaGel();
+    const p = m.sahadakiler(0).filter(x => !x.kaleci)[5];
+    p.x = m.yon(0) * 30; p.z = 0; topuVer(m, p);
+    m.adim(1 / 60, null);
+    m.sure += Math.max(12, m.dakikaSn() * 3) + 1;
+    m.top.sahip = p; m.durum = 'oyun';
+    m.adim(1 / 60, null);
+    assert.strictEqual(m.durum, 'bitti', 'tavan süre aşılınca biter');
+  }
+
+  /* h) İlk yarıda da aynı kural; olayların dakikası "45+N" taşır. */
+  {
+    const m = yeniMac({ kullaniciTakim: null }); oyunaBasla(m);
+    m.uzatma = [2, null]; m.sure = m.ayar.sureSn / 2 + 1.2 * m.dakikaSn();
+    const o = m.olay('faul', { takim: 0 });
+    assert.strictEqual(o.dk, 45); assert.strictEqual(o.dkEk, 2, 'uzatmadaki olayın ek dakikası');
+  }
+  console.log('  ✓ 12) uzatma (+N), penaltı/atak bitmeden son düdük yok, out/rakibe geçince biter');
+}
+
+// ---------- 13) DİZİLİŞE BAĞLI KONUMLANMA (kullanıcı isteği 06.12: "dizilişler
+//      çalışsın, oyuncular dizilimlerini korusun, topa göre yer değiştirip sonra
+//      bölgelerine dönsün; stil dizilişle birlikte uyarlansın, anlık güncellensin") ----------
+{
+  /* Takımın ortalama şekli: her slotun takım merkezine göre ortalama yeri. */
+  function sekil(m, takim, sn) {
+    const top = {}; let yay = 0, n = 0, bolgede = 0, bolgeN = 0;
+    for (let i = 0; i < 60 * sn; i++) {
+      m.adim(1 / 60, null);
+      if (m.durum === 'devreArasi') m.ikinciYari();
+      if (m.durum !== 'oyun') continue;
+      n++;
+      const d = m.yon(takim), L = m.sahadakiler(takim).filter(p => !p.kaleci);
+      const cx = L.reduce((a, p) => a + p.x * d, 0) / L.length;
+      yay += Math.sqrt(L.reduce((a, p) => a + (p.x * d - cx) ** 2, 0) / L.length);
+      for (const p of L) {
+        const t = top[p.slot] || (top[p.slot] = { x: 0, z: 0, n: 0 });
+        t.x += p.x * d - cx; t.z += p.z * d; t.n++;
+        if (m.top.sahip !== p) { bolgeN++; if (Math.hypot(p.x - p.hedefX, p.z - p.hedefZ) < 12) bolgede++; }
+      }
+    }
+    const ort = {}; for (const k in top) ort[k] = [top[k].x / top[k].n, top[k].z / top[k].n];
+    return { ort, derinlik: yay / Math.max(1, n), bolge: bolgede / Math.max(1, bolgeN) };
+  }
+  /* Dizilişteki ön-arka ve sol-sağ sırası korunuyor mu (yüzde). */
+  function siraUyumu(dz, ort) {
+    let ok = 0, top = 0;
+    for (let a = 1; a < 11; a++) for (let b = 1; b < 11; b++) {
+      if (!ort[a] || !ort[b]) continue;
+      if (dz[a][1] + 4 < dz[b][1]) { top++; if (ort[a][0] < ort[b][0]) ok++; }
+      if (dz[a][2] + 6 < dz[b][2] && Math.abs(dz[a][1] - dz[b][1]) < 6) { top++; if (ort[a][1] < ort[b][1]) ok++; }
+    }
+    return ok / top;
+  }
+  assert.ok(M.DIZILIS_ADLARI.length >= 13, 'en az 13 diziliş: ' + M.DIZILIS_ADLARI.join(' '));
+  for (const diz of M.DIZILIS_ADLARI) {
+    const dz = M.DIZILISLER[diz];
+    assert.strictEqual(dz.length, 11, diz + ': 11 oyuncu');
+    assert.strictEqual(dz[0][0], 'KL', diz + ': ilk slot kaleci');
+    const m = yeniMac({ kullaniciTakim: null, evDizilis: diz, sureSn: 900, tohum: 3 });
+    const r = sekil(m, 0, 40);
+    const u = siraUyumu(dz, r.ort);
+    assert.ok(u >= 0.97, diz + ': oyuncular dizilişin ön-arka/sol-sağ sırasını korur (' + Math.round(u * 100) + '%)');
+    assert.ok(r.bolge > 0.8, diz + ': oyuncular çoğu zaman kendi bölgesinde (' + Math.round(r.bolge * 100) + '%)');
+  }
+  /* Stil, dizilişin bloğunu değiştirir: tam hücum derin, tam savunma sıkı; sıra yine korunur. */
+  const derin = {};
+  for (const st of M.STIL_ADLARI) {
+    assert.ok(M.STILLER[st].aciklama && M.STILLER[st].kompakt > 0, st + ': açıklama ve blok değeri');
+    const m = yeniMac({ kullaniciTakim: null, evDizilis: '4-4-2', evStil: st, sureSn: 900, tohum: 11 });
+    const r = sekil(m, 0, 40);
+    derin[st] = r.derinlik;
+    assert.ok(siraUyumu(M.DIZILISLER['4-4-2'], r.ort) >= 0.97, st + ': stilde de diziliş sırası korunur');
+  }
+  assert.ok(derin.tamHucum > derin.tamSavunma + 2 && derin.dengeli > derin.tamSavunma + 1.5, 'stil bloğu: tam hücum derin, tam savunma sıkı ' + JSON.stringify(derin));
+  assert.strictEqual(M.STILLER.otobus.tr, 'Katenaçyo', '"Otobüsü Çek" futbol terimiyle: Katenaçyo');
+  /* Maç ortasında diziliş değişince oyuncular yeni şekle geçer. */
+  {
+    const m = yeniMac({ kullaniciTakim: null, evDizilis: '4-4-2', sureSn: 900, tohum: 5 });
+    sekil(m, 0, 10);
+    m.dizilisAyarla(0, '3-5-2');
+    sekil(m, 0, 4);                                  // geçiş süresi
+    const r = sekil(m, 0, 30);
+    assert.ok(siraUyumu(M.DIZILISLER['3-5-2'], r.ort) >= 0.95, 'yeni dizilişe geçildi');
+    /* 3-5-2'de slot 1-3 stoper üçlüsü en geride, slot 4 ve 8 kanat bekleri en genişte. */
+    const geri = [1, 2, 3].map(k => r.ort[k][0]), orta = [5, 6, 7].map(k => r.ort[k][0]);
+    assert.ok(Math.max(...geri) < Math.min(...orta), 'üç stoper orta sahanın gerisinde');
+    assert.ok(Math.abs(r.ort[4][1]) > Math.abs(r.ort[5][1]) && Math.abs(r.ort[8][1]) > Math.abs(r.ort[7][1]), 'kanat bekleri en genişte');
+  }
+  console.log('  ✓ 13) ' + M.DIZILIS_ADLARI.length + ' diziliş korunuyor, stil bloğu (derinlik ' + Object.entries(derin).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', ') + '), maçta diziliş değişimi');
+}
+
+// ---------- 14) "Takımını Oluştur": kendi takımın (temizleme, transfer kuralı, maçta kullanım) ----------
+{
+  const kulup = ad => M.KULUPLER.findIndex(k => k.ad === ad);
+  const gs = kulup('Galatasaray'), fb = kulup('Fenerbahçe');
+  const ham = {
+    ad: '  Benim <b>Takım</b>ım  ', kisa: 'bnm', dizilis: '4-4-2', stil: 'kontra',
+    renk: { forma: '#112233', ikinci: 'kırmızı', sort: '#FFFFFF', corap: '#000000' },
+    oyuncular: [{ ad: 'Kaleci Ali', no: 1 }, { ad: 'Osimhen', kaynak: { kulup: gs, oyuncu: 9 } }, { ad: '', no: 1 },
+      { ad: 'İkinci GS', kaynak: { kulup: gs, oyuncu: 1 } }, { kaynak: { kulup: fb, oyuncu: 0 } }]
+  };
+  const t = M.ozelTakimTemizle(ham);
+  assert.strictEqual(t.ad, 'Benim bTakım/bım', 'ad temizlenir (etiket karakterleri atılır)');
+  assert.strictEqual(t.kisa, 'BNM');
+  assert.strictEqual(t.renk.ikinci, '#ffffff', 'bozuk renk varsayılana döner');
+  assert.strictEqual(t.oyuncular.length, M.OZEL_OYUNCU);
+  assert.strictEqual(t.oyuncular[1].kaynak.kulup, gs);
+  assert.strictEqual(t.oyuncular[3].kaynak, null, 'aynı kulüpten İKİNCİ oyuncu alınamaz');
+  assert.strictEqual(t.oyuncular[4].kaynak.kulup, fb, 'başka kulüpten bir oyuncu daha alınabilir');
+  assert.strictEqual(t.oyuncular[4].ad, M.kadroUret(fb)[0].ad, 'adı boş transfer kaynak oyuncunun adını alır');
+  assert.strictEqual(t.oyuncular[2].ad, 'Oyuncu 3', 'boş ad');
+  assert.strictEqual(new Set(t.oyuncular.map(o => o.no)).size, M.OZEL_OYUNCU, 'forma numaraları benzersiz');
+  assert.strictEqual(M.ozelTakimTemizle({ ad: '   ' }), null, 'adsız takım geçersiz');
+  assert.strictEqual(M.ozelTakimTemizle(null), null);
+  const m = new M.Mac({ ev: 0, dep: 1, evOzel: ham, tohum: 5 });
+  const T = m.takimlar[0];
+  assert.strictEqual(T.kulup.ad, t.ad);
+  assert.strictEqual(T.dizilis, '4-4-2');
+  assert.strictEqual(T.stil, 'kontra');
+  assert.deepStrictEqual(T.forma, t.renk, 'kendi forma renkleri');
+  assert.strictEqual(T.kadro.length, 16);
+  assert.deepStrictEqual(T.kadro.map(v => v.mevki), M.kadroMevkileri('4-4-2'));
+  const transfer = T.kadro[1], kaynak = M.kadroUret(gs)[9];
+  assert.strictEqual(transfer.hiz, kaynak.hiz, 'transfer oyuncusunun özellikleri kaynaktan');
+  assert.strictEqual(transfer.mevki, M.kadroMevkileri('4-4-2')[1], 'transfer seçilen mevkide oynar');
+  assert.strictEqual(transfer.ad, 'Osimhen');
+  const kurulum = M.AG.kurulum(m);
+  const istemci = M.AG.istemciMaci(kurulum, 0);
+  assert.deepStrictEqual(istemci.takimlar[0].kadro.map(v => v.ad), T.kadro.map(v => v.ad), 'çevrimiçi istemci aynı kendi takımını kurar');
+  oyunaBasla(m);
+  for (let i = 0; i < 600; i++) m.adim(1 / 60, null);
+  assert.ok(m.oyuncular.every(p => Number.isFinite(p.x) && Number.isFinite(p.z)), 'kendi takımıyla maç akar');
+  console.log('  ✓ 14) kendi takımın: temizleme, kulüp başına 1 transfer, maçta ve çevrimiçi kurulumda');
 }
 
 console.log('futbol-motor.test.js: TÜM TESTLER GEÇTİ');

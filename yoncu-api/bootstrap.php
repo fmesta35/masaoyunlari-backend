@@ -307,6 +307,22 @@ function gv_schema($pdo) {
         INDEX idx_tourn_status (status, start_at),
         INDEX idx_tourn_game (game_id, start_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    /* FUTBOL 3D — "Takımını Oluştur" kayıtları (hesap başına en çok 10) ve
+       oyuncunun tuş atamaları (futbol.php). */
+    $pdo->exec("CREATE TABLE IF NOT EXISTS gv_futbol_takimlar(
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        ad VARCHAR(64) NOT NULL,
+        veri MEDIUMTEXT NOT NULL,
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL,
+        INDEX idx_futbol_takim_user (user_id, updated_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS gv_futbol_ayar(
+        user_id INT NOT NULL PRIMARY KEY,
+        veri MEDIUMTEXT NOT NULL,
+        updated_at BIGINT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
 // ---------------- Üye yardımcıları ----------------

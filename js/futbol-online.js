@@ -26,7 +26,7 @@
   if (window.__gvFutbolLoaded) return;
   window.__gvFutbolLoaded = true;
 
-  var SRC = 'assets/oyunlar/tek-futbol.html?online=1&v=20261129a';
+  var SRC = 'assets/oyunlar/tek-futbol.html?online=1&v=20261217a';
 
   /* OYUN DOSYASI KAYNAĞI: önce site ile aynı yerden (Yöncü) denenir; dosya
      orada yoksa (yüklenmemiş, ya da host 404/ana sayfa döndürüyor) Render'daki
@@ -96,7 +96,7 @@
       mCur.emit('futbolGirdi', { x: Number(d.g.x) || 0, z: Number(d.g.z) || 0, b: Number(d.g.b) | 0 });
     } else if (d.t === 'tercih' && d.tercih) {
       var t = d.tercih;
-      mCur.emit('futbolTercih', { kulup: Number(t.kulup), dizilis: t.dizilis || null, stil: t.stil || null, hazir: !!t.hazir, yuklendi: !!t.yuklendi });
+      mCur.emit('futbolTercih', { kulup: Number(t.kulup), dizilis: t.dizilis || null, stil: t.stil || null, ozel: t.ozel && typeof t.ozel === 'object' ? t.ozel : null, hazir: !!t.hazir, yuklendi: !!t.yuklendi });
     } else if (d.t === 'komut' && d.k && typeof d.k.tip === 'string') {
       var k = d.k, veri = { tip: k.tip };
       if (k.tip === 'degisiklik') { veri.cikanId = String(k.cikanId || ''); veri.girenId = String(k.girenId || ''); }
@@ -111,17 +111,17 @@
   /* Tuşlar: odak üst sayfadaysa (iframe'e hiç tıklanmadıysa) iframe tuşları
      almaz. Burada yakalayıp iframe'e iletiriz; yazı alanlarında (sohbet) dokunmayız.
      iframe odaktayken olaylar zaten onun içindedir → çift işlem olmaz. */
-  var KODLAR = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, KeyJ: 1, KeyK: 1, KeyL: 1, KeyU: 1, KeyI: 1,
-                 ShiftLeft: 1, ShiftRight: 1, Space: 1, KeyE: 1, KeyQ: 1, Escape: 1, KeyP: 1, KeyT: 1, KeyY: 1, KeyC: 1, KeyM: 1, KeyN: 1 };
+  /* Kullanıcı tuşlarını kendisi atayabildiği için (Ayarlar → Kontroller) sabit
+     bir liste yok: tarayıcı işlevleri dışındaki her tuş iletilir. */
+  var ILETILMEZ = { Tab: 1, F5: 1, F11: 1, F12: 1, MetaLeft: 1, MetaRight: 1, ContextMenu: 1 };
   function tusIlet(ev) {
     if (!frame || !hazir || !mCur) return;
     var t = ev.target, tag = t && t.tagName ? t.tagName.toLowerCase() : '';
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (!KODLAR[ev.code]) return;
+    if (!ev.code || ILETILMEZ[ev.code]) return;
     var r = frame.getBoundingClientRect();
     if (r.width < 50 || r.bottom < 0 || r.top > window.innerHeight) return;
-    if (mCur.isSpectator && !/^Key[CMN]$|^Escape$/.test(ev.code)) return;
     if (ev.code !== 'ShiftLeft' && ev.code !== 'ShiftRight') ev.preventDefault();
     gonder({ dst: 'futbol', t: 'key', type: ev.type, code: ev.code, key: ev.key, shiftKey: ev.shiftKey, repeat: ev.repeat });
   }

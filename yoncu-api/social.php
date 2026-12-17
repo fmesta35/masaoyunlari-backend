@@ -20,6 +20,8 @@
  *    POST ?action=sanctionLift  {uid}     → {ok,kaldirilan}          (X-GV-Key: Render)
  *    GET  ?action=sanctionActive&uid&tur  → {ok,yaptirim|null}       (X-GV-Key: Render)
  *    GET  ?action=sanctionList            → {ok,liste[]}             (X-GV-Key: Render)
+ *    futbolTakimlar / futbolTakimKaydet / futbolTakimSil / futbolAyar /
+ *    futbolAyarKaydet                     → futbol.php                (Bearer)
  *
  *  Çevrimiçi/çevrimdışı bilgisi Render'da tutulur (socket); buradaki
  *  "friends" yanıtı online bayrağı OLMADAN döner — bayrağı ISTEMCİ
@@ -31,6 +33,10 @@ require_once __DIR__ . '/bootstrap.php';
 $action = $_GET['action'] ?? '';
 $in = gv_input();
 $now = round(microtime(true) * 1000);
+
+/* FUTBOL 3D hesap verisi ("Takımını Oluştur" kayıtları, tuş atamaları):
+   futbol.php'de. Yönlendirme yeni PHP adlarını geçirmediği için buradan. */
+if (strpos($action, 'futbol') === 0) { require __DIR__ . '/futbol.php'; }
 
 /* ==========================================================================
  * İMZALI KÖPRÜ (röle) — kullanıcı raporu: "maç geçmişi olduğu hâlde toplam

@@ -29,6 +29,7 @@
     tr: {
       baslama: ['Ve hakemin düdüğüyle maç başlıyor!', '{t} santrayı yaptı, top oyunda.'],
       ikinciYari: ['İkinci yarı başladı!', 'Takımlar sahada, ikinci 45 dakika başlıyor.'],
+      uzatma: ['Dördüncü hakem tabelayı kaldırdı: {u} dakika uzatma!', 'Uzatma {u} dakika! Son dakikalara giriyoruz!', 'Ek süre: {u} dakika. Nefesler tutuldu!'],
       devre: ['Hakem ilk yarıyı bitiriyor. Skor {s}.', 'Devre arası! Soyunma odasına {s} ile gidiliyor.'],
       bitis: ['Ve maç sona eriyor! {kazanan}', 'Son düdük! {kazanan}'],
       gol: ['GOOOL! {o} ağları sarsıyor! {t} için harika bir gol!', 'Ve gol! {o}! Skor {s}!', 'İnanılmaz! {o} topu filelere gönderiyor!'],
@@ -65,6 +66,7 @@
     en: {
       baslama: ['And we are under way!', '{t} get us started.'],
       ikinciYari: ['The second half is under way!', 'Here we go again, second half.'],
+      uzatma: ['The fourth official shows {u} added minutes!', '{u} minutes of stoppage time!', 'We will have {u} minutes added on.'],
       devre: ['The referee blows for half-time. It is {s}.', 'Half-time, and it is {s}.'],
       bitis: ['And that is full-time! {kazanan}', 'The final whistle goes! {kazanan}'],
       gol: ['GOAL! {o} finds the back of the net! What a goal for {t}!', 'It is in! {o}! {s}!', 'Incredible! {o} buries it!'],
@@ -155,9 +157,9 @@
     }
   };
   /* Olay türünün heyecanı (0..1): konuşma hızı ve ses tonu buna göre. */
-  const HEYECAN = { gol: 1, penalti: 0.95, kirmizi: 0.9, direk: 0.9, kurtaris: 0.85, kacirdi: 0.75, sut: 0.75, bitis: 0.8, devre: 0.5, hakemHatasi: 0.7, hakemGormedi: 0.7, sari: 0.6, ofsayt: 0.45, faul: 0.45, frikik: 0.45, korner: 0.45 };
+  const HEYECAN = { gol: 1, uzatma: 0.7, penalti: 0.95, kirmizi: 0.9, direk: 0.9, kurtaris: 0.85, kacirdi: 0.75, sut: 0.75, bitis: 0.8, devre: 0.5, hakemHatasi: 0.7, hakemGormedi: 0.7, sari: 0.6, ofsayt: 0.45, faul: 0.45, frikik: 0.45, korner: 0.45 };
 
-  const ONCELIK = { gol: 3, kirmizi: 3, penalti: 3, bitis: 3, devre: 2, sari: 2, kurtaris: 2, direk: 2, kacirdi: 2, hakemHatasi: 2, hakemGormedi: 2, ofsayt: 1, faul: 1 };
+  const ONCELIK = { gol: 3, kirmizi: 3, penalti: 3, bitis: 3, devre: 2, uzatma: 2, sari: 2, kurtaris: 2, direk: 2, kacirdi: 2, hakemHatasi: 2, hakemGormedi: 2, ofsayt: 1, faul: 1 };
   /* Sıradan olaylarda her seferinde konuşmasın. */
   const SEYREK = { topKapti: 0.25, frikik: 0.6, korner: 0.7, tac: 0.15, aut: 0.25, faul: 0.8, ofsayt: 0.9 };
 
@@ -186,8 +188,8 @@
         : (dil === 'en' ? ad(o.kazanan) + ' win, ' : ad(o.kazanan) + ' kazandı, ') + skor + '.';
     }
     const d = {
-      o: o.oyuncu || '', t: ad(o.takim != null ? o.takim : 0), r: ad(1 - (o.takim || 0)), m: o.magdur || '',
-      g: o.giren || '', c: o.cikan || '', s: skor, kazanan,
+      o: soyad(o.oyuncu), t: ad(o.takim != null ? o.takim : 0), r: ad(1 - (o.takim || 0)), m: soyad(o.magdur),
+      g: soyad(o.giren), c: soyad(o.cikan), s: skor, kazanan, u: o.dakika != null ? o.dakika : '',
       stil: o.stil && b.stilAdi ? b.stilAdi(o.stil, dil) : (o.stil || ''), dizilis: o.dizilis === 'ozel' ? (dil === 'en' ? 'a custom shape' : 'özel diziliş') : (o.dizilis || '')
     };
     return doldur(sec(liste, b.r), d);
@@ -198,7 +200,13 @@
      mesgul() yoksa (sahte konuşucu) eski kural geçerli: sıradan anlar en çok
      2.4 sn'de bir sesli okunur. */
   function kis(v, a, b) { return v < a ? a : (v > b ? b : v); }
-  function soyad(ad) { const s = String(ad || '').trim().split(/\s+/); return s[s.length - 1] || ''; }
+  /* Spikerin söylediği ad: "B. Saka" → "Saka", "V. van Dijk" → "van Dijk",
+     "Bukayo Saka" → "Saka", tek kelime ("Rodri") olduğu gibi. */
+  function soyad(ad) {
+    const s = String(ad || '').trim();
+    const kisa = s.match(/^\p{L}\.\s+(.+)$/u);
+    return kisa ? kisa[1] : (s.split(/\s+/).pop() || '');
+  }
 
   class Spiker {
     constructor(ayar) {
