@@ -43,6 +43,10 @@
 <meta name="twitter:image" content="https://www.masaoyunlari.com.tr/assets/og-kapak.jpg">
 <meta name="twitter:image:alt" content="Masa Oyunları paylaşım kapağı">
 <link rel="canonical" href="https://www.masaoyunlari.com.tr/">
+<!-- Hız: ana sayfadaki ilk satırın kapakları (kartlar ilk çizimde GAMES sırasıyla
+     gelir: Satranç, Tavla). Tarayıcı bunları kart çizilmeden önce indirmeye başlar. -->
+<link rel="preload" as="image" href="assets/covers/chess.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="assets/covers/tavla.jpg" fetchpriority="high">
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -101,6 +105,15 @@ button,input,select{font-family:var(--font)}
 .friend{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r);cursor:pointer;font-size:.83em;justify-content:space-between}
 .friend:hover{background:var(--card2)}
 .page{display:none;animation:fadeUp .3s ease}
+/* Hız: ilk açılışta ana sayfa animasyonsuz gelir. Opaklığı 0'dan başlayan
+   animasyon, Google'ın "en büyük öğe görüntülendi" (LCP) ölçümünü animasyon
+   bitene kadar geciktiriyordu. İlk gezintide page() bu sınıfı kaldırır. */
+.page.ilk{animation:none}
+/* Kartlar çizilene kadar (renderHome ilk kez çalışana kadar) ızgaranın
+   altındakiler görünmez kalır: telefon tarayıcısı boş ızgarayla bir ara kare
+   boyuyor, kartlar gelince bu öğeler aşağı kayıyordu (CLS). */
+html:not(.gv-ana-hazir) .gv-footer,html:not(.gv-ana-hazir) #homeSoloBaslik,
+html:not(.gv-ana-hazir) #homeSoloAlt,html:not(.gv-ana-hazir) #homeSolo{visibility:hidden}
 .page.active{display:block}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:18px}
@@ -128,6 +141,9 @@ button,input,select{font-family:var(--font)}
 .games-grid .game-thumb{height:120px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
   background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;
   background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 2px,transparent 2px 13px),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.20),transparent 60%)}
+/* Hız: kapak artık <img loading="lazy"> — ekran dışındaki kapaklar açılışta
+   inmez. Görünüm eski background-size:cover + center ile birebir aynı. */
+.games-grid .game-thumb>.gt-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
 .game-thumb .gt-badge{position:relative;z-index:1;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-size:1.9em;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
@@ -3255,7 +3271,7 @@ body.gv-app .gp-rozet{display:none!important}
 <!-- HEADER -->
 <header class="header">
   <button class="hamburger" onclick="GV.toggleSidebar()">☰</button>
-  <div class="logo" onclick="GV.page('home')" style="display:flex;align-items:center;gap:8px"><img src="assets/logo.png" alt="Masa Oyunları" style="height:30px;width:30px;border-radius:9px;box-shadow:0 2px 8px rgba(108,92,231,.45)"><span class="wm">Masa Oyunları</span></div>
+  <div class="logo" onclick="GV.page('home')" style="display:flex;align-items:center;gap:8px"><img src="assets/logo-64.png" alt="Masa Oyunları" width="30" height="30" style="height:30px;width:30px;border-radius:9px;box-shadow:0 2px 8px rgba(108,92,231,.45)"><span class="wm">Masa Oyunları</span></div>
   <nav class="nav">
     <button class="nav-btn active" data-p="home" onclick="GV.page('home')">🏠 Ana Sayfa</button>
     <button class="nav-btn" data-p="games" onclick="GV.page('games')">🎮 Oyunlar</button>
@@ -3318,7 +3334,7 @@ body.gv-app .gp-rozet{display:none!important}
   <main class="content">
     
     <!-- ANA SAYFA (HOME) -->
-    <div class="page active" id="pg-home">
+    <div class="page active ilk" id="pg-home">
       <div style="background: linear-gradient(135deg, var(--primary3), var(--primary)); padding: 25px; border-radius: var(--r2); margin-bottom: 20px; text-align: center;">
         <!-- GOOGLE PLAY ROZETİ — karşılama başlığının SOLUNDA (kullanıcı isteği).
              Uygulama içinde (body.gv-app) gizlenir: zaten kurulu. -->
@@ -3533,7 +3549,7 @@ body.gv-app .gp-rozet{display:none!important}
     <footer class="gv-footer">
       <div class="gv-foot-in">
         <div class="gv-foot-brand">
-          <div class="gv-foot-logo"><img src="assets/logo.png" alt="Masa Oyunları"><span>Masa Oyunları</span></div>
+          <div class="gv-foot-logo"><img src="assets/logo-64.png" alt="Masa Oyunları" width="28" height="28" loading="lazy" decoding="async"><span>Masa Oyunları</span></div>
           <p class="gv-foot-desc">Okey, 101 Okey, Tavla, Satranç, Dama, Pişti, Batak ve Bilardo — gerçek rakiplerle, ücretsiz.</p>
           <div class="gv-foot-badges">
             <span class="gv-chip">🔒 SSL Güvenli</span>
@@ -4537,6 +4553,7 @@ function enableBotTakeover(gid, playerPos) {
 
 function page(p){
   if(p === st.curPage) return;
+  try { document.getElementById('pg-home').classList.remove('ilk'); } catch (_) {}
   // İstatistikler / Sıralama / Rütbeler yalnız üyelere açık — ziyaretçi bu
   // sayfalara hiç girmez, gerçek değerler (sıralama, rütbe) hiç görünmez.
   if(st.isGuest && (p==='stats'||p==='lb'||p==='ranks')) return showModal('guestPromptModal');
@@ -4630,14 +4647,19 @@ function gvPopularConfig(){try{const p=window.__gvPopularConfig;return (p&&typeo
 // "oynandı N kez" yazısı yerine gerçek bir "⚡ Hızlı Eşleş" düğmesi (bkz.
 // quickMatchFor()). Gerçek oynanma sayısı, sıralamada kullanılmaya devam
 // eder ve kart üzerinde ipucu (title) olarak kalır.
-function cH(id,g){
+function cH(id,g,hemen){
   const oynandi = gvPlayCount(id).toLocaleString('tr-TR');
   // Kapak fotoğrafı varsa gerçek görsel kullanılır (kullanıcının ilettiği
   // referans görsellere göre düzenlendi); yoksa eski düz renk geçişine
   // (bg) düşülür. Fotoğraflıyken üstteki rozet ikonu kaldırıldı — referans
   // görsellerde temiz, ikonsuz bir kapak fotoğrafı isteniyordu.
-  const thumbInner = g.cover ? '' : `<span class="gt-badge">${g.icon}</span>`;
-  const thumbStyle = g.cover ? `background-image:url('${g.cover}')` : `background:${g.bg}`;
+  /* Hız: kapak <img> ile, ekrana yaklaşınca iner (loading="lazy"). Ana
+     sayfanın ilk 4 kartı (telefonda ilk iki satır) hemen iner; ilk ikisi
+     <head>'de ayrıca önceden yükleniyor (preload). */
+  const thumbInner = g.cover
+    ? `<img class="gt-img" src="${g.cover}" alt="" width="320" height="120" ${hemen ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+    : `<span class="gt-badge">${g.icon}</span>`;
+  const thumbStyle = g.cover ? '' : `background:${g.bg}`;
   return `<div class="game-card" data-g="${id}" title="${oynandi} kez oynandı" onclick="GV.openLobby('${id}')"><div class="game-thumb" style="${thumbStyle}">${thumbInner}</div><div class="game-info"><h3>${g.name}</h3><button type="button" class="gv-qm-btn" onclick="event.stopPropagation();GV.quickMatchFor('${id}',this)">${g.cat==='solo'?'▶ Hemen Oyna':'⚡ Hızlı Eşleş'}</button></div></div>`;
 }
 // Ana sayfa "Popüler Oyunlar": varsayılanda ('auto') GERÇEK oynanma sayısına
@@ -4669,11 +4691,12 @@ function renderHome(){
     if (disarida.length) ilk = ilk.slice(0, Math.max(0, pc.count - disarida.length)).concat(disarida);
     liste = ilk;
   }
-  document.getElementById('homeGames').innerHTML = liste.map(([id,g])=>cH(id,g)).join('');
+  document.getElementById('homeGames').innerHTML = liste.map(([id,g],i)=>cH(id,g,i<4)).join('');
   const tek = Object.entries(GAMES).filter(([id,g])=>g.cat==='solo' && gvGameVisible(id));
   const th = document.getElementById('homeSolo');
   if (th) th.innerHTML = tek.map(([id,g])=>cH(id,g)).join('');
   ['homeSoloBaslik','homeSoloAlt','homeSolo'].forEach(x=>{ const e=document.getElementById(x); if(e) e.style.display = tek.length ? '' : 'none'; });
+  document.documentElement.classList.add('gv-ana-hazir');
 }
 /* "Tüm Oyunlar" sayfası (kullanıcı isteği): oyunlar GERÇEK oynanma
    sayısına göre ÇOKTAN AZA, yukarıdan aşağıya sıralanır. Eskiden GAMES

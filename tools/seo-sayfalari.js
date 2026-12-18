@@ -102,7 +102,7 @@ function kabuk({ baslik, aciklama, yol, gorsel, govde, veriler }) {
     '<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">\n' +
     '<meta name="theme-color" content="#0a0a1a">\n' +
     '<style>' + STIL + '</style>\n' + veriler.map(jsonLd).join('\n') + '\n</head>\n<body>\n' +
-    '<header class="ust"><a class="marka" href="/"><img src="/assets/logo.png" alt="Masa Oyunları logosu" width="30" height="30">Masa Oyunları</a>' +
+    '<header class="ust"><a class="marka" href="/"><img src="/assets/logo-64.png" alt="Masa Oyunları logosu" width="30" height="30">Masa Oyunları</a>' +
     '<nav><a href="/oyun/">Tüm Oyunlar</a><a href="/">Ana Sayfa</a></nav></header>\n<main>\n' + govde + '\n</main>\n' +
     '<footer class="alt"><a href="/">Masa Oyunları</a>·<a href="/oyun/">Tüm Oyunlar</a>·<a href="/gizlilik-politikasi.html">Gizlilik Politikası</a>·' +
     '<a href="mailto:info@masaoyunlari.com.tr">İletişim</a>·<a href="' + PLAY + '" rel="noopener">Google Play</a>' +

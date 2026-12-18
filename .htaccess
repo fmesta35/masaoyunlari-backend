@@ -15,3 +15,19 @@ RewriteCond %{REQUEST_URI} !^/(api/|\.well-known/)
 RewriteCond %{REQUEST_URI} !(\.php|^/sw\.js)$
 RewriteRule ^ https://www.masaoyunlari.com.tr%{REQUEST_URI} [R=301,L]
 </IfModule>
+
+# Hız: metin dosyalarını gzip ile sıkıştır (index.html 521 KB → ~110 KB).
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript application/javascript application/x-javascript application/json application/xml application/manifest+json image/svg+xml
+</IfModule>
+
+# Hız: görseller tarayıcıda 7 gün saklansın. html/js/css'e dokunulmaz:
+# onların güncellenmesini ?v= damgası ve servis çalışanı yönetir.
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/jpeg "access plus 7 days"
+ExpiresByType image/png "access plus 7 days"
+ExpiresByType image/webp "access plus 7 days"
+ExpiresByType image/svg+xml "access plus 7 days"
+ExpiresByType image/x-icon "access plus 7 days"
+</IfModule>
