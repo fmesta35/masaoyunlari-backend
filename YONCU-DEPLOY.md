@@ -203,6 +203,19 @@ siteyi tek adreste toplar. `/api/`, `*.php`, `/.well-known/` (Android uygulama
 doğrulaması) ve `/sw.js` yönlendirilmez. `/api/.htaccess` ayrı bir dosyadır;
 ona dokunulmaz.
 
+### Sıkıştırma (gzip) — 19.12.2026 bulgusu
+
+Kök `.htaccess` dosyasındaki `mod_deflate` satırları Yöncü'de **etkisiz**.
+Yöncü'nün önündeki ara katman (yanıtta `ntcoent-length` başlığı görünür),
+tarayıcının `Accept-Encoding: gzip` bilgisini arka sunucuya iletmiyor. Bu,
+`.htaccess` içinde `RewriteCond %{HTTP:Accept-Encoding} gzip` testiyle
+doğrulandı. Ara katman yalnız `application/javascript` dosyalarını kendisi
+sıkıştırıyor; `index.html` (521 KB) ve `css` sıkıştırılmadan gidiyor.
+**Çözüm Yöncü'de:** destekten ara katmanda `text/html`, `text/css`,
+`application/json`, `application/xml` ve `image/svg+xml` için gzip/brotli
+açmaları istenir. Satırlar zararsız olduğu için `.htaccess` içinde duruyor;
+ara katman düzelirse kendiliğinden devreye girerler.
+
 ## 📚 TDK Canlı Doğrulama (Kelimelik + Adam Asmaca, 2026-11-28)
 
 Yerel sözlükte (`kelimelik-sozluk.txt` + Kurucu'nun ekledikleri) olmayan kelime
