@@ -113,6 +113,7 @@ otomatik çeker, Yöncü'ye ise ilgili dosyaları FTP/dosya yöneticisiyle siz a
 | `oyun/` klasörünün TAMAMI | `oyun/` | Google için oyun sayfaları (`node tools/seo-sayfalari.js` üretir) |
 | `robots.txt`, `sitemap.xml` | site kökü | SEO; `tools/seo-sayfalari.js` üretir |
 | `.htaccess` (kökteki) | site kökü | www'suz adresi www'ye yönlendirir (aşağıya bakın) |
+| `googlede63946d5f8f943b.html` | site kökü | Google Search Console sahiplik doğrulaması. **Silinmez**, silinirse doğrulama düşer. |
 | `yoncu-api/` içeriği | **`/api/` klasörü** | `bootstrap.php`, `auth.php`, `social.php`, `futbol.php`, `kurucu.php`, `admin.php`, `mailer.inc.php`, `.htaccess` |
 
 > 🚫 `yoncu-api/config.php` **ASLA yüklenmez** — sunucudaki gerçek dosya tek kaynaktır.
