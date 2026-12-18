@@ -155,6 +155,19 @@ app.get('/hesap-silme.html', (_req, res) => {
   res.sendFile(nodePath.join(__dirname, 'hesap-silme.html'));
 });
 
+/* SEO — arama motoru dosyaları ve oyunların açılış sayfaları
+   (tools/seo-sayfalari.js üretir). Oyun sayfaları düz HTML'dir: Google
+   JavaScript çalıştırmadan okur; "Hemen Oyna" oyunu /?game=<id> ile açar. */
+app.get('/robots.txt', (_req, res) => {
+  res.set('Content-Type', 'text/plain; charset=utf-8');
+  res.sendFile(nodePath.join(__dirname, 'robots.txt'));
+});
+app.get('/sitemap.xml', (_req, res) => {
+  res.set('Content-Type', 'application/xml; charset=utf-8');
+  res.sendFile(nodePath.join(__dirname, 'sitemap.xml'));
+});
+app.use('/oyun', express.static(nodePath.join(__dirname, 'oyun'), staticOpts));
+
 app.get(['/', '/index.html'], (_req, res) => {
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(nodePath.join(__dirname, 'index.html'));

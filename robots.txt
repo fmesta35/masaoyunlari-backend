@@ -1,0 +1,7 @@
+# Masa Oyunları — arama motoru kuralları (tools/seo-sayfalari.js üretir)
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /socket.io/
+
+Sitemap: https://www.masaoyunlari.com.tr/sitemap.xml

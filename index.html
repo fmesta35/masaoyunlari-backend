@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-<title>Masa Oyunları - Çok Oyunculu Oyun Platformu</title>
+<title>Okey, 101 Okey, Tavla Oyna – Ücretsiz Online Masa Oyunları</title>
 
 <!-- ==========================================================
      SEO + LİNK PAYLAŞIM KAPAĞI (WhatsApp / Instagram / X / Facebook)
@@ -21,10 +21,9 @@
      adını değiştirmek ya da Facebook Sharing Debugger'dan "Scrape Again"
      demek gerekir.
      ========================================================== -->
-<meta name="description" content="Masa Oyunları - Türkiye'nin en popüler çok oyunculu masa oyunları platformu. Okey, Tavla, Satranç, Dama, 101 Okey, Çanak ve daha fazlası ücretsiz oynayın!">
-<meta name="keywords" content="okey, tavla, satranç, dama, okey 101, çanak, masa oyunları, online oyun, multiplayer oyun, bedava oyun">
+<meta name="description" content="Okey, 101 Okey, Tavla, Satranç, Pişti, Batak, Bilardo ve 21 oyun daha: gerçek rakiplerle ücretsiz online oyna. İndirme yok, Türkçe, tarayıcıda ve mobilde.">
 <meta name="author" content="Masa Oyunları">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Masa Oyunları">
 <meta property="og:locale" content="tr_TR">
@@ -3554,6 +3553,20 @@ body.gv-app .gp-rozet{display:none!important}
             <button onclick="GV.page('stats')">📊 İstatistikler</button>
             <button onclick="GV.page('lb')">🏆 Sıralama</button>
             <button onclick="GV.page('ranks')">🏅 Rütbeler</button>
+          </div>
+          <!-- OYUNLAR: gerçek <a> bağlantıları. Arama motoru JavaScript düğmelerini
+               izlemez; oyunların açılış sayfaları (/oyun/…) buradan keşfedilir. -->
+          <div class="gv-foot-col">
+            <h4>OYUNLAR</h4>
+            <a href="/oyun/okey/">Okey</a>
+            <a href="/oyun/101-okey/">101 Okey</a>
+            <a href="/oyun/tavla/">Tavla</a>
+            <a href="/oyun/satranc/">Satranç</a>
+            <a href="/oyun/ingiliz-damasi/">İngiliz Daması</a>
+            <a href="/oyun/turk-damasi/">Türk Daması</a>
+            <a href="/oyun/pisti/">Pişti</a>
+            <a href="/oyun/batak/">Batak</a>
+            <a href="/oyun/">🎮 Tüm oyunlar (28)</a>
           </div>
           <!-- İLETİŞİM ve YASAL TEK SÜTUNDA: ayrı bir "Yasal" sütunu tek
                bağlantı için fazla genişti ve telefonda üç sütun alt alta
@@ -7555,16 +7568,211 @@ GV.init();
 <!-- Yapısal veri (SEO).
      Eskiden burada da eski alan adı (gameverse.com) yazıyordu ve olmayan
      bir "/search?q=" ucunu tarif eden bir SearchAction vardı — arama motoruna
-     var olmayan bir yetenek bildirmek yanlış. İkisi de düzeltildi. -->
+     var olmayan bir yetenek bildirmek yanlış. İkisi de düzeltildi.
+     Kurum ve oyun listesi (ItemList) her oyunun açılış sayfasını gösterir:
+     /oyun/<adres>/ (tools/seo-sayfalari.js üretir). -->
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Masa Oyunları",
-  "url": "https://www.masaoyunlari.com.tr/",
-  "inLanguage": "tr-TR",
-  "description": "Okey, 101 Okey, Tavla, Satranç, Bilardo, Amiral Battı, Pişti ve Batak dahil 13 masa oyununu arkadaşlarınla ücretsiz oynayabileceğin çok oyunculu platform.",
-  "image": "https://www.masaoyunlari.com.tr/assets/og-kapak.jpg"
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://www.masaoyunlari.com.tr/#site",
+   "name": "Masa Oyunları",
+   "url": "https://www.masaoyunlari.com.tr/",
+   "inLanguage": "tr-TR",
+   "description": "Okey, 101 Okey, Tavla, Satranç, Pişti, Batak, Bilardo dahil 28 oyunu gerçek rakiplerle ücretsiz oynayabileceğin çok oyunculu oyun platformu.",
+   "image": "https://www.masaoyunlari.com.tr/assets/og-kapak.jpg",
+   "publisher": {
+    "@id": "https://www.masaoyunlari.com.tr/#kurum"
+   }
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://www.masaoyunlari.com.tr/#kurum",
+   "name": "Masa Oyunları",
+   "url": "https://www.masaoyunlari.com.tr/",
+   "logo": "https://www.masaoyunlari.com.tr/assets/logo.png",
+   "email": "info@masaoyunlari.com.tr",
+   "sameAs": [
+    "https://play.google.com/store/apps/details?id=tr.com.masaoyunlari.oyun"
+   ]
+  },
+  {
+   "@type": "ItemList",
+   "name": "Oyunlar",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Okey",
+     "url": "https://www.masaoyunlari.com.tr/oyun/okey/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "101 Okey",
+     "url": "https://www.masaoyunlari.com.tr/oyun/101-okey/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Tavla",
+     "url": "https://www.masaoyunlari.com.tr/oyun/tavla/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "Satranç",
+     "url": "https://www.masaoyunlari.com.tr/oyun/satranc/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 5,
+     "name": "İngiliz Daması",
+     "url": "https://www.masaoyunlari.com.tr/oyun/ingiliz-damasi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 6,
+     "name": "Türk Daması",
+     "url": "https://www.masaoyunlari.com.tr/oyun/turk-damasi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 7,
+     "name": "Pişti",
+     "url": "https://www.masaoyunlari.com.tr/oyun/pisti/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 8,
+     "name": "Batak",
+     "url": "https://www.masaoyunlari.com.tr/oyun/batak/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 9,
+     "name": "Reversi",
+     "url": "https://www.masaoyunlari.com.tr/oyun/reversi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 10,
+     "name": "Gomoku",
+     "url": "https://www.masaoyunlari.com.tr/oyun/gomoku/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 11,
+     "name": "Connect4",
+     "url": "https://www.masaoyunlari.com.tr/oyun/connect4/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 12,
+     "name": "Bilardo",
+     "url": "https://www.masaoyunlari.com.tr/oyun/bilardo/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 13,
+     "name": "Amiral Battı",
+     "url": "https://www.masaoyunlari.com.tr/oyun/amiral-batti/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 14,
+     "name": "Kelimelik",
+     "url": "https://www.masaoyunlari.com.tr/oyun/kelimelik/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 15,
+     "name": "Tombala",
+     "url": "https://www.masaoyunlari.com.tr/oyun/tombala/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 16,
+     "name": "Adam Asmaca",
+     "url": "https://www.masaoyunlari.com.tr/oyun/adam-asmaca/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 17,
+     "name": "Passaparola",
+     "url": "https://www.masaoyunlari.com.tr/oyun/passaparola/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 18,
+     "name": "Jenga",
+     "url": "https://www.masaoyunlari.com.tr/oyun/jenga/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 19,
+     "name": "Langırt",
+     "url": "https://www.masaoyunlari.com.tr/oyun/langirt/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 20,
+     "name": "Hava Hokeyi",
+     "url": "https://www.masaoyunlari.com.tr/oyun/hava-hokeyi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 21,
+     "name": "Fark Bulmaca",
+     "url": "https://www.masaoyunlari.com.tr/oyun/fark-bulmaca/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 22,
+     "name": "Kızma Birader",
+     "url": "https://www.masaoyunlari.com.tr/oyun/kizma-birader/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 23,
+     "name": "Metropol",
+     "url": "https://www.masaoyunlari.com.tr/oyun/metropol/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 24,
+     "name": "Futbol 3D",
+     "url": "https://www.masaoyunlari.com.tr/oyun/futbol-3d/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 25,
+     "name": "Apex Garage",
+     "url": "https://www.masaoyunlari.com.tr/oyun/apex-garage/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 26,
+     "name": "Gölge Labirenti",
+     "url": "https://www.masaoyunlari.com.tr/oyun/golge-labirenti/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 27,
+     "name": "AYLA: Mührün Bekçisi",
+     "url": "https://www.masaoyunlari.com.tr/oyun/ayla/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 28,
+     "name": "Çevik Kuvvet",
+     "url": "https://www.masaoyunlari.com.tr/oyun/cevik-kuvvet/"
+    }
+   ]
+  }
+ ]
 }
 </script>
 <script src="js/no-bots.js?v=20261017a" defer></script>
