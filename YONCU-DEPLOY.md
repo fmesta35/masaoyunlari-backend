@@ -110,6 +110,9 @@ otomatik çeker, Yöncü'ye ise ilgili dosyaları FTP/dosya yöneticisiyle siz a
 | `js/` klasörünün TAMAMI | `js/` | `config.js`, `okey-online.js`, `room-waiting-fix.js`, `board-fit.js`, `socket.io.min.js` ve diğerleri |
 | `assets/` | `assets/` | logo, favicon |
 | `manifest.json` | site kökü | PWA |
+| `oyun/` klasörünün TAMAMI | `oyun/` | Google için oyun sayfaları (`node tools/seo-sayfalari.js` üretir) |
+| `robots.txt`, `sitemap.xml` | site kökü | SEO; `tools/seo-sayfalari.js` üretir |
+| `.htaccess` (kökteki) | site kökü | www'suz adresi www'ye yönlendirir (aşağıya bakın) |
 | `yoncu-api/` içeriği | **`/api/` klasörü** | `bootstrap.php`, `auth.php`, `social.php`, `futbol.php`, `kurucu.php`, `admin.php`, `mailer.inc.php`, `.htaccess` |
 
 > 🚫 `yoncu-api/config.php` **ASLA yüklenmez** — sunucudaki gerçek dosya tek kaynaktır.
@@ -161,30 +164,43 @@ yönlendiren eski ad olarak durur. Yeni bir PHP dosyası adlandırırken
 
 ---
 
-## 🧭 GERÇEK MİMARİ (28.11.2026'da Yöncü dosya yöneticisi + canlı başlıklarla doğrulandı)
+## 🧭 GERÇEK MİMARİ (18.12.2026'da canlı başlıklar ve dosya yöneticisiyle yeniden doğrulandı)
 
-`www.masaoyunlari.com.tr` alan adının **tamamı Render'dan** sunulur (sayfa,
-`js/`, `css/`, `assets/`, oyun dosyaları, `/api/rooms`, soket). Önündeki
-yönlendirme Yöncü'ye **yalnız** şu PHP uçlarını geçirir:
+> ⚠️ 28.11.2026 tarihli eski not "sitenin tamamı Render'dan sunulur, `public_html`
+> kopyaları canlıya yansımaz" diyordu. **Bu artık doğru değil.** 18.12.2026'da
+> `www.masaoyunlari.com.tr` ve `masaoyunlari.com.tr` ikisi de Yöncü'den
+> (`Server: Yoncu Bilisim Cozumleri`) yanıt veriyordu; ziyaretçinin gördüğü
+> sayfa `public_html` içindeki kopyaydı. Eski kopya yüzünden yeni Futbol 3D
+> özellikleri görünmedi, dosyalar `public_html`'e yüklenince düzeldi.
 
 | Adres | Nereden |
 |---|---|
+| `index.html`, `js/…`, `css/…`, `assets/…`, `oyun/…`, `robots.txt`, `sitemap.xml` | **Yöncü `public_html`** |
 | `/api/auth.php`, `/api/social.php`, `/api/admin.php` | Yöncü PHP (`/home/masaoyun/public_html/api/`) |
-| Geri kalan her şey (`index.html`, `js/…`, `assets/…`, `/api/rooms`…) | **Render** (GitHub push → otomatik yayın) |
+| Oyun soketi, `/api/rooms` ve diğer Node uçları | **Render** (`masaoyunlari-backend.onrender.com`; `index.html` tarayıcıda oraya çevirir) |
 
 Sonuçları:
-- **Site dosyası değişiklikleri için yalnız GitHub'a push yeterlidir.**
-  `public_html`'e `index.html`/`js/`/`assets/` yüklemek canlıya yansımaz
-  (zararsızdır, yedek kopya olarak durur).
-- Yöncü'ye yalnız `yoncu-api/` içindeki PHP dosyaları yüklenir
-  (`/public_html/api/`): `auth.php`, `social.php`, `admin.php`, **`kurucu.php`**,
-  **`futbol.php`**, `bootstrap.php`, `mailer.inc.php`, `.htaccess`. `config.php`'ye dokunulmaz.
+- **Site dosyası değiştiğinde GitHub push YETMEZ:** değişen `index.html`,
+  `js/`, `css/`, `assets/`, `oyun/` dosyaları `public_html`'e de yüklenmelidir.
+  Render kopyası test/yedek içindir.
+- Yöncü'ye `yoncu-api/` içindeki PHP dosyaları `/public_html/api/` içine
+  yüklenir: `auth.php`, `social.php`, `admin.php`, **`kurucu.php`**,
+  **`futbol.php`**, `bootstrap.php`, `mailer.inc.php`, `.htaccess`.
+  `config.php`'ye dokunulmaz.
 - `futbol.php` (Futbol 3D "Takımını Oluştur" kayıtları ve tuş atamaları) de
   dışarıdan çağrılamaz; `social.php` `futbol…` işlemlerini ona devreder.
-- `kurucu.php` dışarıdan çağrılamaz (yönlendirme geçirmez); `admin.php` onu
-  içeriden alır. Yeni bir PHP ucu eklenirse yönlendirmeye de tanıtılmalıdır.
-- `public_html` kökündeki eski `api.php` / `db.php` dışarıdan erişilemez
-  (Render 404 döner), ama düz metin şifre taşıdıkları için silinebilir.
+- `kurucu.php` dışarıdan çağrılamaz; `admin.php` onu içeriden alır.
+- `public_html` kökündeki eski `api.php` / `db.php` düz metin şifre taşıdıkları
+  için silinebilir (silmeden önce site sahibine sorulur).
+
+### Kök `.htaccess` (18.12.2026): www'suz adres → www
+
+Depodaki kök `.htaccess`, `public_html` köküne yüklenir. `masaoyunlari.com.tr`
+(http ve https) isteklerini yolu ve parametreleriyle birlikte
+`https://www.masaoyunlari.com.tr` adresine **301** ile yönlendirir. Böylece Google
+siteyi tek adreste toplar. `/api/`, `*.php`, `/.well-known/` (Android uygulama
+doğrulaması) ve `/sw.js` yönlendirilmez. `/api/.htaccess` ayrı bir dosyadır;
+ona dokunulmaz.
 
 ## 📚 TDK Canlı Doğrulama (Kelimelik + Adam Asmaca, 2026-11-28)
 

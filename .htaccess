@@ -1,0 +1,17 @@
+# Yöncü public_html kökü için. Render bu dosyayı kullanmaz.
+#
+# masaoyunlari.com.tr (www'suz) → https://www.masaoyunlari.com.tr kalıcı (301)
+# yönlendirme: Google siteyi tek adreste toplasın, canonical etiketleriyle aynı olsun.
+#
+# Yönlendirilmeyenler:
+#   /api/ ve *.php   → POST istekleri yönlendirmede GET'e döner ve bozulur
+#   /.well-known/    → Android uygulama doğrulaması (assetlinks.json) ve SSL
+#                      yenilemesi yönlendirme kabul etmez
+#   /sw.js           → tarayıcı, yönlendirilen servis çalışanını güncelleyemez
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^masaoyunlari\.com\.tr$ [NC]
+RewriteCond %{REQUEST_URI} !^/(api/|\.well-known/)
+RewriteCond %{REQUEST_URI} !(\.php|^/sw\.js)$
+RewriteRule ^ https://www.masaoyunlari.com.tr%{REQUEST_URI} [R=301,L]
+</IfModule>
