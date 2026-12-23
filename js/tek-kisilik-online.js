@@ -17,7 +17,8 @@
  *     bu kareleri ve özeti canlı görür. İzleyici kalmayınca akış durur.
  *
  * KÖPRÜ İLETİLERİ
- *   iframe → sayfa : {src:'tekkisilik', t:'ready'|'ozet'|'kare', ...}
+ *   iframe → sayfa : {src:'tekkisilik', t:'ready'|'ozet'|'kare'|'tamekran', ...}
+ *     ('tamekran': oyunun Tam Ekran düğmesi → sitenin toggleFullscreen'i; uygulamada yatay)
  *   sayfa → iframe : {dst:'tekkisilik',  t:'init', ad, izle}  /  {t:'izle', on}
  *
  * Tahta HTML'i ve damga oyun boyunca AYNI kalır; iframe yeniden yüklenmez.
@@ -27,13 +28,14 @@
   if (window.__gvTekKisilikLoaded) return;
   window.__gvTekKisilikLoaded = true;
 
-  var SURUM = '20261217a';
+  var SURUM = '20261223b';
   var OYUNLAR = {
     apexgarage:     { ad: 'Apex Garage',      ikon: '🏎️', dosya: 'assets/oyunlar/tek-apexgarage.html' },
     golgelabirenti: { ad: 'Gölge Labirenti',  ikon: '🌀', dosya: 'assets/oyunlar/tek-golgelabirenti.html' },
     ayla:           { ad: 'AYLA: Mührün Bekçisi', ikon: '🔮', dosya: 'assets/oyunlar/tek-ayla.html' },
     cevikkuvvet:    { ad: 'Çevik Kuvvet',     ikon: '🛡️', dosya: 'assets/oyunlar/tek-cevikkuvvet.html' },
-    futbol:         { ad: 'Futbol 3D',        ikon: '⚽', dosya: 'assets/oyunlar/tek-futbol.html' }
+    futbol:         { ad: 'Futbol 3D',        ikon: '⚽', dosya: 'assets/oyunlar/tek-futbol.html' },
+    restoran:       { ad: 'Restaurant Rush 3D', ikon: '🍽️', dosya: 'assets/oyunlar/tek-restoran.html' }
   };
   var IDLER = Object.keys(OYUNLAR);
   /* Futbol 3D "karma" oyundur: 1 kişilik masası BU adaptörle (CPU'ya karşı)
@@ -107,6 +109,10 @@
       var s = (mCur && mCur.state) || {};
       gonder({ dst: 'tekkisilik', t: 'init', ad: adOf(s.seat), izle: Number(s.izleyici) > 0 });
       izleSon = Number(s.izleyici) > 0;
+      return;
+    }
+    if (d.t === 'tamekran') {
+      if (typeof window.toggleFullscreen === 'function') { try { window.toggleFullscreen(); } catch (_) {} }
       return;
     }
     if (!mCur || typeof mCur.emit !== 'function' || mCur.isSpectator) return;

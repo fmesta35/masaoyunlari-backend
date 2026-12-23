@@ -158,5 +158,10 @@ module.exports = [
     baslik: 'Çevik Kuvvet – Online Aksiyon Oyunu | Masa Oyunları',
     aciklama: 'Çevik Kuvvet: kolay, orta ve zor bölümlerle tek kişilik aksiyon oyunu. Ücretsiz, Türkçe, tarayıcıda ve mobilde indirmeden oyna.',
     giris: 'Çevik Kuvvet, kolay, orta ve zor seviyelerde bölüm bölüm ilerlediğin tek kişilik bir aksiyon oyunu. Masa Oyunları\'nda ücretsiz ve indirmeden oynanır; her zorluk seviyesinin kendi seri finali vardır.',
-    aramalar: ['aksiyon oyunu', 'online aksiyon oyunu', 'tek kişilik oyun'] }
+    aramalar: ['aksiyon oyunu', 'online aksiyon oyunu', 'tek kişilik oyun'] },
+  { id: 'restoran', adres: 'restaurant-rush-3d', ad: 'Restaurant Rush 3D', tur: 'Zaman Yönetimi', kisi: 'Tek kişilik',
+    baslik: 'Restaurant Rush 3D – Online Restoran Oyunu | Masa Oyunları',
+    aciklama: 'Restaurant Rush 3D: kendi restoranını işlet, müşterileri sürükleyip masaya oturt, siparişleri yetiştir. 40 bölümlük 3B restoran oyunu, ücretsiz ve Türkçe.',
+    giris: 'Restaurant Rush 3D, müşterileri masalara sürükleyip oturttuğun, siparişlerini alıp yemeklerini getirdiğin ve hesaplarını topladığın tek kişilik, 3 boyutlu bir restoran işletme oyunu. 4 restoranda 40 bölüm, renk ve zincir kombolarıyla bahşiş, kazandıkça masa, makine ve dekor alabileceğin bir Market vardır. Masa Oyunları\'nda ücretsiz ve indirmeden oynanır.',
+    aramalar: ['restoran oyunu', 'restoran işletme oyunu', 'garson oyunu', 'diner dash oyna'] }
 ];

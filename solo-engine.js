@@ -27,7 +27,8 @@ const OYUNLAR = {
   golgelabirenti: { ad: 'Gölge Labirenti',  dosya: 'tek-golgelabirenti.html' },
   ayla:           { ad: 'AYLA: Mührün Bekçisi', dosya: 'tek-ayla.html' },
   cevikkuvvet:    { ad: 'Çevik Kuvvet',     dosya: 'tek-cevikkuvvet.html' },
-  futbol:         { ad: 'Futbol 3D',        dosya: 'tek-futbol.html' }
+  futbol:         { ad: 'Futbol 3D',        dosya: 'tek-futbol.html' },
+  restoran:       { ad: 'Restaurant Rush 3D', dosya: 'tek-restoran.html' }
 };
 const OYUN_IDLERI = Object.keys(OYUNLAR);
 

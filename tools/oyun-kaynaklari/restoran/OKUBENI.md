@@ -1,0 +1,28 @@
+# Restaurant Rush 3D — site kopyası
+
+Kaynak proje ayrı bir depoda (React + three.js, tek dosyalık derleme). Buradaki
+`oyun.html` o projenin `dist/restaurant_rush_3d_v3.html` çıktısının kopyasıdır.
+
+## Güncelleme
+
+1. Yeni derlemeyi `tools/oyun-kaynaklari/restoran/oyun.html` olarak kopyalayın.
+2. `node tools/restoran-derle.js` → `assets/oyunlar/tek-restoran.html` yazılır
+   (köprüler: `kopru-bas.html` başa, `kopru-son.html` sona eklenir).
+3. `node test/restoran.test.js` geçmeli.
+4. Yöncü'ye `assets/oyunlar/tek-restoran.html` yüklenir (gerekirse `index.html`, `js/`).
+
+## Köprü
+
+- Özet: oyun `window.__rrOzet()` kancasıyla durum / skor (gelir) / bölüm / kalan süre verir;
+  `kopru-son.html` bunu saniyede bir siteye yollar (izleyiciler görür).
+- Tam ekran: oyunun "Tam Ekran" düğmesi çerçeve içinde tam ekran istemez; siteye
+  `{t:'tamekran'}` yollar, site `toggleFullscreen()` çalıştırır. Android uygulamasında bu,
+  telefonu yataya döndürür ve sistem çubuklarını gizler.
+
+## Telefon / Play uygulaması
+
+- Kamera ekran oranına göre geri çekilir; dar (dikey) ekranda da bütün restoran görünür.
+- Kısa/dar ekranda gösterge, menü ve brifing sıkışık düzene geçer; menü kaydırılabilir.
+- Dikey telefonda oyun sırasında kapatılabilir "telefonunu yan çevir" önerisi çıkar (oyunu durdurmaz).
+- Sürükleyip oturtma pointer olaylarıyla çalışır: fare ve parmak aynıdır.
+- Kayıt tarayıcının localStorage'ındadır (WebView'de DOM storage açık).

@@ -24,7 +24,7 @@ const path = require('path');
 
 const KOK = path.join(__dirname, '..');
 const SITE = 'https://www.masaoyunlari.com.tr';
-const GUNCELLEME = '2026-12-18';
+const GUNCELLEME = '2026-12-23';
 const PLAY = 'https://play.google.com/store/apps/details?id=tr.com.masaoyunlari.oyun';
 const OYUNLAR = require('./seo/oyunlar.js');
 

@@ -1,0 +1,34 @@
+<script>/* TEK-KOPRU-SON — özet okuyucu ve ileti köprüsü (oyun kodundan SONRA).
+   Restaurant Rush 3D özetini oyunun kendi kancasından (window.__rrOzet) okur. */
+(function () {
+  'use strict';
+  if (window.parent === window) return;
+  var OYUN = 'restoran';
+  function post(m) { m.src = 'tekkisilik'; m.oyun = OYUN; try { window.parent.postMessage(m, '*'); } catch (e) {} }
+  function gonder() {
+    var o;
+    try { o = window.__rrOzet ? window.__rrOzet() : { durum: 'menu', skor: 0 }; } catch (e) { return; }
+    if (o) post({ t: 'ozet', ozet: o });
+  }
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return;
+    var d = e.data;
+    if (!d || d.dst !== 'tekkisilik') return;
+    if (d.t === 'init') {
+      if (window.__tekKopruYakala) window.__tekKopruYakala(!!d.izle);
+      gonder();
+    } else if (d.t === 'izle') {
+      if (window.__tekKopruYakala) window.__tekKopruYakala(!!d.on);
+    }
+  });
+  /* TAM EKRAN: oyunun kendi "Tam Ekran" düğmesi çerçevenin içinde tam ekran istemesin;
+     sitenin tam ekran düzenini açıp kapatsın (Android uygulamasında telefon yataya döner,
+     sistem çubukları gizlenir). Oyun document.fullscreenElement boş gördüğü için düğme
+     her basışta bu isteği yollar; site aç/kapa yapar. */
+  try {
+    document.documentElement.requestFullscreen = function () { post({ t: 'tamekran' }); return Promise.resolve(); };
+  } catch (e) {}
+  setInterval(gonder, 1000);
+  post({ t: 'ready' });
+})();
+</script>

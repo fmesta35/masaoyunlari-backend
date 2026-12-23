@@ -438,7 +438,7 @@ const ADMIN_EMAIL = String(process.env.GV_ADMIN_EMAIL || '').trim().toLowerCase(
 const ALL_GAMES = ['chess', 'tavla', 'okey', 'okey101', 'pisti', 'batak',
   'dama', 'turkdamasi', 'reversi', 'gomoku', 'connect4', 'bilardo', 'battleship', 'kelimelik',
   'tombala', 'adamasmaca', 'passaparola', 'cenga', 'langirt', 'havahokeyi', 'fark', 'kizmabirader',
-  'metropol', 'apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol'];
+  'metropol', 'apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol', 'restoran'];
 
 /* ===================== HAMLE SÜRESİ (masa başına) =====================
    Kullanıcı isteği: "kurucu panelinde masa düzenlemeler bölümünde oyun
@@ -540,7 +540,7 @@ const PRESET_GAME_BASES = {
      1601) ve hazır masa oraya düşerse özel oda hiç yaratılamıyordu. */
   adamasmaca: 2001, passaparola: 2101, cenga: 2201, langirt: 2301, havahokeyi: 2401, fark: 2501,
   /* TEK KİŞİLİK oyunlar: 2800'lü blok (her oyuna 50 kimlik). */
-  apexgarage: 2801, golgelabirenti: 2851, ayla: 2901, cevikkuvvet: 2951, futbol: 3001
+  apexgarage: 2801, golgelabirenti: 2851, ayla: 2901, cevikkuvvet: 2951, futbol: 3001, restoran: 3051
 };
 const STANDARD_PRESET_GAMES = Object.keys(PRESET_GAME_BASES);
 /* Okey ve 101 Okey'in hazır masaları "taban ID + indeks" şemasını DEĞİL,

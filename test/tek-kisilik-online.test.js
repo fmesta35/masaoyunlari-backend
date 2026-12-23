@@ -34,7 +34,7 @@ const bekle = ms => new Promise(r => setTimeout(r, ms));
 const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
 
 function motorTesti() {
-  assert.deepStrictEqual(E.OYUN_IDLERI.sort(), ['apexgarage', 'ayla', 'cevikkuvvet', 'futbol', 'golgelabirenti']);
+  assert.deepStrictEqual(E.OYUN_IDLERI.sort(), ['apexgarage', 'ayla', 'cevikkuvvet', 'futbol', 'golgelabirenti', 'restoran']);
   assert.ok(E.tekKisilikMi('ayla') && !E.tekKisilikMi('okey'));
   const s = E.macBaslat({ oyun: 'ayla', seat: 0, simdi: 1000 });
   assert.strictEqual(s.status, 'playing');
@@ -61,7 +61,7 @@ async function onlineTesti() {
   const server = await serverModule.start(0);
   const BASE = `http://localhost:${server.address().port}`;
   const acik = [];
-  for (const oyun of ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet']) {
+  for (const oyun of ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'restoran']) {
     const r = await (await fetch(BASE + '/api/rooms?gameId=' + oyun)).json();
     const masalar = r.rooms || r;
     assert.strictEqual(masalar.length, 6, oyun + ': 6 hazır masa');
@@ -75,7 +75,7 @@ async function onlineTesti() {
     assert.strictEqual(masalar.filter(m => m.maxPlayers === 1).length, 5, 'futbol: 5 CPU masası');
     assert.strictEqual(masalar.filter(m => m.maxPlayers === 2).length, 5, 'futbol: 5 çevrimiçi masa');
   }
-  console.log('  ✓ 2) dört oyun için 6 şer tek kişilik hazır masa; futbol 5 CPU + 5 çevrimiçi');
+  console.log('  ✓ 2) beş oyun için 6 şer tek kişilik hazır masa; futbol 5 CPU + 5 çevrimiçi');
 
   const oyun = 'golgelabirenti';
   const oda = ((await (await fetch(BASE + '/api/rooms?gameId=' + oyun)).json()).rooms || [])[0];
@@ -119,11 +119,11 @@ async function onlineTesti() {
 
 function arayuzTesti() {
   const sayfa = oku('index.html');
-  assert.ok(/apexgarage:\{name:/.test(sayfa) && /golgelabirenti:\{name:/.test(sayfa) && /ayla:\{name:/.test(sayfa) && /cevikkuvvet:\{name:/.test(sayfa) && /futbol:\{name:/.test(sayfa), 'GAMES kayıtları');
+  assert.ok(/apexgarage:\{name:/.test(sayfa) && /golgelabirenti:\{name:/.test(sayfa) && /ayla:\{name:/.test(sayfa) && /cevikkuvvet:\{name:/.test(sayfa) && /futbol:\{name:/.test(sayfa) && /restoran:\{name:/.test(sayfa), 'GAMES kayıtları');
   assert.ok(/js\/tek-kisilik-online\.js/.test(sayfa), 'adaptör bağlı');
   assert.ok(/homeSolo/.test(sayfa) && /Tek Kişilik Oyunlar/.test(sayfa), 'ana sayfa bölümü');
   /* Futbol tek kişilik listesinde değil, Popüler Oyunlar'da (karma oyun). */
-  assert.ok(/const TEK_KISILIK = \['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet'\];/.test(sayfa), 'futbol tek kişilik listesinden çıktı');
+  assert.ok(/const TEK_KISILIK = \['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'restoran'\];/.test(sayfa), 'futbol tek kişilik listesinden çıktı');
   assert.ok(/futbol:\{name:'Futbol 3D',icon:'⚽',cat:'strategy'/.test(sayfa), 'futbol Popüler Oyunlar kategorisinde');
   assert.ok(/js\/futbol-online\.js/.test(sayfa), 'futbol çevrimiçi adaptörü bağlı');
   assert.ok(/\.tk-wrap\{/.test(sayfa) && /\.tk-frame\{/.test(sayfa), 'iframe stilleri');
@@ -132,8 +132,8 @@ function arayuzTesti() {
   const sunucu = oku('server.js');
   assert.ok(/socket\.on\('soloOzet'/.test(sunucu) && /socket\.on\('soloKare'/.test(sunucu));
   const panel = oku('js/admin-panel.js');
-  assert.ok(/apexgarage: 2801/.test(panel) && /golgelabirenti: 2851/.test(panel) && /ayla: 2901/.test(panel) && /cevikkuvvet: 2951/.test(panel) && /futbol: 3001/.test(panel), 'panel taban numaraları');
-  for (const f of ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol']) {
+  assert.ok(/apexgarage: 2801/.test(panel) && /golgelabirenti: 2851/.test(panel) && /ayla: 2901/.test(panel) && /cevikkuvvet: 2951/.test(panel) && /futbol: 3001/.test(panel) && /restoran: 3051/.test(panel), 'panel taban numaraları');
+  for (const f of ['apexgarage', 'golgelabirenti', 'ayla', 'cevikkuvvet', 'futbol', 'restoran']) {
     assert.ok(fs.existsSync(path.join(KOK, 'assets/covers', f + '.jpg')), f + ' kapağı');
     const h = oku('assets/oyunlar/tek-' + f + '.html');
     assert.ok(/src:\s*'tekkisilik'|src:"tekkisilik"|tekkisilik/.test(h), f + ': köprü enjekte');
