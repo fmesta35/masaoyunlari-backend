@@ -240,3 +240,18 @@ sorulur; varsa sözlüğe eklenir ve Yöncü'ye mevcut `wordsSave` köprüsüyle
 - Kurucunun **Reddet** dediği kelime TDK'de olsa da eklenmez.
 - TDK'nin bu adresi belgelenmiş bir API değildir; yalnız "kelime var mı" bilgisi kullanılır,
   tanımlar kopyalanmaz. Kalıcı ve yoğun kullanım için TDK'den yazılı izin istenmesi önerilir.
+
+---
+
+## 📤 oPanel dosya yöneticisi: VAR OLAN DOSYANIN ÜZERİNE YAZMAZ (23.12.2026 bulgusu)
+
+Restaurant Rush 3D yüklenirken görüldü:
+
+- **"Dosya Yükle"** var olan bir dosyaya `{"status":false,"msg":"Dosya zaten mevcut."}` döner; dosya değişmez.
+- **Zip yükleyip "Arşivden Çıkar"** yalnız YENİ dosyaları oluşturur; var olanlara dokunmaz (yanıt `status:false`).
+  Bir süre canlıda yeni sürüm görünür gibi olsa da diskte eski dosya kalır — panelden dosyanın
+  boyut/tarihine bakarak doğrulayın.
+- **Çalışan yol:** eski dosyayı yeniden adlandır (`ad.yedek-YYYYMMDD`) → yenisini aynı klasöre yükle.
+  Silme yok, eski sürüm yedek olarak durur; işler yolunda gidince yedekler silinebilir.
+- HTML yanıtlarında `Cache-Control` başlığı yok: tarayıcı eski sayfayı bir süre önbellekten
+  gösterebilir. Doğrularken `fetch(url, {cache:'no-store'})` ya da sayfayı yenileyin.
