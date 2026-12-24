@@ -397,6 +397,46 @@ function tuslarVeMenu() {
   console.log('  ✓ 11) kısayollar: 0/B/K/T/Z/G, R + 1–4, C/İ/Y/H; hareket tuşları etkilenmiyor; tuşlar ekranda');
 }
 
+/* 13) Halkın sesi: katmanlar göstericilerin hâlini izler; ses dosyaları yerinde; duraklatınca susar. */
+function halkinSesi() {
+  const w = yukle(), ck = w.__ck, G = ck.G, H = ck.HALK;
+  const klasor = path.join(KOK, 'assets', 'sesler', 'cevikkuvvet');
+  const adlar = /const SURE=\{([^}]*)\}/.exec(HTML)[1].split('],').map(x => x.split(':')[0]);
+  assert.strictEqual(adlar.length, 18, '18 ses kaydı');
+  let top = 0;
+  adlar.forEach(a => { const n = fs.statSync(path.join(klasor, a + '.mp3')).size; assert.ok(n > 8000, a + '.mp3 dolu'); top += n; });
+  assert.ok(top < 2.2 * 1024 * 1024, 'sesler telefonda da çabuk insin: ' + top);
+  assert.ok(/SESYOL='\.\.\/sesler\/cevikkuvvet\/'/.test(HTML), 'ses yolu site dosyasına göre');
+  assert.ok(!/setAmb/.test(HTML), 'eski gürültü (hışırtı) kaldırıldı');
+
+  const par = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } });
+  const dugum = () => ({ gain: par(), pan: par(), threshold: par(), knee: par(), ratio: par(), attack: par(), release: par(), playbackRate: par(), connect() {}, start() { calan++; } });
+  let calan = 0;
+  const ac = { currentTime: 0, createGain: dugum, createDynamicsCompressor: dugum, createStereoPanner: dugum, createBufferSource: dugum };
+  H.kur(ac, {});
+  adlar.forEach(a => H.ver(a, {}));
+  assert.strictEqual(calan, H.katmanlar.length, 'yalnız katmanlar sürekli çalar');
+  ck.start('orta', 9);
+  const olc = () => { H.tik(ac.currentTime += 5, ck.olc()); return Object.assign({}, H.hedef); };
+  const hepsi = (st) => G.prot.forEach(p => { p.st = st; });
+  G.tension = 5; hepsi('protest'); const sakin = olc();
+  G.tension = 90; G.prot.forEach((p, i) => { p.st = i % 3 ? 'protest' : 'riot'; }); const isyan = olc();
+  hepsi('flee'); const kacis = olc();
+  G.prot.slice(6).forEach(p => { p.removed = true; }); G.tension = 5; hepsi('protest'); const az = olc();
+  const kar = h => h.kargasa1 + h.kargasa2;
+  assert.ok(sakin.ugultu_cok > 0.3 && kar(sakin) < 0.05, 'sakin kalabalık: yalnız uğultu');
+  assert.ok(kar(isyan) > 0.6, 'taşkınlıkta kargaşa yükselir: ' + kar(isyan));
+  assert.ok(kacis.kosu > 0.5 && isyan.kosu < 0.2, 'kaçan kalabalıkta koşuşturma duyulur');
+  assert.ok(az.ugultu_az > 0.3 && az.ugultu_cok === 0, 'az kişide kahvehane uğultusu');
+
+  const once = calan; H.olay('molotof', ac.currentTime += 1, ck.olc()); H.olay('molotof', ac.currentTime + 0.2, ck.olc());
+  assert.strictEqual(calan, once + 1, 'aynı olay üst üste binmez');
+  H.tik(ac.currentTime + 0.5, ck.olc()); assert.ok(kar(H.hedef) > 0, 'olay kalabalığı kabartır');
+  H.sus(ac.currentTime + 1);
+  assert.ok(Object.keys(H.hedef).every(k => H.hedef[k] === 0), 'duraklatınca bütün katmanlar susar');
+  console.log('  ✓ 13) halkın sesi: ' + adlar.length + ' kayıt (' + Math.round(top / 1024) + ' KB), sakin/isyan/kaçış/az kişi karışımı, olaylar, susma');
+}
+
 try {
   tablolar();
   haritalar();
@@ -408,6 +448,7 @@ try {
   siteKoprusu();
   tuslarVeMenu();
   seriFinali();
+  halkinSesi();
   console.log('OK çevik kuvvet: 3 zorluk × 15 bölüm, 7 harita, özellikler, destek, ilerleme, site köprüsü');
   process.exit(0);
 } catch (e) { console.error('ÇEVİK KUVVET HATASI:', e); process.exit(1); }

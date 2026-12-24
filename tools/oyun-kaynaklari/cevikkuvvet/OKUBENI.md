@@ -30,3 +30,22 @@ node test/cevikkuvvet.test.js        # 3 zorluk × 15 bölüm, haritalar, özell
 `R` destek paneli (içinde `1`–`4`) · doğrudan destek `C` ekip · `İ` ikmal · `Y` sağlık · `H` helikopter.
 Harfler tuşun yazdığı karakterle eşleşir (Türkçe Q/F); WASD, Q, E, X, M, P, Boşluk, Tab'ın fiziksel yerleri hiç etkilenmez.
 Sağ tık menüsü: basılı tut-bırak ya da hızlı tıkla-seç; bırakma kaçarsa menü tıkla-seç kipine geçer (takılmaz).
+
+## Halkın sesi (`HALK` + `olc()` + `SFX.halk/olay`)
+Sesler `assets/sesler/cevikkuvvet/*.mp3` içindedir ve ilk dokunuştan sonra iner (yaklaşık 1,8 MB; ses kapalıysa inmez).
+Hiçbir ses tek başına çıkmaz: ıslık, sopa, cam ve bağırışlar katmanların içine, o bantta kalabalığın şiddetine göre karıştırılmıştır.
+
+| Katman | Ne zaman yükselir |
+|---|---|
+| `ugultu_az` / `ugultu_cok` | az kişi / dolu sokak |
+| `yuh` | polisle temas, gözaltı, artan gerilim |
+| `kargasa1` + `kargasa2` | taşkın payı ve gerilim |
+| `kosu` | kaçan payı, gaz, hücum |
+| `ates` | yanan yer sayısı ve yakınlığı |
+
+`olc()` her 0,2 saniyede göstericileri sayar (taşkın, kaçan, temas, hız, yakınlık, yön). Olaylar ilgili katmanı birkaç saniye kabartır;
+`molotof*`, `cam*`, `sopa*`, `panik`, `tezahurat` kısa kayıtlarında da halkın sesi vardır.
+Bir ses değişirse `SESSURUM` artırılır. `oyun.html` tek başına (dosyadan) açılırsa sesler bulunamaz, oyun sessiz kalabalıkla çalışır.
+
+Kaynaklar: OpenGameArt CC0 kayıtları (sokakta bağıran kalabalık, bağırışlar, cam, odun, alev, adım, alkış) ve Moodist arşivi
+(kalabalık bar, restoran, çakılda yürüyüş; Pixabay lisansı ya da CC0). Islıklar bilgisayarda üretildi (36 ayrı parmak ıslığı).
