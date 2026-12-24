@@ -25,6 +25,9 @@ Kaynak proje ayrı bir depoda (React + three.js, tek dosyalık derleme). Buradak
 
 - Kamera ekran oranına göre geri çekilir; dar (dikey) ekranda da bütün restoran görünür.
 - Kısa/dar ekranda gösterge, menü ve brifing sıkışık düzene geçer; menü kaydırılabilir.
-- Dikey telefonda oyun sırasında kapatılabilir "telefonunu yan çevir" önerisi çıkar (oyunu durdurmaz).
+- Telefonda oyun sırasında kapatılabilir bir öneri çıkar (oyunu durdurmaz): dikeyde "yan çevir veya tam ekranda oyna",
+  yatayda "tam ekranda oyna"; düğmesi tam ekranı açar. Site zaten tam ekrandaysa çıkmaz
+  (`js/tek-kisilik-online.js` durumu `{t:'tamekran', on}` iletisiyle çerçeveye bildirir).
+- Hedef, kombo, süre ve kalp göstergeleri alttadır; yatay telefonda yakınlaştırma düğmeleri jiroskopun altına geçer.
 - Sürükleyip oturtma pointer olaylarıyla çalışır: fare ve parmak aynıdır.
 - Kayıt tarayıcının localStorage'ındadır (WebView'de DOM storage açık).

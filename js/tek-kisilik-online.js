@@ -28,7 +28,7 @@
   if (window.__gvTekKisilikLoaded) return;
   window.__gvTekKisilikLoaded = true;
 
-  var SURUM = '20261224b';
+  var SURUM = '20261224c';
   var OYUNLAR = {
     apexgarage:     { ad: 'Apex Garage',      ikon: '🏎️', dosya: 'assets/oyunlar/tek-apexgarage.html' },
     golgelabirenti: { ad: 'Gölge Labirenti',  ikon: '🌀', dosya: 'assets/oyunlar/tek-golgelabirenti.html' },
@@ -100,6 +100,13 @@
     izleSon = on;
     if (hazir) gonder({ dst: 'tekkisilik', t: 'izle', on: on });
   }
+  /* Çerçevedeki oyun, sitenin tam ekranda olup olmadığını kendisi göremez; her değişimde haber verilir
+     (Restaurant Rush telefonda "tam ekranda oyna" önerisini buna göre gösterir). */
+  var tamGozcu = null;
+  function tamBildir() {
+    var pr = document.getElementById('pg-room');
+    if (hazir) gonder({ dst: 'tekkisilik', t: 'tamekran', on: !!(pr && pr.classList.contains('gv-fs')) });
+  }
   function iframdenGelen(e) {
     if (!frame || e.source !== frame.contentWindow) return;
     var d = e.data;
@@ -109,6 +116,7 @@
       var s = (mCur && mCur.state) || {};
       gonder({ dst: 'tekkisilik', t: 'init', ad: adOf(s.seat), izle: Number(s.izleyici) > 0 });
       izleSon = Number(s.izleyici) > 0;
+      tamBildir();
       return;
     }
     if (d.t === 'tamekran') {
@@ -124,6 +132,7 @@
   }
   function sok() {
     if (dinleyici) window.removeEventListener('message', dinleyici);
+    if (tamGozcu) { tamGozcu.disconnect(); tamGozcu = null; }
     dinleyici = null; frame = null; hazir = false; mCur = null; izleSon = null; izleyiciPanel = null;
     var pr = document.getElementById('pg-room');
     if (pr) pr.classList.remove('tk-solo');
@@ -209,6 +218,10 @@
       if (frame && OYUNLAR[oyun] && !frame.getAttribute('src')) {
         var hedef = frame;
         kaynakBul(oyun, function (u) { if (hedef.isConnected && !hedef.getAttribute('src')) hedef.setAttribute('src', u + (u.indexOf('?') === -1 ? '?' : '&') + 'gvSes=' + ((window.GVDeniz && GVDeniz.ses && GVDeniz.ses.acik && !GVDeniz.ses.acik()) ? '0' : '1')); });
+      }
+      if (pr && window.MutationObserver) {
+        tamGozcu = new MutationObserver(tamBildir);
+        tamGozcu.observe(pr, { attributes: true, attributeFilter: ['class'] });
       }
       dinleyici = iframdenGelen;
       window.addEventListener('message', dinleyici);

@@ -19,6 +19,9 @@
       gonder();
     } else if (d.t === 'izle') {
       if (window.__tekKopruYakala) window.__tekKopruYakala(!!d.on);
+    } else if (d.t === 'tamekran') { // site tam ekranda mı: telefondaki "tam ekranda oyna" önerisi buna bakar
+      window.__rrSiteFullscreen = !!d.on;
+      window.dispatchEvent(new Event('rr-fullscreen'));
     }
   });
   /* TAM EKRAN: oyunun kendi "Tam Ekran" düğmesi çerçevenin içinde tam ekran istemesin;

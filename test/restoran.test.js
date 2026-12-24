@@ -36,10 +36,12 @@ console.log('  ✓ 2) ana sayfa, sunucu, adaptör, panel, kapak ve SEO kayıtlar
 
 // 3) telefon ve Android uygulaması
 const oyunHtml = oku('assets/oyunlar/tek-restoran.html');
-assert.ok(/rr-hud/.test(oyunHtml) && /data-rotate-hint/.test(oyunHtml), 'mobil uyarlamalı derleme (sıkışık gösterge + yan çevir önerisi)');
+assert.ok(/rr-hud/.test(oyunHtml) && /data-play-hint/.test(oyunHtml), 'mobil uyarlamalı derleme (sıkışık gösterge + yan çevir / tam ekran önerisi)');
+assert.ok(/hud-status/.test(oyunHtml) && /rr-hud-stats/.test(oyunHtml), 'hedef, kombo, süre ve kalp göstergeleri alt çubukta');
 assert.ok(/requestFullscreen = function \(\) \{ post\(\{ t: 'tamekran' \}\)/.test(oyunHtml), 'oyunun Tam Ekran düğmesi sitenin tam ekranını ister');
 const adaptor = oku('js/tek-kisilik-online.js');
 assert.ok(/d\.t === 'tamekran'[\s\S]{0,120}window\.toggleFullscreen\(\)/.test(adaptor), 'site tamekran iletisini toggleFullscreen ile karşılar');
+assert.ok(/t: 'tamekran', on:/.test(adaptor) && /__rrSiteFullscreen = !!d\.on/.test(oyunHtml), 'site tam ekran durumunu oyuna bildirir (öneri tam ekrandayken çıkmaz)');
 assert.ok(/function toggleFullscreen\(\)/.test(sayfa), 'toggleFullscreen sayfada genel işlev');
 console.log('  ✓ 3) telefon uyarlaması + Tam Ekran düğmesi siteye (uygulamada yataya) bağlı');
 console.log('restoran.test.js: tamam');
