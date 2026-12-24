@@ -17,7 +17,7 @@ Kaynak proje ayrı bir depoda (React + three.js, tek dosyalık derleme). Buradak
 
 - Özet: oyun `window.__rrOzet()` kancasıyla durum / skor (gelir) / bölüm / kalan süre verir;
   `kopru-son.html` bunu saniyede bir siteye yollar (izleyiciler görür).
-- Tam ekran: oyunun "Tam Ekran" düğmesi çerçeve içinde tam ekran istemez; siteye
+- Tam ekran: ana menüde düğme yoktur (kullanıcı isteği); telefondaki önerinin "Tam Ekran" düğmesi çerçeve içinde tam ekran istemez; siteye
   `{t:'tamekran'}` yollar, site `toggleFullscreen()` çalıştırır. Android uygulamasında bu,
   telefonu yataya döndürür ve sistem çubuklarını gizler.
 
