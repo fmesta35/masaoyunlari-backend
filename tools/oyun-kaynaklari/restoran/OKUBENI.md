@@ -30,4 +30,7 @@ Kaynak proje ayrı bir depoda (React + three.js, tek dosyalık derleme). Buradak
   (`js/tek-kisilik-online.js` durumu `{t:'tamekran', on}` iletisiyle çerçeveye bildirir).
 - Hedef, kombo, süre ve kalp göstergeleri alttadır; yatay telefonda yakınlaştırma düğmeleri jiroskopun altına geçer.
 - Sürükleyip oturtma pointer olaylarıyla çalışır: fare ve parmak aynıdır.
+- Etiketler de tıklanır: masa numarası, kalpler, HESAP ve istek baloncukları masaya, yemek etiketi yemeğe, leke etiketi
+  temizliğe gönderir; kuyruk baloncuğundan grup tutulup sürüklenir. Etiketin biraz yanına basmak da sayılır.
+- Yatay telefonda tam ekran önerisi 10 saniye sonra kendiliğinden kapanır (arka masaların etiketlerini örtmesin).
 - Kayıt tarayıcının localStorage'ındadır (WebView'de DOM storage açık).

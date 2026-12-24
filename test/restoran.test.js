@@ -38,6 +38,7 @@ console.log('  ✓ 2) ana sayfa, sunucu, adaptör, panel, kapak ve SEO kayıtlar
 const oyunHtml = oku('assets/oyunlar/tek-restoran.html');
 assert.ok(/rr-hud/.test(oyunHtml) && /data-play-hint/.test(oyunHtml), 'mobil uyarlamalı derleme (sıkışık gösterge + yan çevir / tam ekran önerisi)');
 assert.ok(/hud-status/.test(oyunHtml) && /rr-hud-stats/.test(oyunHtml), 'hedef, kombo, süre ve kalp göstergeleri alt çubukta');
+assert.ok(/data-pick/.test(oyunHtml) && /data-check-label/.test(oyunHtml), 'etiketler (HESAP, #numara, yemek) tıklanabilir');
 assert.ok(/requestFullscreen = function \(\) \{ post\(\{ t: 'tamekran' \}\)/.test(oyunHtml), 'oyunun Tam Ekran düğmesi sitenin tam ekranını ister');
 const adaptor = oku('js/tek-kisilik-online.js');
 assert.ok(/d\.t === 'tamekran'[\s\S]{0,120}window\.toggleFullscreen\(\)/.test(adaptor), 'site tamekran iletisini toggleFullscreen ile karşılar');
