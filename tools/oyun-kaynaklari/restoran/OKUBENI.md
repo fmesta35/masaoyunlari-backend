@@ -30,6 +30,8 @@ Kaynak proje ayrı bir depoda (React + three.js, tek dosyalık derleme). Buradak
   (`js/tek-kisilik-online.js` durumu `{t:'tamekran', on}` iletisiyle çerçeveye bildirir).
 - Hedef, kombo, süre ve kalp göstergeleri alttadır; yatay telefonda yakınlaştırma düğmeleri jiroskopun altına geçer.
 - Sürükleyip oturtma pointer olaylarıyla çalışır: fare ve parmak aynıdır.
+- Renk kombosu Diner Dash usulüdür: masa tura kendi rengiyle başlar, uyan müşteri 2x alır; aynı sandalyeye yine aynı renk
+  oturursa 3x, 4x olur, başka renk sandalyeyi boyar ve 1x'e döndürür. Masa etiketindeki noktalar bunu gösterir.
 - Etiketler de tıklanır: masa numarası, kalpler, HESAP ve istek baloncukları masaya, yemek etiketi yemeğe, leke etiketi
   temizliğe gönderir; kuyruk baloncuğundan grup tutulup sürüklenir. Etiketin biraz yanına basmak da sayılır.
 - Yatay telefonda tam ekran önerisi 10 saniye sonra kendiliğinden kapanır (arka masaların etiketlerini örtmesin).
