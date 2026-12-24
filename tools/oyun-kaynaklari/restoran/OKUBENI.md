@@ -8,8 +8,10 @@ Kaynak proje ayrı bir depoda (React + three.js, tek dosyalık derleme). Buradak
 1. Yeni derlemeyi `tools/oyun-kaynaklari/restoran/oyun.html` olarak kopyalayın.
 2. `node tools/restoran-derle.js` → `assets/oyunlar/tek-restoran.html` yazılır
    (köprüler: `kopru-bas.html` başa, `kopru-son.html` sona eklenir).
-3. `node test/restoran.test.js` geçmeli.
-4. Yöncü'ye `assets/oyunlar/tek-restoran.html` yüklenir (gerekirse `index.html`, `js/`).
+3. `js/tek-kisilik-online.js` içindeki `SURUM` değerini yükseltin, sonra `node tools/surum-damgasi.js` çalıştırın.
+   Oyun `tek-restoran.html?v=SURUM` adresinden açılır; etiket aynı kalırsa önceden oynayanlar bir süre eski oyunu görür.
+4. `node test/restoran.test.js` geçmeli.
+5. Yöncü'ye üç dosya yüklenir: `assets/oyunlar/tek-restoran.html`, `js/tek-kisilik-online.js`, `index.html`.
 
 ## Köprü
 
