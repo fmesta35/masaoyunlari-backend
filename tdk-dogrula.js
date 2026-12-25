@@ -19,9 +19,13 @@
  *    hamle her zamanki gibi yerel sözlüğe göre reddedilir, kelime ise
  *    "sonra yeniden dene" kuyruğuna girer. TDK sonradan doğrularsa sözlüğe
  *    eklenir; oyuncu bir sonraki denemesinde kelimeyi kullanabilir.
- *  · Sorgular saniyede en çok ~1 kez gider (TDK'yi yormamak için); üst üste
- *    hatalarda 5 dk mola verilir (devre kesici).
- *  · GECE DENETİMİ: her gece sözlüğün bir dilimi (varsayılan 2000 kelime)
+ *  · TDK SINIRI (25.12.2026'da Render'dan ölçüldü): aynı sunucudan ~10 sn'de
+ *    BİR sorguya cevap veriyor; daha sık sorulursa cevap hiç gelmiyor ve her
+ *    yeni deneme süreyi baştan başlatıyor (12 sn ara geçti, 8 sn takıldı).
+ *    Bu yüzden sorgular 15 sn arayla, hatadan sonra 30 sn bekleyerek gider.
+ *    Sırası uzak olan kelime oyuncuyu bekletmez: arka planda sorulur.
+ *    Üst üste hatalarda 5 dk mola verilir (devre kesici).
+ *  · GECE DENETİMİ: her gece sözlüğün bir dilimi (varsayılan 1000 kelime)
  *    TDK'ye sorulur; artık bulunamayanlar KURUCUYA "şüpheli" olarak
  *    gösterilir. Hiçbir kelime kendiliğinden SİLİNMEZ.
  *
@@ -79,12 +83,13 @@ function olustur(secenek) {
   const o = Object.assign({
     url: 'https://sozluk.gov.tr/gts?ara=',
     etkin: true,
-    aralikMs: 1100,             // iki TDK sorgusu arası en az
-    zamanAsimiMs: 1500,         // tek sorgunun süresi
+    aralikMs: 15000,            // iki TDK sorgusu arası en az (TDK sınırı ~10 sn)
+    hataAraMs: 30000,           // cevapsız kalan sorgudan sonra en az
+    zamanAsimiMs: 2500,         // tek sorgunun süresi (olağan cevap ~0,5 sn)
     negatifMs: 30 * GUN,        // "yok" cevabı bu kadar hatırlanır
     devreHataSiniri: 5,         // üst üste bu kadar hata → mola
     devreMolaMs: 5 * 60 * 1000,
-    tekrarMs: 10 * 60 * 1000,   // erişilemeyenleri yeniden deneme aralığı
+    tekrarOmruMs: 2 * 60 * 60 * 1000,   // erişilemeyen kelimeden bu kadar sonra vazgeçilir
     dosya: null,                // önbellek/denetim kaydı (JSON)
     fetch: (typeof fetch === 'function') ? fetch : null,
     simdi: Date.now
@@ -162,6 +167,7 @@ function olustur(secenek) {
       sayac.hata++; ardisikHata++;
       sonHata = { ts: o.simdi(), mesaj: (e && e.name === 'AbortError') ? 'zaman aşımı' : String((e && e.message) || e).slice(0, 120) };
       if (ardisikHata >= o.devreHataSiniri) devreTil = o.simdi() + o.devreMolaMs;
+      if (o.aralikMs > 0) sonrakiSlot = Math.max(sonrakiSlot, o.simdi() + o.hataAraMs);
       return { durum: 'hata', neden: sonHata.mesaj };
     } finally { clearTimeout(zaman); }
   }
@@ -217,6 +223,13 @@ function olustur(secenek) {
     return sonuc;
   }
 
+  /* Arka plan işleri (yeniden deneme, gece denetimi) sırayı ÖNCEDEN ayırmaz:
+     vakti gelene kadar bekler, sonra sorar. Böylece o arada gelen oyuncu
+     sorgusu sıradaki boşluğu alabilir. */
+  async function siraBekle() {
+    for (let ms; (ms = Math.max(sonrakiSlot, devreTil) - o.simdi()) > 0;) await uyu(ms);
+  }
+
   /* --- erişilemeyenler: sonra yeniden dene --- */
   function tekrarEkle(kelime, oyun) {
     const k = normal(kelime);
@@ -226,39 +239,51 @@ function olustur(secenek) {
     if (tekrar.size > 500) tekrar.delete(tekrar.keys().next().value);
     kaydet();
   }
+  let tekrarSuruyor = false;
   async function tekrarDene() {
-    if (!o.etkin || devreTil > o.simdi()) return 0;
+    if (!o.etkin || tekrarSuruyor || !tekrar.size || devreTil > o.simdi()) return 0;
+    tekrarSuruyor = true;
     let n = 0;
-    for (const [k, v] of [...tekrar]) {
-      const r = await sorgula(k, { enCokBekleMs: 3000 });
-      if (r.durum === 'var') {
-        tekrar.delete(k); n++;
-        if (onaylaninca) { try { onaylaninca(k, r.madde, 'tekrar'); } catch (_) {} }
-      } else if (r.durum === 'yok' || r.durum === 'gecersiz') {
-        tekrar.delete(k);
-      } else {
-        v.deneme++;
-        if (v.deneme >= 12) tekrar.delete(k);  // ~2 saat sonra vazgeç
-        if (r.neden === 'mola') break;
+    try {
+      for (const [k, v] of [...tekrar]) {
+        await siraBekle();
+        const r = await sorgula(k);
+        if (r.durum === 'var') {
+          tekrar.delete(k); n++;
+          if (onaylaninca) { try { onaylaninca(k, r.madde, 'tekrar'); } catch (_) {} }
+        } else if (r.durum === 'yok' || r.durum === 'gecersiz') {
+          tekrar.delete(k);
+        } else {
+          v.deneme++;
+          if (o.simdi() - v.ts > o.tekrarOmruMs) tekrar.delete(k);
+          break;                               // TDK cevap vermiyor → kalanlar sonraki tura
+        }
       }
-    }
-    kaydet();
+    } finally { tekrarSuruyor = false; kaydet(); }
     return n;
   }
 
-  /* --- gece denetimi: sözlüğün bir dilimi --- */
+  /* --- gece denetimi: sözlüğün bir dilimi ---
+     ayar: { adet, gun, baslangic, dur }
+       baslangic: kalıcı kayıt yoksa (Render diski her dağıtımda sıfırlanır)
+                  dilimin başlayacağı yer; yoksa hep sözlüğün başı sorulurdu.
+       dur()    : true dönünce denetim o gecelik biter (gündüz sıra oyuncuların). */
   async function geceDenetimi(liste, ayar) {
     if (!o.etkin || gece.calisiyor || !Array.isArray(liste) || !liste.length) return null;
-    const adet = Math.max(1, Math.min(liste.length, (ayar && ayar.adet) || 2000));
+    const adet = Math.max(1, Math.min(liste.length, (ayar && ayar.adet) || 1000));
+    const dur = (ayar && typeof ayar.dur === 'function') ? ayar.dur : () => false;
+    if (!gece.sonTs && ayar && Number(ayar.baslangic) > 0) gece.imlec = Number(ayar.baslangic);
     gece.calisiyor = true;
-    let kontrol = 0, yeni = 0;
+    let kontrol = 0, yeni = 0, mola = 0;
     try {
       let i = gece.imlec % liste.length;
       for (let n = 0; n < adet; n++, i = (i + 1) % liste.length) {
-        if (devreTil > o.simdi()) break;              // TDK'ye ulaşılamıyor → bu gecelik bırak
+        if (devreTil > o.simdi() && ++mola > 3) break;   // üç moladan sonra da cevap yok → bu gecelik bırak
         const k = normal(liste[i]);
         if (kalsinlar.has(k)) continue;
-        const r = await sorgula(k);                    // sırayı bekler (gece, acele yok)
+        await siraBekle();                             // gece, acele yok
+        if (dur()) break;
+        const r = await sorgula(k);
         if (r.durum === 'erisilemedi') continue;
         kontrol++;
         if (r.durum === 'yok' && !supheliler.has(k)) {
@@ -309,6 +334,7 @@ function olustur(secenek) {
     onaylaninca: fn => { onaylaninca = typeof fn === 'function' ? fn : null; },
     eklendiSay: () => { sayac.eklenen++; },
     etkin: () => !!o.etkin,
+    ayarlar: { aralikMs: o.aralikMs, hataAraMs: o.hataAraMs, zamanAsimiMs: o.zamanAsimiMs },
     _onbellek: onbellek
   };
 }

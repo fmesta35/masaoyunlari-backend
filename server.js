@@ -7294,23 +7294,36 @@ async function tdkIleDene(kelimeler, oyun) {
   }
   return { durum: eksik ? 'erisilemedi' : 'eklendi', eklenen };
 }
-/* Erişilemeyenleri 10 dakikada bir yeniden dene; gece denetimi her gece
-   Türkiye saatiyle 04:00'ten sonra bir kez (sunucu uyanıksa). */
+/* Erişilemeyenleri dakikada bir yeniden dene (sorgular yine 15 sn arayla
+   gider); gece denetimi Türkiye saatiyle 04:00-06:59 arasında başlar, en geç
+   09:00'da biter. Gündüz başlamaz: sıra oyuncuların kelimelerine kalır. */
 if (tdk.etkin()) {
-  const t1 = setInterval(() => { tdk.tekrarDene().catch(() => {}); }, 10 * 60 * 1000);
+  const t1 = setInterval(() => {
+    /* Son sorgu cevapsız kaldıysa ve bekleyen kelime yoksa 5 dk sonra tek bir
+       yoklama yapılır: panel eski bir hatayı saatlerce göstermesin. */
+    const d = tdk.durum();
+    if (d.erisim === 'hata' && !d.tekrarKuyrugu && Date.now() - d.sonHata.ts > 5 * 60 * 1000) {
+      tdk.sorgula('kelime').catch(() => {});
+      return;
+    }
+    tdk.tekrarDene().catch(() => {});
+  }, 60 * 1000);
   if (t1.unref) t1.unref();
   /* Açılışta tek bir yoklama: Kurucu Paneli "TDK erişimi" göstergesi ve
      /api/tdk/durum ilk dakikadan gerçek durumu söylesin. */
   const t0 = setTimeout(() => { tdk.sorgula('kelime').catch(() => {}); }, 15000);
   if (t0.unref) t0.unref();
   if (process.env.TDK_GECE !== '0') {
+    const trSimdi = () => new Date(Date.now() + 3 * 3600 * 1000);   // Türkiye UTC+3
     const t2 = setInterval(() => {
-      const tr = new Date(Date.now() + 3 * 3600 * 1000);      // Türkiye UTC+3
+      const tr = trSimdi(), saat = tr.getUTCHours();
       const gun = tr.toISOString().slice(0, 10);
       const d = tdk.durum();
-      if (tr.getUTCHours() < 4 || d.gece.calisiyor || d.gece.sonGun === gun) return;
+      if (saat < 4 || saat >= 7 || d.gece.calisiyor || d.gece.sonGun === gun) return;
       const liste = kelimelikEngine.sozlukListesi ? kelimelikEngine.sozlukListesi() : [];
-      tdk.geceDenetimi(liste, { adet: Number(process.env.TDK_GECE_ADET) || 2000, gun })
+      const adet = Number(process.env.TDK_GECE_ADET) || 1000;
+      const baslangic = Math.floor(tr.getTime() / 864e5) * adet;    // her gün başka dilim
+      tdk.geceDenetimi(liste, { adet, gun, baslangic, dur: () => trSimdi().getUTCHours() >= 9 })
         .then(x => { if (x) console.log('[tdk] gece denetimi:', gun, x); }).catch(() => {});
     }, 15 * 60 * 1000);
     if (t2.unref) t2.unref();
@@ -7334,7 +7347,7 @@ app.get('/api/tdk/durum', async (req, res) => {
    denetiminin şüpheli listesindeki kelimeye "kalsın" der. */
 app.post('/api/tdk/dene', async (req, res) => {
   if (!(await requireAdmin(req, res))) return;
-  const r = await tdk.sorgula(String((req.body && req.body.kelime) || ''), { enCokBekleMs: 5000 });
+  const r = await tdk.sorgula(String((req.body && req.body.kelime) || ''), { enCokBekleMs: 32000 });
   res.json({ ok: true, sonuc: r, sozlukte: kelimelikEngine.sozluktekiMi(String((req.body && req.body.kelime) || '')) });
 });
 app.post('/api/tdk/supheli', async (req, res) => {

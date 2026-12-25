@@ -523,7 +523,7 @@
       const d = r.durum, sy = d.sayac || {};
       const ERISIM = {
         ok: ['✅ TDK\'ye erişiliyor', 'var(--success)'],
-        hata: ['⚠️ TDK\'ye son denemede ulaşılamadı', 'var(--warning)'],
+        hata: ['⚠️ TDK son sorguya cevap vermedi — kendiliğinden yeniden denenecek', 'var(--warning)'],
         mola: ['⏸ Üst üste hata — kısa mola', 'var(--warning)'],
         kapali: ['⏹ Canlı doğrulama kapalı (TDK_CANLI)', 'var(--text2)'],
         bilinmiyor: ['… Henüz TDK\'ye sorulmadı', 'var(--text2)']
@@ -570,7 +570,7 @@
         const inp = kutu.querySelector('#tdkDeneKelime'), out = kutu.querySelector('#tdkDeneSonuc');
         const k = String((inp && inp.value) || '').trim();
         if (!k || !out) return;
-        out.textContent = '🔎 Soruluyor…';
+        out.textContent = '🔎 Soruluyor… (TDK sık sorguyu engellediği için 30 sn sürebilir)';
         api(BACKEND + '/api/tdk/dene', { kelime: k }, 'POST').then(x => {
           const s = x && x.sonuc;
           if (!s) { out.textContent = '⚠️ Cevap alınamadı.'; return; }

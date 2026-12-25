@@ -206,6 +206,60 @@ async function main() {
     assert.ok(d2._onbellek.has('PODCAST'), '"yok" önbelleği dosyadan geri yüklenmeli');
   }
 
+  // ---------- 11) TDK SINIRI (25.12 kurucu raporu: "TDK'ye son denemede ulaşılamadı") ----------
+  /* Gerçek TDK gibi: önceki istekten SINIR geçmeden gelen istek cevapsız kalır
+     ve süreyi baştan başlatır. (Burada zaman 1/100: 10 sn → 100 ms.) */
+  {
+    const SINIR = 100;
+    let sonIstek = 0, cevapsiz = 0;
+    const asil = sahteTdk();
+    const f = (url, ayar) => {
+      const t = Date.now(), erken = t - sonIstek < SINIR;
+      sonIstek = t;
+      if (!erken) return asil(url, ayar);
+      cevapsiz++;
+      return new Promise((_, no) => ayar.signal.addEventListener('abort', () => no(Object.assign(new Error('kesildi'), { name: 'AbortError' }))));
+    };
+    const varsayilan = tdk.olustur({ fetch: f }).ayarlar;
+    assert.ok(varsayilan.aralikMs >= 12000 && varsayilan.hataAraMs >= 20000, 'gerçek ayar TDK sınırının (12 sn) üstünde kalmalı');
+
+    const d = tdk.olustur({ fetch: f, aralikMs: 150, hataAraMs: 300, zamanAsimiMs: 25 });
+    const liste = ['KELİME', 'HALA', 'KAR', 'GÖZ', 'IŞIK', 'İYİ'];
+    assert.deepStrictEqual(await d.geceDenetimi(liste, { adet: 6 }), { kontrol: 6, yeni: 0 }, 'gece denetimi sınıra takılmadan bitmeli');
+    assert.strictEqual(cevapsiz, 0, 'hiçbir sorgu engellenmemeli');
+
+    /* Araya başka bir istek girip sorgu engellenirse beklenir ve toparlanır. */
+    await new Promise(ok => setTimeout(ok, 160));
+    sonIstek = Date.now();
+    d.tekrarEkle('kelime', 'kelimelik'); d.tekrarEkle('göz', 'kelimelik');
+    assert.strictEqual(await d.tekrarDene(), 0);
+    assert.strictEqual(cevapsiz, 1); assert.strictEqual(d.durum().erisim, 'hata');
+    assert.strictEqual(await d.tekrarDene(), 2, 'sonraki turda ikisi de doğrulanmalı');
+    assert.strictEqual(cevapsiz, 1); assert.strictEqual(d.durum().erisim, 'ok');
+
+    /* Oyuncu bekletilmez: sırası uzaksa hemen döner. Arka plan işi sırayı
+       önceden kapatmaz: vakti gelen oyuncu sorgusu araya girebilir. */
+    const t0 = Date.now();
+    assert.strictEqual((await d.sorgula('hala', { enCokBekleMs: 20 })).neden, 'mesgul');
+    assert.ok(Date.now() - t0 < 50);
+    const gece = d.geceDenetimi(['KAR', 'IŞIK'], { adet: 2 });
+    assert.strictEqual((await d.sorgula('hala', { enCokBekleMs: 200 })).durum, 'var', 'oyuncu gece denetiminin önüne geçebilmeli');
+    assert.strictEqual((await gece).kontrol, 2);
+    assert.strictEqual(cevapsiz, 1);
+  }
+
+  // ---------- 12) gece denetimi: kayıt yoksa günün dilimi, süre dolunca durur ----------
+  {
+    const f = sahteTdk();
+    const d = tdk.olustur({ fetch: f, aralikMs: 0 });
+    let kalan = 2;
+    const r = await d.geceDenetimi(['KELİME', 'HALA', 'KAR', 'GÖZ', 'IŞIK'], { adet: 5, baslangic: 13, dur: () => kalan-- <= 0 });
+    assert.strictEqual(r.kontrol, 2, 'süre dolunca durmalı');
+    assert.deepStrictEqual(f.a.cagri, ['göz', 'ışık'], 'kayıt yoksa günün diliminden başlamalı');
+    await d.geceDenetimi(['KELİME', 'HALA', 'KAR', 'GÖZ', 'IŞIK'], { adet: 1, baslangic: 13 });
+    assert.strictEqual(f.a.cagri[2], 'kelime', 'kayıt varsa kaldığı yerden sürmeli');
+  }
+
   console.log('tdk-dogrula.test.js: TÜM TESTLER GEÇTİ');
 }
 

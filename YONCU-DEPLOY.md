@@ -228,9 +228,9 @@ sorulur; varsa sözlüğe eklenir ve Yöncü'ye mevcut `wordsSave` köprüsüyle
 |---|---|---|
 | `TDK_CANLI` | Render'da açık (`RENDER` değişkeni varsa) | `0` kapatır, `1` açar |
 | `TDK_GECE` | açık | `0` gece denetimini kapatır |
-| `TDK_GECE_ADET` | 2000 | Bir gecede TDK'ye sorulan sözlük kelimesi |
-| `TDK_ARALIK_MS` | 1100 | İki TDK sorgusu arası en az süre |
-| `TDK_ZAMAN_ASIMI_MS` | 1500 | Tek sorgunun süresi |
+| `TDK_GECE_ADET` | 1000 | Bir gecede (04:00-09:00) TDK'ye sorulan sözlük kelimesi; TDK ~10 sn'de bir cevap verdiği için sorgular 15 sn arayla gider |
+| `TDK_ARALIK_MS` | 15000 | İki TDK sorgusu arası en az süre (12000'in altına inmeyin: TDK cevap vermez) |
+| `TDK_ZAMAN_ASIMI_MS` | 2500 | Tek sorgunun süresi |
 
 - Kontrol: `https://masaoyunlari-backend.onrender.com/api/tdk/durum` → `erisim: "ok"` olmalı
   (açılıştan ~15 sn sonra tek yoklama yapılır). `"hata"` ise Render TDK'ye ulaşamıyor;
