@@ -22,6 +22,8 @@
  *   sayfa → iframe : {dst:'tekkisilik',  t:'init', ad, izle}  /  {t:'izle', on}
  *
  * Tahta HTML'i ve damga oyun boyunca AYNI kalır; iframe yeniden yüklenmez.
+ * BAĞLANTI KOPARSA oyun sürer (kopmadaSurer); özet ve kareler sessizce atlanır,
+ * sunucu masayı 45 sn tutar ve dönen oyuncu aynı oturuma bağlanır.
  * ========================================================================= */
 (function () {
   'use strict';
@@ -125,9 +127,9 @@
     }
     if (!mCur || typeof mCur.emit !== 'function' || mCur.isSpectator) return;
     if (d.t === 'ozet' && d.ozet && typeof d.ozet === 'object') {
-      mCur.emit('soloOzet', { ozet: d.ozet });
+      mCur.emit('soloOzet', { ozet: d.ozet }, true);
     } else if (d.t === 'kare' && typeof d.img === 'string') {
-      mCur.emit('soloKare', { img: d.img });
+      mCur.emit('soloKare', { img: d.img }, true);
     }
   }
   function sok() {
@@ -166,6 +168,7 @@
   define({
     id: 'tekkisilik',
     kinds: IDLER,
+    kopmadaSurer: true,   // oyun tarayıcıda çalışır: bağlantı kopup dönünce baştan yüklenmez
     reject: [],
     /* Olaylar tek adaptörde toplanır (arena aynı olay adı için son
        tanımı kullanır); üç oyun aynı iletişimi paylaşır. */

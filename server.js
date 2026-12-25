@@ -4718,7 +4718,7 @@ function yumusakKopma(room, player) {
     player.disconnectedAt = null;              // kopmaSayaciBaslat kendisi yazar
     if (kopmaSayaciBaslat(cr, player)) return;
     removePlayerFromRoom(cr, player, 'Rakip bağlantısı koptu (misafir — dönüş hakkı yok).');
-  }, KOPMA_ERTELEME_MS);
+  }, room.solo ? RECONNECT_GRACE_MS : KOPMA_ERTELEME_MS);
   disconnectTimers.set(key, t);
 }
 
@@ -6806,7 +6806,7 @@ io.on('connection', socket => {
 
     // Oyun devam ediyorsa oyuncuya yeniden bağlanma süresi tanı (sayfa
     // yenileme, mobil ağ kopması, Render uyku/uyanma vb. durumlar için).
-    if (room.status === 'playing' && !room.solo) {
+    if (room.status === 'playing') {
       /* KISA KOPMALAR SESSİZCE ATLATILIR (kullanıcı raporu: "oyundan çıkan
          olmadığı halde rakip oyundan çıkmış gibi uyarı veriyor, süre
          saymaya devam ediyor"). Mobil ağ değişimi, ekranın bir an kararması
@@ -6814,7 +6814,9 @@ io.on('connection', socket => {
          düşürür; oyuncu aslında masadadır ve hemen geri bağlanır. Bu yüzden
          kopma anında DEĞİL, KOPMA_ERTELEME_MS sonra hâlâ yoksa duraklatılır
          ve rakibe haber verilir. Bilerek "Ayrıl"a basan için (leaveRoom)
-         bekleme yoktur. */
+         bekleme yoktur.
+         TEK KİŞİLİK masada oyun tarayıcıda sürer, duraklatılacak bir şey ve
+         haber verilecek rakip yoktur; masa yalnız dönüş süresince tutulur. */
       yumusakKopma(room, player);
       return;
     }

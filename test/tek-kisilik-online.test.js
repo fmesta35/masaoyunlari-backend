@@ -8,6 +8,7 @@ const path = require('path');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gv-solo-'));
 process.env.GV_DATA_DIR = TMP;
 process.env.GV_POST_GAME_HOLD_MS = '400';
+process.env.GV_RECONNECT_GRACE_MS = '1500';   // kopan oyuncunun masası bu kadar tutulur (üretimde 45 sn)
 
 const assert = require('assert');
 const ioClient = require('socket.io-client');
@@ -113,8 +114,80 @@ async function onlineTesti() {
   assert.ok(!sizdi, 'izleyicinin özeti kabul edilmemeli');
   console.log('  ✓ 5) izleyici özet/kare yollayamıyor');
 
+  /* KISA KOPMA (kullanıcı raporu, 25.12: "mobilde oynarken sunucu bağlantısı,
+     hamle gönderilemedi dedi"): kopan oyuncunun masası hemen boşalmaz —
+     araya giren masayı alamaz, oyuncu dönünce kaldığı oturuma bağlanır. */
+  const kopan = String((((await (await fetch(BASE + '/api/rooms?gameId=' + oyun)).json()).rooms || [])[1]).id);
+  const katil = (s, ad) => { const r = once(s, 'joinedRoom'); s.emit('joinRoom', { roomId: kopan, gameId: oyun, userName: ad, userKey: 'test:' + ad, maxPlayers: 1 }); return r; };
+  const K1 = await connect(BASE, 'kopan'); acik.push(K1);
+  await katil(K1, 'kopan');
+  const kb = once(K1, 'gameStarted'); K1.emit('setReady', { ready: true }); await kb;
+  K1.disconnect();
+  await bekle(300);
+  const Y = await connect(BASE, 'yabanci'); acik.push(Y);
+  assert.strictEqual((await katil(Y, 'yabanci')).role, 'spectator', 'kopan oyuncunun masasına başkası oturamamalı');
+  const K2 = await connect(BASE, 'kopan'); acik.push(K2);
+  const donus = once(K2, 'gameStarted');
+  assert.strictEqual((await katil(K2, 'kopan')).role, 'player', 'dönen oyuncu koltuğunda olmalı');
+  assert.strictEqual((await donus).gameState.seat, 0);
+  /* Dönmeyenin masası süre dolunca boşalır (masa kilitli kalmaz). */
+  K2.disconnect();
+  await bekle(2200);
+  const Z = await connect(BASE, 'sonraki'); acik.push(Z);
+  assert.strictEqual((await katil(Z, 'sonraki')).role, 'player', 'dönülmeyen masa boşalmalı');
+  console.log('  ✓ 6) kısa kopmada masa tutuluyor, dönülmezse boşalıyor');
+
   acik.forEach(s => { try { s.close(); } catch (_) {} });
   server.close();
+}
+
+/* İSTEMCİ: bağlantı kopup dönerken oyun ekranı yeniden yüklenmez ve oyuncuya
+   "hamle gönderilemedi" denmez (tek kişilik oyunda sunucuya hamle gitmez). */
+function kopmaIstemciTesti() {
+  const { JSDOM } = require('jsdom');
+  const w = new JSDOM('<div id="pg-room"><div id="boardArea"></div></div>', { runScripts: 'outside-only', url: 'http://localhost/' }).window;
+  const uyarilar = [], giden = [], dinleyen = {};
+  w.GV = { toast: m => uyarilar.push(m) };
+  w.fetch = () => new Promise(() => {});
+  w.__gvActiveRoomId = '7';
+  const soket = w.__gvRoomSocket = { connected: true, on: (o, f) => { dinleyen[o] = f; }, off: () => {}, emit: (o, v) => giden.push([o, v]) };
+  w.eval(oku('js/online-arena.js'));
+  w.eval(oku('js/tek-kisilik-online.js'));
+  const paket = (izle) => ({ roomId: '7', seat: izle ? null : 0, isSpectator: !!izle, gameState: { kind: 'restoran', oyun: 'restoran', solo: true, status: 'playing', seat: izle ? null : 0, izleyici: 0 } });
+  dinleyen.gameStarted(paket());
+  const ilk = w.document.getElementById('tkFrame');
+  assert.ok(ilk, 'oyun çerçevesi açılmalı');
+  const ozet = () => w.dispatchEvent(new w.MessageEvent('message', { source: ilk.contentWindow, data: { src: 'tekkisilik', t: 'ozet', ozet: { skor: 5 } } }));
+
+  ozet();
+  assert.strictEqual(giden.length, 1, 'bağlıyken özet gider');
+  soket.connected = false;
+  ozet(); ozet();
+  assert.deepStrictEqual(uyarilar, [], 'tek kişilik oyunda kopma uyarısı çıkmamalı');
+  soket.connected = true;
+  dinleyen.gameStarted(paket());
+  assert.strictEqual(w.document.getElementById('tkFrame'), ilk, 'bağlantı dönünce oyun baştan yüklenmemeli');
+  dinleyen.gameStarted(paket(true));
+  assert.strictEqual(w.document.getElementById('tkFrame'), ilk, 'masa bu arada başkasına geçtiyse de süren oyun kapanmamalı');
+  ozet();
+  assert.strictEqual(giden.length, 2, 'dönüşten sonra özet yine gider');
+
+  /* Masadan çıkıp yeniden oturunca oyun BAŞTAN açılır. */
+  w.dispatchEvent(new w.Event('gv:roomLeft'));
+  w.__gvActiveRoomId = '7';
+  w.dispatchEvent(new w.Event('gv:roomReady'));
+  dinleyen.gameStarted(paket());
+  const yeni = w.document.getElementById('tkFrame');
+  assert.ok(yeni && yeni !== ilk, 'yeni oturuşta oyun yeniden açılmalı');
+
+  /* Çevrimiçi oyunda uyarı KALIR ama sürekli girdi yollayan oyunda yağmur gibi yağmaz. */
+  w.GVArena.define({ id: 'deneme', kinds: ['deneme'], render: () => '<p>x</p>', bind: (_, m) => { w.__m = m; } });
+  dinleyen.gameStarted({ roomId: '7', seat: 0, gameState: { kind: 'deneme', status: 'playing' } });
+  soket.connected = false;
+  for (let i = 0; i < 40; i++) w.__m.emit('girdi', {});
+  assert.strictEqual(uyarilar.length, 1, 'çevrimiçi oyunda kopma bir kez bildirilmeli');
+  w.close();
+  console.log('  ✓ 7) kopup dönünce oyun ekranı aynı kalıyor, tek kişilikte uyarı yok');
 }
 
 function arayuzTesti() {
@@ -138,13 +211,14 @@ function arayuzTesti() {
     const h = oku('assets/oyunlar/tek-' + f + '.html');
     assert.ok(/src:\s*'tekkisilik'|src:"tekkisilik"|tekkisilik/.test(h), f + ': köprü enjekte');
   }
-  console.log('  ✓ 6) istemci, ana sayfa bölümü, panel, kapaklar ve oyun dosyaları bağlı');
+  console.log('  ✓ 8) istemci, ana sayfa bölümü, panel, kapaklar ve oyun dosyaları bağlı');
 }
 
 (async () => {
   try {
     motorTesti();
     await onlineTesti();
+    kopmaIstemciTesti();
     arayuzTesti();
     console.log('OK tek kişilik oyunlar: motor, masa akışı, izleyici rölesi, arayüz');
     process.exit(0);

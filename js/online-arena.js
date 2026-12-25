@@ -236,6 +236,13 @@
     if (!cur || rid !== cur) return;                    // BAŞKA/ESKİ odanın paketi — yoksay
     if (bitti && p.gameState.status === 'playing') { bitti = false; kapatBitis(); }
     if (bitti) return;                                   // bitmiş maçın geç paketi
+    /* BAĞLANTI KOPUP DÖNDÜ (kopmadaSurer: oyun tarayıcıda çalışan tek kişilik
+       oyunlar): sunucu dönen oyuncuya yeniden 'gameStarted' yollar. Oyun zaten
+       ekranda sürüyor; baştan çizmek onu SIFIRLARDI. Masa bu arada başkasına
+       geçtiyse de (izleyici paketi) süren oyun kapatılmaz. */
+    var suruyor = !!(def.kopmadaSurer && active && active.def === def &&
+                     String(active.roomId) === rid && !active.isSpectator);
+    if (suruyor && p.isSpectator) return;
     if (!active || active.def.id !== def.id) {
       active = { def: def, state: null, seat: null, roomId: rid,
                  emit: emitFor(def), repaint: function () { paint(true); } };
@@ -251,15 +258,22 @@
     if (p.isSpectator) active.seat = (typeof p.seat === 'number') ? p.seat : null;
     else if (p.seat !== undefined && p.seat !== null) active.seat = p.seat;
     active.isSpectator = !!p.isSpectator;
-    paint(!!yeniMac);
+    paint(!!yeniMac && !suruyor);
     syncStrip();
     sesleriIsle(p.gameState, !!yeniMac);
   }
 
+  /* sessiz: oyuncunun hamlesi olmayan bildirim (ör. tek kişilik oyunun
+     saniyelik skor özeti) — bağlantı yokken uyarı göstermeden atlanır.
+     Uyarı 3 sn'de bir yinelenir: futbol / hava hokeyi gibi sürekli girdi
+     yollayan oyunlarda ekranı doldurmasın. */
+  var sonKopukUyari = 0;
   function emitFor(def) {
-    return function (ev, data) {
+    return function (ev, data, sessiz) {
       var s = socketNow();
       if (!s || !s.connected) {
+        if (sessiz || Date.now() - sonKopukUyari < 3000) return;
+        sonKopukUyari = Date.now();
         if (window.GV && GV.toast) GV.toast('🔌 Sunucu bağlantısı yok — hamle gönderilemedi.', 'error');
         return;
       }
