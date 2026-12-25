@@ -5041,7 +5041,7 @@ io.on('connection', socket => {
     const t = now();
     const rateMs = scope === 'global' ? CHAT_GLOBAL_RATE_MS : CHAT_RATE_MS;
     if (socket.__lastChatAt && t - socket.__lastChatAt < rateMs) {
-      return socket.emit('chatRejected', { reason: 'Çok hızlı gönderiyorsunuz (' + (rateMs / 1000) + ' sn sınırı).' });
+      return socket.emit('chatRejected', { reason: 'Çok hızlı gönderiyorsunuz (' + (rateMs / 1000) + ' sn sınırı).', scope, metin: text });
     }
     socket.__lastChatAt = t;
 

@@ -138,7 +138,10 @@ if ($action === 'forgot') {
     $s = $pdo->prepare("SELECT * FROM gv_users WHERE email = ?");
     $s->execute(array($email));
     $u = $s->fetch();
-    if ($u) { // enumeration önlemi: hesap yoksa da aynı yanıt
+    // Bağlantı 30 dk geçerli; son 1 dk içinde yollandıysa yeniden yollanmaz
+    // (bir üyenin kutusu art arda isteklerle doldurulamasın). Yanıt aynıdır.
+    $yeniYollandi = $u && $u['reset_expires'] && intval($u['reset_expires']) - $now > 29 * 60 * 1000;
+    if ($u && !$yeniYollandi) { // enumeration önlemi: hesap yoksa da aynı yanıt
         $token = gv_token();
         $pdo->prepare("UPDATE gv_users SET reset_token = ?, reset_expires = ? WHERE id = ?")
             ->execute(array($token, $now + 30 * 60 * 1000, $u['id']));
@@ -291,7 +294,12 @@ if ($action === 'mail-status') {
 }
 
 if ($action === 'selftest') {
-    // Kurulum teşhisi: tarayıcıdan açıp adım adım kontrol edin.
+    /* Kurulum teşhisi: tarayıcıdan açıp adım adım kontrol edin.
+       Ayrıntılar (veritabanı adı, kayıt sayıları, anahtarın başı) ve deneme
+       e-postası YALNIZ kurucu oturumuyla (Bearer) çalışır. 25.12.2026'ya kadar
+       herkese açıktı: isteyen herkes site adına e-posta yollatabiliyordu. */
+    $kurucu = false;
+    try { $kurucu = gv_is_founder(gv_user_by_token(gv_bearer())); } catch (Exception $e) {}
     $steps = array();
     $steps[] = array('adım' => 'PHP sürümü', 'ok' => true, 'detay' => PHP_VERSION);
     try {
@@ -302,7 +310,8 @@ if ($action === 'selftest') {
             $steps[] = array('adım' => "Tablo $t", 'ok' => true, 'detay' => intval($c['c']) . ' kayıt');
         }
     } catch (Exception $e) {
-        $steps[] = array('adım' => 'Veritabanı', 'ok' => false, 'detay' => $e->getMessage() . ' → config.php bilgilerini kontrol edin');
+        error_log('GameVerse selftest: ' . $e->getMessage());   // asıl sebep sunucunun hata kaydında
+        $steps[] = array('adım' => 'Veritabanı', 'ok' => false, 'detay' => 'Veritabanına ulaşılamadı → config.php bilgilerini kontrol edin');
         gv_json(array('ok' => false, 'steps' => $steps), 500);
     }
     $steps[] = array('adım' => 'mail() fonksiyonu', 'ok' => function_exists('mail'));
@@ -316,6 +325,12 @@ if ($action === 'selftest') {
         'detay' => $gvKeyOk
             ? ('uzunluk ' . strlen($gvKey) . ', başlangıç: ' . substr($gvKey, 0, 4) . '… — Render Environment\'daki GV_SERVER_KEY ile aynı mı kontrol edin')
             : 'tanımsız veya şablon değer — Render\'daki GV_SERVER_KEY ile aynı değeri config.php\'ye yazın');
+    if (!$kurucu) {
+        foreach ($steps as &$adim) unset($adim['detay']);
+        unset($adim);
+        $steps[] = array('adım' => 'Ayrıntılar ve test maili', 'ok' => true, 'detay' => 'Kurucu oturumu gerekir (YONCU-DEPLOY.md, Adım 4).');
+        gv_json(array('ok' => true, 'steps' => $steps));
+    }
     if (!empty($_GET['send']) && gv_email_ok($_GET['send'])) {
         $sent = gv_send_mail(strval($_GET['send']), 'GameVerse SMTP Testi', 'Bu bir GameVerse kurulum test e-postasıdır.', '<b>Bu bir GameVerse kurulum test e-postasıdır.</b>');
         $steps[] = array('adım' => 'Test maili gönderimi', 'ok' => (bool)$sent, 'detay' => $sent ? ('Gönderildi → ' . strval($_GET['send'])) : ('BAŞARISIZ: ' . gv_mail_last_error()));

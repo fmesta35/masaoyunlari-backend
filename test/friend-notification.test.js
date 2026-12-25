@@ -50,10 +50,6 @@ async function verifiedUser(base, name, email) {
   const log = await api(base, '/api/auth/login', { email, password: 'ortaksifre9' });
   return { id: log.user.id, name: log.user.name, token: log.token };
 }
-const once = (s, ev, ms) => new Promise((res, rej) => {
-  const t = setTimeout(() => rej(new Error('timeout ' + ev)), ms || 15000);
-  s.once(ev, p => { clearTimeout(t); res(p); });
-});
 function makeVc() {
   const vc = new VirtualConsole();
   vc.on('jsdomError', () => {});
@@ -92,8 +88,9 @@ async function main() {
   const winB = await loadPage(BASE, B.token, 'B');
   const sockA = winA.__gvLobbySocket, sockB = winB.__gvLobbySocket;
   assert.ok(sockA && sockB, 'iki sayfanın lobi soketi kuruldu');
-  assert.ok((await once(sockA, 'authReady')).ok, 'A kimlikli');
-  assert.ok((await once(sockB, 'authReady')).ok, 'B kimlikli');
+  // Kimlik onayı sayfa açılırken gelmiş olabilir; onaylanınca yeniden yollanmaz (js/auth.js).
+  await waitFor(() => sockA.__gvKimlikOnay, 15000, 'A kimlikli');
+  await waitFor(() => sockB.__gvKimlikOnay, 15000, 'B kimlikli');
   await waitFor(() => (sockB.__gvSocial ? true : null), 15000, 'social.js B soketine bağlı');
   await waitFor(() => (sockA.__gvSocial ? true : null), 15000, 'social.js A soketine bağlı');
   console.log('  ✓ hazırlık) iki sayfa açık, soketler kimlikli + social.js bağlı');

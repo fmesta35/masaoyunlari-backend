@@ -633,8 +633,10 @@
     const hello = () => {
       try { sock.emit('authHello', { userKey: memberKey(), name: myName() }); } catch (_) {}
     };
-    if (sock.connected) hello();
     if (!sock.__gvChatHello) { sock.__gvChatHello = true; sock.on('connect', hello); }
+    // Aynı bağlantı + aynı ad için bir kez yeter (bu işlev her saniye çağrılır).
+    const selam = sock.id + '|' + myName();
+    if (sock.connected && sock.__gvMisafirSelam !== selam) { sock.__gvMisafirSelam = selam; hello(); }
   }
   function ensureSocket() {
     const varOlan = pickSocket();
@@ -679,6 +681,11 @@
       // Sunucu yaptırım yüzünden reddettiyse durumu hemen yansıt (kullanıcı
       // başka bir cihazdan kısıtlanmış olabilir).
       if (p && p.yaptirim) { yaptirim = Object.assign({ aciklama: p.reason }, p.yaptirim); yaptirimUygulaUI(); }
+      // Hız sınırına takılan mesaj KAYBOLMAZ: yazı kutusuna geri konur.
+      if (p && p.metin) {
+        const kutu = document.getElementById(p.scope === 'room' ? 'gcInput' : 'gvChatText');
+        if (kutu && !kutu.value) kutu.value = p.metin;
+      }
       toast('💬 ' + ((p && p.reason) || 'Mesaj gönderilemedi.'), 'warning');
     });
     // KURUCU YAPTIRIMI — anlık bildirim (server.js /api/admin/sanctions).

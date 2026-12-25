@@ -123,7 +123,7 @@ async function main() {
   await A.GVAuth.login();
   await bekle(() => A.st.isGuest === false && A.st.user.name === 'GercekOyuncu', 10000, 'A üyeliğe geçmeli');
   console.log('  ✓ 4) A, masadayken (oyun esnasında) gerçekten giriş yaptı');
-  await sleep(500); // authHello + syncRoomIdentity + emitRoom yayılsın
+  await sleep(1200); // authHello + syncRoomIdentity + emitRoom yayılsın; masa sohbetinin 1 sn sınırı da dolsun
 
   A.document.getElementById('gcInput').value = 'artık üyeyim';
   A.GV.sendChat('game');
@@ -134,6 +134,17 @@ async function main() {
   assert.ok(/GercekOyuncu/.test(yeniMsj), 'giriş sonrası mesaj GERÇEK adla görünmeli, görülen: ' + yeniMsj.slice(0, 300));
   assert.ok(!new RegExp(eskiAd).test(yeniMsj.split('artık üyeyim')[0].slice(-40)), 'eski ziyaretçi adı artık gönderende görünmemeli');
   console.log('  ✓ 5) giriş sonrası sohbet adı ANINDA gerçek üye adına güncelleniyor (bekleme/yenileme gerekmiyor)');
+
+  // ---- HIZ SINIRI: 1 sn içinde ikinci mesaj reddedilir ama yazı KAYBOLMAZ ----
+  A.document.getElementById('gcInput').value = 'hemen ikinci mesaj';
+  A.GV.sendChat('game');
+  await bekle(() => A.document.getElementById('gcInput').value === '', 2000, 'mesaj yollandı');
+  await bekle(() => A.document.getElementById('gcInput').value === 'hemen ikinci mesaj', 4000, 'reddedilen yazı kutuya geri dönmeli');
+  assert.ok(!/hemen ikinci mesaj/.test(B.document.getElementById('gameChat').textContent), 'sınıra takılan mesaj karşıya gitmez');
+  await sleep(1100);
+  A.GV.sendChat('game');
+  await bekle(() => /hemen ikinci mesaj/.test(B.document.getElementById('gameChat').textContent), 5000, 'yeniden gönderince ulaşmalı');
+  console.log('  ✓ 5b) hız sınırına takılan mesajın yazısı kutuda kalıyor, yeniden gönderilebiliyor');
 
   // Koltuk etiketi de (oda kaydı → roomUpdated) gerçek adı yansıtmalı.
   const koltukTamam = await bekle(() => {

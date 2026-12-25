@@ -65,7 +65,8 @@ Sonunda linkler şöyle olmalı: `https://www.masaoyunlari.com.tr/api/auth.php?a
 Açın: `https://www.masaoyunlari.com.tr/api/auth.php?action=selftest`
 
 - Tüm adımlar `ok:true` olmalı (tablolar kendiliğinden kurulur — phpMyAdmin'e SQL girmek GEREKMEZ).
-- Mail testi için: `.../api/auth.php?action=selftest&send=KENDIMAILADRESINIZ@gmail.com` → gelen kutusuna bakın (Spam dahil).
+- Ayrıntılar (kayıt sayıları, anahtar kontrolü) ve mail testi yalnız **kurucu oturumuyla** çalışır. Siteye kurucu olarak girip F12 → Console'a yazın:
+  `fetch('/api/auth.php?action=selftest&send=KENDIMAILADRESINIZ@gmail.com',{headers:{Authorization:'Bearer '+localStorage['gv-auth-token']}}).then(r=>r.json()).then(console.log)` → gelen kutusuna bakın (Spam dahil).
 
 ## Adım 5 — Render tarafı (son bağlantı)
 

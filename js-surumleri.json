@@ -12,8 +12,8 @@
     "sha": "175fe28a43b1"
   },
   "js/auth.js": {
-    "v": "20260912a",
-    "sha": "e70674c765a8"
+    "v": "20261225a",
+    "sha": "e5582eaf79bd"
   },
   "js/battleship-online.js": {
     "v": "20260920c",
@@ -40,8 +40,8 @@
     "sha": "276b3fea66f2"
   },
   "js/chat.js": {
-    "v": "20261027a",
-    "sha": "a3b3075fa22e"
+    "v": "20261225a",
+    "sha": "09a7b94c5696"
   },
   "js/chess-online.js": {
     "v": "20261027a",

@@ -5,6 +5,10 @@
 # koruma sağlar. Mevcut kuralları BOZMAZ, yalnızca ortam değişkeni ekler.
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Kayıt, ayar, yardımcı ve yedek dosyaları dışarıdan AÇILAMAZ (PHP kendi
+# içinden okumaya devam eder). gv-mail.log üye e-posta adreslerini içerir ve
+# 25.12.2026'ya kadar herkese açıktı.
+RewriteRule (^config|\.(log|txt|md)$|\.inc\.php$|yedek) - [F,L,NC]
 RewriteCond %{HTTP:Authorization} .
 RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>

@@ -159,17 +159,31 @@
     } catch (_) {}
     _attestBusy = false;
   }
+  /* Sohbet ve bu dosyanın zamanlayıcıları authHello'yu saniyede birkaç kez
+     çağırır (kimlik henüz çözülmediyse yeniden denensin diye). Sunucu kimliği
+     ONAYLADIKTAN sonra aynı bağlantı + aynı oturum için 30 sn'de bir yeter:
+     eskiden masada oturan üye saniyede ~6 kimlik mesajı yolluyordu. */
+  const KIMLIK_TAZELE_MS = 30000;
+  function onayli(sock) {
+    const o = sock.__gvKimlikOnay;
+    return !!o && o.soket === sock.id && o.jeton === getToken() && Date.now() - o.an < KIMLIK_TAZELE_MS;
+  }
   function authHello(sock) {
     if (!sock || !getToken()) return;
     const hello = () => {
       const att = attestation();
       sock.emit('authHello', att ? { token: getToken(), attestation: att } : { token: getToken() });
     };
-    if (sock.connected) hello();
     if (!sock.__gvAuthHello) {
       sock.__gvAuthHello = true;
       sock.on('connect', hello);
+      sock.on('authReady', p => {
+        // Hesap değiştirilirken geç gelen ESKİ hesabın onayı sayılmaz.
+        const ben = st8().user, onay = p && p.ok && p.user && ben && String(p.user.id) === String(ben.id);
+        sock.__gvKimlikOnay = onay ? { soket: sock.id, jeton: getToken(), an: Date.now() } : null;
+      });
     }
+    if (sock.connected && !onayli(sock)) hello();
   }
   function authHelloAll() {
     [window.__gvRoomSocket, window.__gvLobbySocket, window.__gvChessSocket].forEach(authHello);

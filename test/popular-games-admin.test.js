@@ -147,7 +147,10 @@ async function main() {
     return ids.length === 2 ? ids : null;
   }, 15000, 'manuel sırayla yalnızca 2 kart gösterilsin');
   const homeIds = [...win.document.querySelectorAll('#homeGames .game-card')].map(e => e.dataset.g);
-  assert.deepStrictEqual(homeIds, ['dama', 'chess'], 'ana sayfa kurucunun belirlediği sırada (dama, chess) ve yalnız 2 tane gösteriyor: ' + homeIds.join(','));
+  /* "yeni" oyunlar sınırlı listeden düşmez, son sıralara eklenir (index.html renderHome). */
+  const yeniler = win.eval("Object.entries(GAMES).filter(([,g]) => g.yeni && g.cat !== 'solo').map(([id]) => id)").filter(id => !['dama', 'chess'].includes(id));
+  const beklenen = ['dama', 'chess'].slice(0, Math.max(0, 2 - yeniler.length)).concat(yeniler).slice(0, 2);
+  assert.deepStrictEqual(homeIds, beklenen, 'ana sayfa kurucunun belirlediği sırada (yeni oyun sona eklenir) ve yalnız 2 tane gösteriyor: ' + homeIds.join(','));
   // reversi (gerçek oynanma sayısı 3, auto modda ilk sıraya girerdi) manuel
   // moddayken sıra dışı kaldığı ve count=2 olduğu için hiç görünmemeli:
   assert.ok(!homeIds.includes('reversi'), 'manuel moddayken sırada/gösterimde olmayan oyun (reversi) ana sayfada YOK');
